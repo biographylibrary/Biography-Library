@@ -233,10 +233,10 @@ describe('il manuale scaricabile è la guida di Echo, senza le parti interne', (
   }
 
   it('la frase sulla registrazione vocale arriva anche nel manuale da scaricare', () => {
-    expect(read(MANUAL.it)).toContain('fino a 5 minuti');
-    expect(read(MANUAL.en)).toContain('up to 5 minutes');
-    expect(read(MANUAL.fr)).toContain('jusqu\'à 5 minutes');
-    expect(read(MANUAL.de)).toContain('bis zu 5 Minuten');
+    expect(read(MANUAL.it)).toContain('fino a 60 minuti');
+    expect(read(MANUAL.en)).toContain('up to 60 minutes');
+    expect(read(MANUAL.fr)).toContain('jusqu\'à 60 minutes');
+    expect(read(MANUAL.de)).toContain('bis zu 60 Minuten');
   });
 });
 

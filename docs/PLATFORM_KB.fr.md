@@ -1,6 +1,6 @@
 # Biography Library — Base de connaissances de la plateforme
 
-Version: 1.20 — 2026-10-28
+Version: 1.22 — 2026-12-24
 
 <!-- internal -->
 Langue de cette traduction : français. Aligner sur docs/PLATFORM_KB.md (EN). Après toute modification : npm run kb:sync.
@@ -26,6 +26,12 @@ Principes clés : (1) Chaque vie mérite d'être mémorisée. (2) Seulement votr
 
 Inscription : prénom, nom, e-mail, mot de passe. 18 ans minimum. Les nouveaux comptes rejoignent une liste d’attente : l’accueil / est la landing ; la connexion est sur /login. Après confirmation de l’e-mail, seule la date d’inscription s’affiche, jamais le numéro de file. Quand l’association accorde l’accès, complétez l’assistant sur /onboarding (pas le tableau de bord) pour créer votre unique biographie : type, déclarations légales, titre ou noms et visibilité. On ne choisit plus entre chapitres guidés, import ou texte déjà prêt : on arrive sur une page vide. Le tableau de bord affiche seulement la biographie existante. Catalogue et résolveur UM restent publics.
 
+Connexion longue : cochez « Rester connecté sur cet appareil » en vous connectant, ou activez-la dans Paramètres, Appareils connectés. Elle dure 12 mois et se renouvelle à chaque utilisation ; elle convient à un téléphone préparé par un proche pour la personne qui raconte. Sur iPhone et iPad, ajoutez d’abord l’app à l’écran d’accueil, puis connectez-vous depuis celle-ci. Dans les Paramètres, vous pouvez déconnecter un téléphone perdu (il peut rester ouvert une heure au maximum) ou vous déconnecter de tous les appareils. Se déconnecter ne ferme que l’appareil utilisé. Changer le mot de passe déconnecte tous les appareils.
+
+<!-- internal -->
+Non disponible pour les comptes de l’équipe.
+<!-- /internal -->
+
 ## writing_modes
 <!-- public-title: Comment écrire -->
 
@@ -41,7 +47,7 @@ La vérification grammaticale se trouve dans le panneau Echo sous la page (à c�
 ## conversation_mode
 <!-- public-title: Echo sous la page -->
 
-Il n'y a pas de mode conversation séparé. La biographie est une seule page, toujours modifiable. Echo est dessous : bande noire « Echo — votre assistant à l'écriture », ouverte par défaut. La fermer cache la conversation, le champ et les icônes. Un brouillon n'entre dans la page que si vous l'acceptez. La conversation n'est pas copiée. Les anciens échanges restent et s'ouvrent avec Conversations précédentes. Il n'y a pas de bouton flottant. Voix : le microphone enregistre jusqu'à 5 minutes à la fois. Pendant l'enregistrement, une bande rouge REC montre le temps écoulé et le temps restant, et le bouton devient un carré d'arrêt. Un avertissement apparaît 30 secondes avant la fin ; à la limite, l'enregistrement s'arrête et est transcrit tout seul. Si la transcription échoue, un bouton de nouvel essai renvoie le même enregistrement. Les réponses d'Echo ne sont pas lues à voix haute tant que vous n'activez pas la voix avec le bouton haut-parleur ; le choix est mémorisé dans ce navigateur, et un autre clic l'éteint.
+Il n'y a pas de mode conversation séparé. La biographie est une seule page, toujours modifiable. Echo est dessous : bande noire « Echo — votre assistant à l'écriture », ouverte par défaut. La fermer cache la conversation, le champ et les icônes. Un brouillon n'entre dans la page que si vous l'acceptez. La conversation n'est pas copiée. Les anciens échanges restent et s'ouvrent avec Conversations précédentes. Il n'y a pas de bouton flottant. Voix : vous pouvez parler sans interruption jusqu'à 60 minutes à la fois. L’app transforme le récit en texte peu à peu pendant que vous parlez, et Echo le reçoit en entier quand vous vous arrêtez. Pendant l'enregistrement, une bande rouge REC montre le temps écoulé, et le bouton devient un carré d'arrêt. Un avertissement apparaît 30 secondes avant la fin ; à la limite, l'enregistrement s'arrête et est transcrit tout seul. Si la transcription échoue, un bouton de nouvel essai renvoie seulement les parties manquantes. Pendant que vous parlez, l’enregistrement est aussi conservé sur votre appareil. Si l’app se ferme ou si la connexion manque, votre récit réapparaît au-dessus du champ de message, avec des boutons pour le transformer en texte ou le supprimer ; si l’app est ouverte au retour de la connexion, il repart tout seul. La copie est supprimée dès que le texte arrive, ou après 30 jours. Gardez l’app ouverte et l’écran allumé pendant que vous parlez. Parlez dans la langue du texte, celle choisie dans Outils, Langue du texte : la langue de l'interface ne compte pas. En 24 heures, vous pouvez enregistrer environ 4 heures de récit, ou 60 messages courts. Les réponses d'Echo ne sont pas lues à voix haute tant que vous n'activez pas la voix avec le bouton haut-parleur ; le choix est mémorisé dans ce navigateur, et un autre clic l'éteint.
 
 ## editor_interface
 <!-- public-title: L’éditeur -->

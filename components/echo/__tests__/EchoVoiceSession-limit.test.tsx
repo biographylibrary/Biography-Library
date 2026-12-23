@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { EchoVoiceSession } from '@/components/echo/EchoVoiceSession';
+import { EchoTranscriptionError } from '@/lib/echo/whisper-stt';
 import { translations } from '@/lib/i18n/translations';
 
 vi.mock('@/lib/i18n/i18n-context', () => ({
@@ -31,7 +32,7 @@ class FakeRecorder {
   }
 }
 
-describe('EchoVoiceSession: limite di 5 minuti', () => {
+describe('EchoVoiceSession: racconti lunghi', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     transcribeMock.mockReset().mockResolvedValue('testo');
@@ -48,37 +49,75 @@ describe('EchoVoiceSession: limite di 5 minuti', () => {
     vi.useRealTimers();
   });
 
-  it('si ferma da sola a 300 secondi, invia e avvisa', async () => {
+  const start = async () => {
     const onTranscript = vi.fn();
     const onNotice = vi.fn();
     const onElapsed = vi.fn();
     render(
       <EchoVoiceSession
-        language="it"
+        speechLanguage="it"
         accessToken="tok"
         onTranscript={onTranscript}
         onNotice={onNotice}
         onRecordingElapsed={onElapsed}
       />
     );
-
     await act(async () => {
       fireEvent.click(screen.getByRole('button'));
     });
-    expect(onElapsed).toHaveBeenCalledWith(0);
-
-    await act(async () => {
-      vi.advanceTimersByTime(299_000);
+    return { onTranscript, onNotice, onElapsed };
+  };
+  const pass = (seconds: number) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(seconds * 1000);
     });
-    expect(transcribeMock).not.toHaveBeenCalled();
-
-    await act(async () => {
-      vi.advanceTimersByTime(1_500);
+  const stop = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button'));
     });
+
+  it('a 5 minuti continua a registrare; allo stop arriva un solo racconto, in ordine', async () => {
+    transcribeMock.mockResolvedValueOnce('uno').mockResolvedValueOnce('due').mockResolvedValueOnce('tre');
+    const { onTranscript, onElapsed, onNotice } = await start();
+    await pass(301);
+    expect(transcribeMock).toHaveBeenCalledTimes(1);
+    expect(onTranscript).not.toHaveBeenCalled();
+    expect(onElapsed).not.toHaveBeenCalledWith(null);
+    await pass(400);
+    await stop();
+    expect(onTranscript).toHaveBeenCalledTimes(1);
+    expect(onTranscript).toHaveBeenCalledWith('uno due tre');
+    expect(onNotice).toHaveBeenCalledTimes(1); // solo la pulizia iniziale
+  });
+
+  it('una parte fallita mentre si parla si riprova alla fine, senza rimandare le altre', async () => {
+    transcribeMock
+      .mockRejectedValueOnce(new EchoTranscriptionError('x', 'network'))
+      .mockResolvedValueOnce('due')
+      .mockResolvedValueOnce('uno')
+      .mockResolvedValueOnce('tre');
+    const { onTranscript, onNotice } = await start();
+    await pass(610);
+    await stop();
+    expect(transcribeMock).toHaveBeenCalledTimes(4);
+    expect(onTranscript).toHaveBeenCalledWith('uno due tre');
+    expect(onNotice).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' }));
+  });
+
+  it('una coda di un attimo dopo il taglio non si invia', async () => {
+    const { onTranscript } = await start();
+    await pass(300.1);
+    await stop();
     expect(transcribeMock).toHaveBeenCalledTimes(1);
     expect(onTranscript).toHaveBeenCalledWith('testo');
+  });
+
+  it('a 60 minuti si ferma da sola, invia e avvisa', async () => {
+    const { onTranscript, onNotice, onElapsed } = await start();
+    await pass(3601);
+    expect(onTranscript).toHaveBeenCalledTimes(1);
     expect(onNotice).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'info', text: expect.stringContaining('5 minuti') })
+      expect.objectContaining({ kind: 'info', text: expect.stringContaining('60 minuti') })
     );
     expect(onElapsed).toHaveBeenLastCalledWith(null);
   });

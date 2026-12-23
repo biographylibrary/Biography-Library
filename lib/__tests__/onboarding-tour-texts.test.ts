@@ -18,8 +18,8 @@ describe('testi di onboarding allineati al prodotto', () => {
       );
     });
 
-    it(`${lang}: la voce di Echo parte spenta e la registrazione dura al massimo 5 minuti`, () => {
-      expect(b.onboardingTour.echoVoiceDesc).toMatch(/5/);
+    it(`${lang}: la voce di Echo parte spenta e la registrazione dura al massimo 60 minuti`, () => {
+      expect(b.onboardingTour.echoVoiceDesc).toMatch(/60/);
     });
 
     it(`${lang}: il contatore dell'IA spiega che le funzioni IA si spengono dalle impostazioni`, () => {

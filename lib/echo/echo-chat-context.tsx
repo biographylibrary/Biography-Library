@@ -126,7 +126,8 @@ interface EchoChatContextValue {
   voiceOutputEnabled: boolean;
   toggleVoiceOutput: () => void;
   stopSpeaking: () => void;
-  sendMessage: (text: string) => Promise<void>;
+  /** `false` se il messaggio non è arrivato a Echo. */
+  sendMessage: (text: string) => Promise<boolean>;
   reportOrbState: (state: EchoOrbState) => void;
   activeSectionLabel: string | null;
   dismissSectionLabel: () => void;
@@ -144,6 +145,7 @@ interface EchoChatContextValue {
   deferInsertDraft: (messageId: string) => void;
   expandInsertDraft: (messageId: string) => void;
   activeSection?: string;
+  biographyId?: string;
 }
 
 const EchoChatContext = createContext<EchoChatContextValue | null>(null);
@@ -614,21 +616,21 @@ export function EchoChatProvider({
   }, []);
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string): Promise<boolean> => {
       const trimmed = text.trim();
-      if (!trimmed || !user || loading) return;
+      if (!trimmed || !user || loading) return false;
 
       const pendingDraftMessage = findLatestPendingDraftMessage(messagesRef.current);
       if (pendingDraftMessage?.pendingDraft) {
         if (isAffirmativeDraftReply(trimmed)) {
           setInput('');
           await confirmInsertDraft(pendingDraftMessage.id);
-          return;
+          return true;
         }
         if (isDismissiveDraftReply(trimmed)) {
           setInput('');
           deferInsertDraft(pendingDraftMessage.id);
-          return;
+          return true;
         }
       }
 
@@ -810,6 +812,7 @@ export function EchoChatProvider({
       } else if (streamOk) {
         setOrb('idle');
       }
+      return streamOk;
     },
     [
       user,
@@ -874,6 +877,7 @@ export function EchoChatProvider({
       deferInsertDraft,
       expandInsertDraft,
       activeSection,
+      biographyId,
     }),
     [
       messages,
@@ -903,6 +907,7 @@ export function EchoChatProvider({
       deferInsertDraft,
       expandInsertDraft,
       activeSection,
+      biographyId,
     ]
   );
 

@@ -4,6 +4,13 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { clearSupabaseAuthStorage, redirectAfterSignOut } from './auth-storage';
+import {
+  canRestoreSession,
+  forgetThisDevice,
+  markSignedOut,
+  renewThisDevice,
+  restoreDeviceSession,
+} from './trusted-device';
 import { translations, type Language } from '@/lib/i18n/translations';
 import { extractWeakPasswordReasons, resolvePasswordAuthError } from '@/lib/password-policy';
 import type { AccountStatus } from '@/lib/waitlist';
@@ -26,7 +33,8 @@ interface AuthContextType {
   setFontSize: (size: FontSize) => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null; emailNotConfirmed?: boolean }>;
   signUp: (email: string, password: string, name: string, language: Language) => Promise<{ error: string | null; emailConfirmRequired?: boolean }>;
-  signOut: (options?: { redirectToLogin?: boolean }) => Promise<void>;
+  /** Esce da questo dispositivo; con `everywhere` chiude le sessioni su tutti. */
+  signOut: (options?: { redirectToLogin?: boolean; everywhere?: boolean }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -126,6 +134,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        // Accesso lungo: il telefono ha perso i dati locali ma il cookie c'è ancora.
+        // Fuori dalla callback: setSession qui dentro aspetterebbe il proprio lucchetto.
+        if (event === 'INITIAL_SESSION' && !session && canRestoreSession()) {
+          setTimeout(() => {
+            void (async () => {
+              try {
+                const restored = await restoreDeviceSession();
+                if (restored) await supabase.auth.setSession(restored);
+              } finally {
+                setLoading(false);
+              }
+            })();
+          }, 0);
+          return;
+        }
+        if (event === 'SIGNED_IN' && session) markSignedOut(false);
+        if ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session) {
+          void renewThisDevice(session.access_token);
+        }
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
@@ -204,15 +231,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: null, emailConfirmRequired: emailConfirmRequired ?? false };
   }, []);
 
-  const signOut = useCallback(async (options?: { redirectToLogin?: boolean }) => {
+  const signOut = useCallback(async (options?: { redirectToLogin?: boolean; everywhere?: boolean }) => {
     setUser(null);
     setSession(null);
     setRole(null);
     setAccountStatus(null);
     setProfileReady(true);
 
+    markSignedOut(true);
+    await forgetThisDevice();
+
     try {
-      const { error } = await supabase.auth.signOut({ scope: 'global' });
+      // Uscire qui non deve scollegare il telefono di chi racconta.
+      const { error } = await supabase.auth.signOut({
+        scope: options?.everywhere ? 'global' : 'local',
+      });
       if (error) {
         await supabase.auth.signOut({ scope: 'local' });
       }

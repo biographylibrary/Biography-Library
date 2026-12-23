@@ -698,6 +698,7 @@ export interface Translations {
     originalEdition: string;
   };
   footer: {
+    supportUs: string;
     hostedInSwitzerland: string;
     termsOfService: string;
     privacyPolicy: string;
@@ -716,6 +717,30 @@ export interface Translations {
     englishFallback: string;
     manualVersion: string;
     openAria: string;
+  };
+  trustedDevices: {
+    title: string;
+    stay: string;
+    stayDescription: string;
+    iphoneHint: string;
+    unknown: string;
+    lastUsed: string;
+    disconnect: string;
+    disconnected: string;
+    signOutEverywhere: string;
+    signOutEverywhereDescription: string;
+    failed: string;
+    staffNotAllowed: string;
+  };
+  supportPage: {
+    title: string;
+    lead: string;
+    inPreparation: string;
+    donateTitle: string;
+    donateBody: string;
+    memberTitle: string;
+    memberBody: string;
+    contact: string;
   };
   creditsPage: {
     orgHeading: string;
@@ -1772,7 +1797,6 @@ export interface Translations {
     recLabel: string;
     recordingStopSend: string;
     recordingElapsed: string;
-    recordingRemaining: string;
     recordingLimitWarning: string;
     recordingLimitReached: string;
     voiceRetryTranscription: string;
@@ -1782,6 +1806,13 @@ export interface Translations {
     voiceErrorServer: string;
     voiceErrorExpired: string;
     voiceErrorTooLong: string;
+    voiceErrorLimitBurst: string;
+    voiceErrorLimitDaily: string;
+    savedRecordingTitle: string;
+    savedRecordingDetail: string;
+    savedRecordingDelete: string;
+    savedRecordingDeleteConfirm: string;
+    savedRecordingKeep: string;
     muteVoice: string;
     unmuteVoice: string;
     speakingBanner: string;
@@ -2684,6 +2715,7 @@ export const translations: Record<Language, Translations> = {
       originalEdition: 'original',
     },
     footer: {
+      supportUs: 'Support us',
       hostedInSwitzerland: 'Biography Library - Hosted in Switzerland',
       termsOfService: 'T&C',
       privacyPolicy: 'Privacy',
@@ -2702,6 +2734,30 @@ export const translations: Record<Language, Translations> = {
       englishFallback: 'English',
       manualVersion: 'Version {version} — {date}',
       openAria: 'Open Help',
+    },
+    trustedDevices: {
+      title: 'Connected devices',
+      stay: 'Stay signed in on this device',
+      stayDescription: 'No password for 12 months, renewed each time you use it. Only on a personal device.',
+      iphoneHint: 'On iPhone and iPad, first add the app to the Home Screen, then sign in from there.',
+      unknown: 'Device',
+      lastUsed: 'Last used: {date}',
+      disconnect: 'Disconnect',
+      disconnected: 'Device disconnected. It may stay open for up to one hour.',
+      signOutEverywhere: 'Sign out on all devices',
+      signOutEverywhereDescription: 'Useful if you have lost a phone. You will need the password to come back.',
+      failed: 'That did not work. Check the connection and try again.',
+      staffNotAllowed: 'Not available for staff accounts.',
+    },
+    supportPage: {
+      title: 'Support Biography Library',
+      lead: 'Biography Library is a Swiss non-profit association. We want to save the memories of as many people as possible.',
+      inPreparation: 'This page is being prepared. Online donations and membership are not open yet.',
+      donateTitle: 'Make a donation',
+      donateBody: 'Donations help pay for the running of the platform and for keeping the biographies.',
+      memberTitle: 'Become a member',
+      memberBody: 'Members support the association and its mission over time.',
+      contact: 'Would you like to help already? Write to us:',
     },
     creditsPage: {
       orgHeading: 'Association',
@@ -3702,7 +3758,7 @@ export const translations: Record<Language, Translations> = {
         'This counter shows how many AI-assisted actions you have left today and this week. Standard accounts have daily and weekly limits. You can turn the AI features off in Settings: doing so erases Echo’s memory for all your biographies.',
       echoVoiceTitle: 'Echo voice replies',
       echoVoiceDesc:
-        'Under the black Echo bar, the speaker icon is with the microphone, on the left of the writing field. It turns spoken replies on or off; they start off. The microphone records up to 5 minutes at a time.',
+        'Under the black Echo bar, the speaker icon is with the microphone, on the left of the writing field. It turns spoken replies on or off; they start off. You can speak without interruptions for up to 60 minutes at a time.',
       echoVoiceFreeflowTitle: 'Echo voice replies',
       echoVoiceFreeflowDesc:
         'Open Echo from the floating button, then use the speaker icon inside the chat to mute or unmute spoken replies.',
@@ -3804,7 +3860,6 @@ export const translations: Record<Language, Translations> = {
       recLabel: 'REC',
       recordingStopSend: 'Stop and send',
       recordingElapsed: 'Recording',
-      recordingRemaining: '{time} left',
       recordingLimitWarning: 'Recording stops in {seconds} seconds and is sent automatically.',
       recordingLimitReached: 'The {minutes}-minute limit was reached: your recording has been sent.',
       voiceRetryTranscription: 'Retry transcription',
@@ -3814,6 +3869,13 @@ export const translations: Record<Language, Translations> = {
       voiceErrorServer: 'Transcription failed. Your recording is kept: tap retry.',
       voiceErrorExpired: 'Your session has expired. Sign in again to use the voice.',
       voiceErrorTooLong: 'The recording is too long to be transcribed. Please record a shorter message.',
+      voiceErrorLimitBurst: 'Too many recordings in a row. Yours is kept: wait a minute, then tap retry.',
+      voiceErrorLimitDaily: 'You have reached the limit for voice recordings over 24 hours. You can keep writing with the keyboard and use the voice again later.',
+      savedRecordingTitle: 'We kept your story',
+      savedRecordingDetail: 'Recorded on {when}, {length} long. It is on this device and still has to be turned into text.',
+      savedRecordingDelete: 'Delete',
+      savedRecordingDeleteConfirm: 'Delete this recording? You will not be able to get it back.',
+      savedRecordingKeep: 'Keep it',
       muteVoice: 'Mute Echo voice',
       unmuteVoice: 'Unmute Echo voice',
       speakingBanner: 'Echo is reading aloud…',
@@ -4651,6 +4713,7 @@ export const translations: Record<Language, Translations> = {
       originalEdition: 'originale',
     },
     footer: {
+      supportUs: 'Sostienici',
       hostedInSwitzerland: 'Biography Library - Ospitato in Svizzera',
       termsOfService: 'T&C',
       privacyPolicy: 'Privacy',
@@ -4669,6 +4732,30 @@ export const translations: Record<Language, Translations> = {
       englishFallback: 'inglese',
       manualVersion: 'Versione {version} — {date}',
       openAria: 'Apri Aiuto',
+    },
+    trustedDevices: {
+      title: 'Dispositivi collegati',
+      stay: 'Resta collegato su questo dispositivo',
+      stayDescription: 'Senza password per 12 mesi, rinnovati a ogni uso. Solo su un dispositivo personale.',
+      iphoneHint: 'Su iPhone e iPad aggiungi prima l’app alla schermata Home, poi accedi da lì.',
+      unknown: 'Dispositivo',
+      lastUsed: 'Ultimo uso: {date}',
+      disconnect: 'Scollega',
+      disconnected: 'Dispositivo scollegato. Può restare aperto ancora per un’ora al massimo.',
+      signOutEverywhere: 'Esci da tutti i dispositivi',
+      signOutEverywhereDescription: 'Utile se hai perso un telefono. Per rientrare servirà la password.',
+      failed: 'Non è riuscito. Controlla la connessione e riprova.',
+      staffNotAllowed: 'Non disponibile per gli account dello staff.',
+    },
+    supportPage: {
+      title: 'Sostieni Biography Library',
+      lead: 'Biography Library è un’associazione svizzera senza scopo di lucro. Vogliamo salvare la memoria di quante più persone possibile.',
+      inPreparation: 'Questa pagina è in preparazione. Le donazioni e le iscrizioni online non sono ancora attive.',
+      donateTitle: 'Fai una donazione',
+      donateBody: 'Le donazioni aiutano a coprire le spese della piattaforma e della conservazione delle biografie.',
+      memberTitle: 'Diventa socio o socia',
+      memberBody: 'Chi si associa sostiene nel tempo l’associazione e la sua missione.',
+      contact: 'Vuoi già darci una mano? Scrivici:',
     },
     creditsPage: {
       orgHeading: 'Associazione',
@@ -5669,7 +5756,7 @@ export const translations: Record<Language, Translations> = {
         'Questo contatore mostra quante azioni assistite da AI ti restano oggi e questa settimana. Gli account standard hanno limiti giornalieri e settimanali. Puoi spegnere le funzioni IA nelle Impostazioni: così si cancella la memoria di Echo su tutte le tue biografie.',
       echoVoiceTitle: 'Voce di Echo',
       echoVoiceDesc:
-        'Sotto la striscia nera di Echo, l’icona dell’altoparlante è con il microfono, a sinistra del campo di scrittura. Attiva o disattiva le risposte a voce, che partono spente. Il microfono registra fino a 5 minuti per volta.',
+        'Sotto la striscia nera di Echo, l’icona dell’altoparlante è con il microfono, a sinistra del campo di scrittura. Attiva o disattiva le risposte a voce, che partono spente. Puoi parlare senza interruzioni fino a 60 minuti per volta.',
       echoVoiceFreeflowTitle: 'Voce di Echo',
       echoVoiceFreeflowDesc:
         'Apri Echo dal pulsante flottante, poi usa l\'icona dell\'altoparlante nella chat per mutare o riattivare la voce.',
@@ -5771,7 +5858,6 @@ export const translations: Record<Language, Translations> = {
       recLabel: 'REC',
       recordingStopSend: 'Ferma e invia',
       recordingElapsed: 'Registrazione',
-      recordingRemaining: 'Restano {time}',
       recordingLimitWarning: 'La registrazione si ferma tra {seconds} secondi e viene inviata in automatico.',
       recordingLimitReached: 'Hai raggiunto il limite di {minutes} minuti: la registrazione è stata inviata.',
       voiceRetryTranscription: 'Riprova la trascrizione',
@@ -5781,6 +5867,13 @@ export const translations: Record<Language, Translations> = {
       voiceErrorServer: 'Trascrizione non riuscita. La registrazione è stata conservata: premi riprova.',
       voiceErrorExpired: 'La sessione è scaduta. Accedi di nuovo per usare la voce.',
       voiceErrorTooLong: 'La registrazione è troppo lunga per essere trascritta. Registra un messaggio più breve.',
+      voiceErrorLimitBurst: 'Troppe registrazioni di seguito. La tua è stata conservata: aspetta un minuto e premi riprova.',
+      voiceErrorLimitDaily: 'Hai raggiunto il limite di registrazioni vocali nelle 24 ore. Puoi continuare a scrivere con la tastiera e usare di nuovo la voce più tardi.',
+      savedRecordingTitle: 'Il tuo racconto è al sicuro',
+      savedRecordingDetail: 'Registrato il {when}, dura {length}. È su questo dispositivo e va ancora trasformato in testo.',
+      savedRecordingDelete: 'Elimina',
+      savedRecordingDeleteConfirm: 'Eliminare questa registrazione? Non si potrà recuperare.',
+      savedRecordingKeep: 'Conservala',
       muteVoice: 'Disattiva voce di Echo',
       unmuteVoice: 'Attiva voce di Echo',
       speakingBanner: 'Echo sta leggendo ad alta voce…',
@@ -6619,6 +6712,7 @@ export const translations: Record<Language, Translations> = {
       originalEdition: 'original',
     },
     footer: {
+      supportUs: 'Nous soutenir',
       hostedInSwitzerland: 'Biography Library - H\u00e9berg\u00e9 en Suisse',
       termsOfService: 'T&C',
       privacyPolicy: 'Confidentialit\u00e9',
@@ -6637,6 +6731,30 @@ export const translations: Record<Language, Translations> = {
       englishFallback: 'anglais',
       manualVersion: 'Version {version} — {date}',
       openAria: 'Ouvrir Aide',
+    },
+    trustedDevices: {
+      title: 'Appareils connectés',
+      stay: 'Rester connecté sur cet appareil',
+      stayDescription: 'Sans mot de passe pendant 12 mois, renouvelés à chaque utilisation. Seulement sur un appareil personnel.',
+      iphoneHint: 'Sur iPhone et iPad, ajoutez d’abord l’app à l’écran d’accueil, puis connectez-vous depuis celle-ci.',
+      unknown: 'Appareil',
+      lastUsed: 'Dernière utilisation : {date}',
+      disconnect: 'Déconnecter',
+      disconnected: 'Appareil déconnecté. Il peut rester ouvert une heure au maximum.',
+      signOutEverywhere: 'Se déconnecter de tous les appareils',
+      signOutEverywhereDescription: 'Utile si vous avez perdu un téléphone. Le mot de passe sera nécessaire pour revenir.',
+      failed: 'Cela n’a pas fonctionné. Vérifiez la connexion et réessayez.',
+      staffNotAllowed: 'Non disponible pour les comptes de l’équipe.',
+    },
+    supportPage: {
+      title: 'Soutenir Biography Library',
+      lead: 'Biography Library est une association suisse à but non lucratif. Nous voulons sauver la mémoire du plus grand nombre de personnes possible.',
+      inPreparation: 'Cette page est en préparation. Les dons et les adhésions en ligne ne sont pas encore ouverts.',
+      donateTitle: 'Faire un don',
+      donateBody: 'Les dons aident à couvrir les frais de la plateforme et de la conservation des biographies.',
+      memberTitle: 'Devenir membre',
+      memberBody: 'Les membres soutiennent l’association et sa mission dans la durée.',
+      contact: 'Vous souhaitez déjà nous aider ? Écrivez-nous :',
     },
     creditsPage: {
       orgHeading: 'Association',
@@ -7637,7 +7755,7 @@ export const translations: Record<Language, Translations> = {
         'Ce compteur indique combien d\'actions assistées par IA il vous reste aujourd\'hui et cette semaine. Les comptes standard ont des limites quotidiennes et hebdomadaires. Vous pouvez désactiver les fonctions IA dans les Paramètres : la mémoire d’Echo est alors effacée pour toutes vos biographies.',
       echoVoiceTitle: 'Voix d\'Echo',
       echoVoiceDesc:
-        'Sous la bande noire d’Echo, l’icône haut-parleur est avec le microphone, à gauche du champ d’écriture. Elle active ou coupe les réponses vocales, désactivées au départ. Le microphone enregistre jusqu’à 5 minutes à la fois.',
+        'Sous la bande noire d’Echo, l’icône haut-parleur est avec le microphone, à gauche du champ d’écriture. Elle active ou coupe les réponses vocales, désactivées au départ. Vous pouvez parler sans interruption jusqu’à 60 minutes à la fois.',
       echoVoiceFreeflowTitle: 'Voix d\'Echo',
       echoVoiceFreeflowDesc:
         'Ouvrez Echo via le bouton flottant, puis utilisez l\'icône haut-parleur dans le chat pour couper ou réactiver la voix.',
@@ -7739,7 +7857,6 @@ export const translations: Record<Language, Translations> = {
       recLabel: 'REC',
       recordingStopSend: 'Arrêter et envoyer',
       recordingElapsed: 'Enregistrement',
-      recordingRemaining: 'Il reste {time}',
       recordingLimitWarning: 'L\'enregistrement s\'arrête dans {seconds} secondes et est envoyé automatiquement.',
       recordingLimitReached: 'La limite de {minutes} minutes est atteinte : votre enregistrement a été envoyé.',
       voiceRetryTranscription: 'Réessayer la transcription',
@@ -7749,6 +7866,13 @@ export const translations: Record<Language, Translations> = {
       voiceErrorServer: 'La transcription a échoué. L\'enregistrement est conservé : appuyez sur réessayer.',
       voiceErrorExpired: 'Votre session a expiré. Reconnectez-vous pour utiliser la voix.',
       voiceErrorTooLong: 'L\'enregistrement est trop long pour être transcrit. Enregistrez un message plus court.',
+      voiceErrorLimitBurst: 'Trop d\'enregistrements de suite. Le vôtre est conservé : attendez une minute, puis appuyez sur réessayer.',
+      voiceErrorLimitDaily: 'Vous avez atteint la limite d\'enregistrements vocaux sur 24 heures. Vous pouvez continuer à écrire au clavier et réutiliser la voix plus tard.',
+      savedRecordingTitle: 'Votre récit est en sécurité',
+      savedRecordingDetail: 'Enregistré le {when}, durée {length}. Il est sur cet appareil et doit encore être transformé en texte.',
+      savedRecordingDelete: 'Supprimer',
+      savedRecordingDeleteConfirm: 'Supprimer cet enregistrement ? Il ne pourra pas être récupéré.',
+      savedRecordingKeep: 'La conserver',
       muteVoice: 'Couper la voix d\'Echo',
       unmuteVoice: 'Activer la voix d\'Echo',
       speakingBanner: 'Echo lit à voix haute…',
@@ -8586,6 +8710,7 @@ export const translations: Record<Language, Translations> = {
       originalEdition: 'Original',
     },
     footer: {
+      supportUs: 'Unterstützen',
       hostedInSwitzerland: 'Biography Library - Gehostet in der Schweiz',
       termsOfService: 'AGB',
       privacyPolicy: 'Datenschutz',
@@ -8604,6 +8729,30 @@ export const translations: Record<Language, Translations> = {
       englishFallback: 'Englisch',
       manualVersion: 'Version {version} — {date}',
       openAria: 'Hilfe öffnen',
+    },
+    trustedDevices: {
+      title: 'Verbundene Geräte',
+      stay: 'Auf diesem Gerät angemeldet bleiben',
+      stayDescription: '12 Monate ohne Passwort, bei jeder Nutzung verlängert. Nur auf einem persönlichen Gerät.',
+      iphoneHint: 'Auf iPhone und iPad fügen Sie die App zuerst zum Home-Bildschirm hinzu und melden sich dann dort an.',
+      unknown: 'Gerät',
+      lastUsed: 'Zuletzt verwendet: {date}',
+      disconnect: 'Trennen',
+      disconnected: 'Gerät getrennt. Es kann noch höchstens eine Stunde geöffnet bleiben.',
+      signOutEverywhere: 'Auf allen Geräten abmelden',
+      signOutEverywhereDescription: 'Hilfreich, wenn Sie ein Telefon verloren haben. Zum Anmelden brauchen Sie wieder das Passwort.',
+      failed: 'Das hat nicht geklappt. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
+      staffNotAllowed: 'Für Team-Konten nicht verfügbar.',
+    },
+    supportPage: {
+      title: 'Biography Library unterstützen',
+      lead: 'Biography Library ist ein gemeinnütziger Schweizer Verein. Wir möchten die Erinnerungen möglichst vieler Menschen bewahren.',
+      inPreparation: 'Diese Seite ist in Vorbereitung. Online-Spenden und Mitgliedschaften sind noch nicht möglich.',
+      donateTitle: 'Spenden',
+      donateBody: 'Spenden helfen, die Kosten der Plattform und der Aufbewahrung der Biografien zu decken.',
+      memberTitle: 'Mitglied werden',
+      memberBody: 'Mitglieder unterstützen den Verein und seine Aufgabe auf Dauer.',
+      contact: 'Möchten Sie schon jetzt helfen? Schreiben Sie uns:',
     },
     creditsPage: {
       orgHeading: 'Verein',
@@ -9604,7 +9753,7 @@ export const translations: Record<Language, Translations> = {
         'Dieser Zähler zeigt, wie viele KI-gestützte Aktionen Ihnen heute und diese Woche noch bleiben. Standardkonten haben tägliche und wöchentliche Limits. Sie können die KI-Funktionen in den Einstellungen ausschalten: Dabei wird Echos Gedächtnis für alle Ihre Biografien gelöscht.',
       echoVoiceTitle: 'Echo-Stimme',
       echoVoiceDesc:
-        'Unter dem schwarzen Echo-Streifen liegt das Lautsprechersymbol beim Mikrofon, links vom Schreibfeld. Es schaltet gesprochene Antworten ein oder aus; sie sind anfangs aus. Das Mikrofon nimmt bis zu 5 Minuten am Stück auf.',
+        'Unter dem schwarzen Echo-Streifen liegt das Lautsprechersymbol beim Mikrofon, links vom Schreibfeld. Es schaltet gesprochene Antworten ein oder aus; sie sind anfangs aus. Sie können bis zu 60 Minuten am Stück ohne Unterbrechung sprechen.',
       echoVoiceFreeflowTitle: 'Echo-Stimme',
       echoVoiceFreeflowDesc:
         'Öffnen Sie Echo über die schwebende Schaltfläche und nutzen Sie dann das Lautsprechersymbol im Chat zum Stummschalten.',
@@ -9706,7 +9855,6 @@ export const translations: Record<Language, Translations> = {
       recLabel: 'REC',
       recordingStopSend: 'Stoppen und senden',
       recordingElapsed: 'Aufnahme',
-      recordingRemaining: 'Noch {time}',
       recordingLimitWarning: 'Die Aufnahme endet in {seconds} Sekunden und wird automatisch gesendet.',
       recordingLimitReached: 'Das Limit von {minutes} Minuten ist erreicht: Ihre Aufnahme wurde gesendet.',
       voiceRetryTranscription: 'Transkription wiederholen',
@@ -9716,6 +9864,13 @@ export const translations: Record<Language, Translations> = {
       voiceErrorServer: 'Transkription fehlgeschlagen. Die Aufnahme bleibt erhalten: Tippen Sie auf Wiederholen.',
       voiceErrorExpired: 'Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um die Stimme zu nutzen.',
       voiceErrorTooLong: 'Die Aufnahme ist zu lang für die Transkription. Bitte nehmen Sie eine kürzere Nachricht auf.',
+      voiceErrorLimitBurst: 'Zu viele Aufnahmen hintereinander. Ihre ist gespeichert: Warten Sie eine Minute und tippen Sie auf Wiederholen.',
+      voiceErrorLimitDaily: 'Sie haben das Limit für Sprachaufnahmen innerhalb von 24 Stunden erreicht. Sie können mit der Tastatur weiterschreiben und die Stimme später wieder nutzen.',
+      savedRecordingTitle: 'Ihre Erzählung ist gesichert',
+      savedRecordingDetail: 'Aufgenommen am {when}, Dauer {length}. Sie liegt auf diesem Gerät und muss noch in Text umgewandelt werden.',
+      savedRecordingDelete: 'Löschen',
+      savedRecordingDeleteConfirm: 'Diese Aufnahme löschen? Sie lässt sich nicht wiederherstellen.',
+      savedRecordingKeep: 'Behalten',
       muteVoice: 'Echo-Stimme stummschalten',
       unmuteVoice: 'Echo-Stimme aktivieren',
       speakingBanner: 'Echo liest vor…',

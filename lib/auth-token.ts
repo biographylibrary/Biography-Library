@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { clearSupabaseAuthStorage } from '@/lib/auth-storage';
+import { canRestoreSession } from '@/lib/trusted-device';
 
 export function isAuthenticationRequiredError(message: string): boolean {
   const lower = message.toLowerCase();
@@ -11,11 +12,29 @@ export function isAuthenticationRequiredError(message: string): boolean {
   );
 }
 
+const RELOADED_KEY = 'bl_session_reload_at';
+
+/** Un solo tentativo al minuto: se non basta si va all'accesso, senza girare in tondo. */
+function reloadedRecently(): boolean {
+  try {
+    const recent = Date.now() - Number(sessionStorage.getItem(RELOADED_KEY) ?? 0) < 60_000;
+    if (!recent) sessionStorage.setItem(RELOADED_KEY, String(Date.now()));
+    return recent;
+  } catch {
+    return true;
+  }
+}
+
 /** Clears broken local auth and sends the user to the login screen. */
 export function invalidateLocalAuthSession(reason: 'signed_out' | 'session_expired' = 'session_expired'): void {
   if (typeof window === 'undefined') return;
   clearSupabaseAuthStorage();
   void supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+  // Con l'accesso lungo si ricarica la stessa pagina: AuthProvider riapre la sessione.
+  if (reason === 'session_expired' && canRestoreSession() && !reloadedRecently()) {
+    window.location.reload();
+    return;
+  }
   const param = reason === 'signed_out' ? 'signedOut=1' : 'session_expired=1';
   window.location.assign(`/?${param}`);
 }

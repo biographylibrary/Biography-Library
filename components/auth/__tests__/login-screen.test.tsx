@@ -63,6 +63,16 @@ vi.mock('@/lib/beta-login-notice', () => ({
   markBetaLoginNotice: vi.fn(),
 }));
 
+const rememberMock = vi.fn();
+vi.mock('@/lib/trusted-device', () => ({
+  rememberThisDevice: (...a: unknown[]) => rememberMock(...a),
+}));
+vi.mock('@/lib/supabase', () => ({
+  supabase: {
+    auth: { getSession: async () => ({ data: { session: { access_token: 'tok' } } }) },
+  },
+}));
+
 import { LoginScreen } from '@/components/auth/LoginScreen';
 
 const t = translations.it;
@@ -83,6 +93,16 @@ async function submitLogin(email = 'user@example.com', password = 'secret') {
     fireEvent.click(screen.getByRole('button', { name: t.auth.signIn }));
   });
 }
+
+// Il checkbox di Radix misura la propria dimensione: jsdom non sa farlo.
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+);
 
 beforeEach(() => {
   pushMock.mockReset();
@@ -238,5 +258,26 @@ describe('LoginScreen', () => {
         `/verify-email?email=${encodeURIComponent('pending@example.com')}`,
       );
     });
+  });
+});
+
+describe('Resta collegato su questo dispositivo', () => {
+  beforeEach(() => {
+    rememberMock.mockReset().mockResolvedValue('ok');
+    authState.signIn = vi.fn().mockResolvedValue({ error: null });
+  });
+
+  it('senza spunta non attiva nulla', async () => {
+    render(<LoginScreen />);
+    await submitLogin();
+    expect(authState.signIn).toHaveBeenCalled();
+    expect(rememberMock).not.toHaveBeenCalled();
+  });
+
+  it('con la spunta attiva l’accesso lungo', async () => {
+    render(<LoginScreen />);
+    fireEvent.click(screen.getByRole('checkbox', { name: t.trustedDevices.stay }));
+    await submitLogin();
+    await waitFor(() => expect(rememberMock).toHaveBeenCalledWith('tok'));
   });
 });

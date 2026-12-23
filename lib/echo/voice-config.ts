@@ -1,17 +1,30 @@
-/** ISO-639-1 codes accepted by Infomaniak Whisper. */
-export const ECHO_WHISPER_LANGUAGES = ['en', 'it', 'fr', 'de'] as const;
-export type EchoWhisperLanguage = (typeof ECHO_WHISPER_LANGUAGES)[number];
+/** Codici di lingua che Infomaniak Whisper accetta (documentazione letta il 23 dicembre 2026). */
+const WHISPER_LANGUAGES = new Set(
+  (
+    'af am ar as az ba be bg bn bo br bs ca cs cy da de el en es et eu fa fi fo fr gl gu ha haw he hi ' +
+    'hr ht hu hy id is it ja jw ka kk km kn ko la lb ln lo lt lv mg mi mk ml mn mr ms mt my ne nl nn ' +
+    'no oc pa pl ps pt ro ru sa sd si sk sl sn so sq sr su sv sw ta te tg th tk tl tr tt uk ur uz vi ' +
+    'yi yo yue zh'
+  ).split(' ')
+);
+
+/** Stessa lingua, codice diverso in Whisper. */
+const WHISPER_ALIASES: Record<string, string> = { nb: 'no', jv: 'jw' };
 
 export function echoTtsModel(): string {
   return process.env.ECHO_TTS_MODEL?.trim() || 'voxtral-mini-tts-2603';
 }
 
-export function echoWhisperLanguage(appLanguage: string): EchoWhisperLanguage {
-  const code = appLanguage.slice(0, 2).toLowerCase();
-  if (ECHO_WHISPER_LANGUAGES.includes(code as EchoWhisperLanguage)) {
-    return code as EchoWhisperLanguage;
-  }
-  return 'en';
+/**
+ * Lingua da indicare a Whisper, a partire dalla lingua del testo della biografia
+ * (mai da quella dell'interfaccia: con una lingua sbagliata Whisper traduce invece
+ * di trascrivere). `null` = non indicarla e lasciare che Whisper la riconosca:
+ * lingua non ancora nota, o che Whisper non conosce (per esempio napoletano).
+ */
+export function whisperLanguageForTag(languageTag: string | null | undefined): string | null {
+  const base = (languageTag ?? '').trim().toLowerCase().split(/[-_]/)[0];
+  const code = WHISPER_ALIASES[base] ?? base;
+  return WHISPER_LANGUAGES.has(code) ? code : null;
 }
 
 /**

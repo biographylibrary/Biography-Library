@@ -2,7 +2,7 @@
 
 export const HELP_KB_EN = `# Biography Library — Platform Knowledge Base
 
-Version: 1.20 — 2026-10-28
+Version: 1.22 — 2026-12-24
 
 ## account_and_biography_model
 
@@ -34,6 +34,10 @@ Registration needs first name, last name, email, password. Must be 18+. New acco
 
 New accounts have \`account_status = waitlist\`. Access is granted by staff.
 
+Long sign-in: tick «Stay signed in on this device» at login, or turn it on in Settings, Connected devices. It lasts 12 months and is renewed each time the app is used; it suits a phone prepared by a family member for someone who tells their story. On iPhone and iPad, first add the app to the Home Screen, then sign in from there. In Settings you can disconnect a lost phone (it may stay open for up to one hour) or sign out on all devices. Signing out closes only the device in use. Changing the password disconnects every device.
+
+Not available for staff accounts.
+
 ## writing_modes
 
 One page, like a word processor. There are no fixed life chapters and no separate free-text mode. Chapters are the headings the author marks with Chapter title. They appear in the side list as anchors. If the text has no chapters, it stays whole; chapters are added later, not invented.
@@ -48,7 +52,7 @@ Grammar check sits inside the Echo bar under the page (next to the microphone an
 
 ## conversation_mode
 
-There is no separate Conversation Mode toggle. The biography is one page and always editable. Echo sits under the page: a black bar labelled “Echo — your writing assistant”, open by default. Closing the bar hides the conversation, the writing field, and the microphone icons. Opening it shows the conversation, then the writing field. Echo proposes changes and asks questions. A draft is copied into the page only if you accept it (Insert in editor, or reply yes). The chat itself is not copied. Older messages stay saved; they stay hidden until you open Earlier conversations. There is no floating Echo button. Share memories in natural language. Useful when a blank page is intimidating. Voice: the microphone records up to 5 minutes at a time. While it records, a red REC bar shows the time elapsed and the time left, and the button becomes a stop square. A warning appears 30 seconds before the end; at the limit the recording stops and is turned into text on its own. If the transcription fails, a retry button sends the same recording again. Echo's replies are not read aloud until you turn the voice on with the speaker button; the choice is remembered in this browser, and one more click turns it off.
+There is no separate Conversation Mode toggle. The biography is one page and always editable. Echo sits under the page: a black bar labelled “Echo — your writing assistant”, open by default. Closing the bar hides the conversation, the writing field, and the microphone icons. Opening it shows the conversation, then the writing field. Echo proposes changes and asks questions. A draft is copied into the page only if you accept it (Insert in editor, or reply yes). The chat itself is not copied. Older messages stay saved; they stay hidden until you open Earlier conversations. There is no floating Echo button. Share memories in natural language. Useful when a blank page is intimidating. Voice: you can speak without interruptions for up to 60 minutes at a time. The app turns the story into text little by little while you speak, and Echo receives it all together when you stop. While it records, a red REC bar shows the time elapsed, and the button becomes a stop square. A warning appears 30 seconds before the end; at the limit the recording stops and is turned into text on its own. If the transcription fails, a retry button sends only the missing parts again. While you speak, the recording is also saved on your device. If the app closes or the connection drops, your story appears again above the message field, with buttons to turn it into text or delete it; it starts again on its own when the connection returns while the app is open. The copy is deleted as soon as the text arrives, or after 30 days. Keep the app open and the screen on while you speak. Speak in the language of the text, the one set in Tools, Text language: the language of the interface does not matter. In 24 hours you can record about 4 hours of speech, or 60 short messages. Echo's replies are not read aloud until you turn the voice on with the speaker button; the choice is remembered in this browser, and one more click turns it off.
 
 ## editor_interface
 

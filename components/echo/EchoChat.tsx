@@ -11,6 +11,7 @@ import { IconHint } from '@/components/ui/icon-hint';
 import { EchoAvatar } from './EchoAvatar';
 import { EchoVoiceSession, type EchoVoiceNotice } from './EchoVoiceSession';
 import { EchoRecordingBanner } from './EchoRecordingBanner';
+import { EchoSavedRecordings } from './EchoSavedRecordings';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { EchoMessageContent } from './EchoMessageContent';
 import {
@@ -62,6 +63,8 @@ export interface EchoChatProps {
   onGrammarCheck?: () => void;
   grammarLoading?: boolean;
   grammarUnavailable?: string | null;
+  /** Lingua del testo della biografia (BCP 47), per la trascrizione della voce. */
+  speechLanguage?: string | null;
 }
 
 export function EchoChat({
@@ -77,9 +80,10 @@ export function EchoChat({
   onGrammarCheck,
   grammarLoading = false,
   grammarUnavailable = null,
+  speechLanguage = null,
 }: EchoChatProps) {
   const { session } = useAuth();
-  const { language, t } = useTranslation();
+  const { t } = useTranslation();
   const {
     messages,
     loading,
@@ -109,7 +113,24 @@ export function EchoChat({
     deferInsertDraft,
     expandInsertDraft,
     activeSection,
+    biographyId,
   } = useEchoChat();
+
+  // La trascrizione arriva dopo: vale lo stato di adesso, non di quando si è premuto.
+  const latestRef = useRef({ loading, input, sendMessage, setInput });
+  latestRef.current = { loading, input, sendMessage, setInput };
+  const handleTranscript = useCallback((text: string) => {
+    const now = latestRef.current;
+    if (now.loading) {
+      // Echo sta ancora rispondendo: il racconto aspetta nel campo, non si perde.
+      now.setInput(now.input.trim() ? `${now.input.trim()}\n\n${text}` : text);
+      return;
+    }
+    void now.sendMessage(text).then((sent) => {
+      // La copia sul telefono non c'è più: se l'invio fallisce il racconto torna nel campo.
+      if (!sent) latestRef.current.setInput(text);
+    });
+  }, []);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -473,6 +494,20 @@ export function EchoChat({
         </div>
       )}
 
+      {voiceEnabled && session?.user?.id && biographyId && recordingElapsed === null && (
+        <div className={cn('shrink-0', flushChrome ? 'px-3' : 'px-2')}>
+          <EchoSavedRecordings
+            userId={session.user.id}
+            biographyId={biographyId}
+            accessToken={session.access_token}
+            speechLanguage={speechLanguage}
+            disabled={loading}
+            onTranscript={handleTranscript}
+            onNotice={setVoiceNotice}
+          />
+        </div>
+      )}
+
       {recordingElapsed !== null && (
         <div className={cn('shrink-0 py-1', flushChrome ? 'px-3' : 'px-2')}>
           <EchoRecordingBanner elapsedSeconds={recordingElapsed} />
@@ -495,10 +530,12 @@ export function EchoChat({
         <div className={cn(flushChrome ? 'flex flex-col gap-1' : 'contents')}>
           {voiceEnabled && (
             <EchoVoiceSession
-              language={language}
+              speechLanguage={speechLanguage}
               accessToken={session?.access_token}
               disabled={loading}
-              onTranscript={(text) => void sendMessage(text)}
+              userId={session?.user?.id}
+              biographyId={biographyId}
+              onTranscript={handleTranscript}
               onRecordingElapsed={handleRecordingElapsed}
               onNotice={setVoiceNotice}
               onOrbStateChange={reportOrbState}

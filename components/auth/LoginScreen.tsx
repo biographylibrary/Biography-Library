@@ -13,10 +13,15 @@ import { Loader as Loader2, CircleAlert as AlertCircle } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { postLoginPath } from '@/lib/waitlist';
 import { markBetaLoginNotice } from '@/lib/beta-login-notice';
+import { Checkbox } from '@/components/ui/checkbox';
+import { supabase } from '@/lib/supabase';
+import { rememberThisDevice } from '@/lib/trusted-device';
+import { toast } from 'sonner';
 
 export function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [stayConnected, setStayConnected] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [signedInHere, setSignedInHere] = useState(false);
@@ -67,6 +72,17 @@ export function LoginScreen() {
       setError(error === 'ACCOUNT_SUSPENDED' ? t.auth.accountSuspended : error);
       setIsLoading(false);
       return;
+    }
+    if (stayConnected) {
+      const { data } = await supabase.auth.getSession();
+      const outcome = data.session
+        ? await rememberThisDevice(data.session.access_token)
+        : 'failed';
+      if (outcome !== 'ok') {
+        toast.error(
+          outcome === 'staff_not_allowed' ? t.trustedDevices.staffNotAllowed : t.trustedDevices.failed
+        );
+      }
     }
     setSignedInHere(true);
     markBetaLoginNotice();
@@ -137,6 +153,24 @@ export function LoginScreen() {
                 autoComplete="current-password"
                 className="h-11"
               />
+            </div>
+
+            <div className="flex items-start gap-3 py-1">
+              <Checkbox
+                id="stay-connected"
+                className="mt-0.5 h-5 w-5"
+                checked={stayConnected}
+                onCheckedChange={(checked) => setStayConnected(checked === true)}
+                aria-describedby="stay-connected-hint"
+              />
+              <div className="space-y-1">
+                <Label htmlFor="stay-connected" className="leading-snug">
+                  {t.trustedDevices.stay}
+                </Label>
+                <p id="stay-connected-hint" className="text-xs text-muted-foreground">
+                  {t.trustedDevices.stayDescription}
+                </p>
+              </div>
             </div>
 
             <Button type="submit" className="w-full h-11" disabled={isLoading}>

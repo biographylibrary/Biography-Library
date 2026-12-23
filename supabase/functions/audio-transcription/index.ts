@@ -1,5 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { errorName, transcriptionLimitReached } from "./rules.ts";
+
+// Nei registri di questa funzione non entra mai il contenuto: né il testo
+// trascritto, né le risposte del fornitore (che lo contengono), né il batch_id
+// (che permette di scaricarlo). Solo stati, pesi e nomi di errore.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,6 +16,9 @@ const corsHeaders = {
 // Tetto di peso dell'audio: 5 minuti pesano circa 1,2 MB a 32 kbit/s e 4,8 MB a
 // 128 kbit/s. Tenere allineato con ECHO_MAX_AUDIO_BYTES in lib/echo/recording-limits.ts.
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024;
+
+// Come STAFF_ROLES in lib/server/staff-roles.ts: lo staff è esente dai limiti d'uso.
+const STAFF_ROLES = ["reviewer", "admin", "super_admin"];
 
 function audioFileName(mimeType: string): string {
   if (mimeType.includes("mp4")) return "recording.mp4";
@@ -124,7 +132,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: aiProfile, error: aiProfileError } = await supabase
       .from("profiles")
-      .select("ai_features_enabled")
+      .select("ai_features_enabled, role")
       .eq("id", user.id)
       .maybeSingle();
     if (
@@ -132,6 +140,26 @@ Deno.serve(async (req: Request) => {
       !(aiProfile as { ai_features_enabled?: boolean } | null)?.ai_features_enabled
     ) {
       return errorResponse("ai_features_disabled", 403);
+    }
+
+    const role = (aiProfile as { role?: string | null }).role ?? "";
+    if (!STAFF_ROLES.includes(role)) {
+      const limit = await transcriptionLimitReached(async ({ since, onlyOk }) => {
+        let query = supabase
+          .from("ai_token_usage")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
+          .eq("purpose", "transcription")
+          .gte("created_at", since);
+        if (onlyOk) query = query.eq("ok", true);
+        const { count, error } = await query;
+        if (error) {
+          console.error("Transcription limit count failed:", error.code);
+          return null;
+        }
+        return count;
+      });
+      if (limit) return errorResponse(limit, 429);
     }
 
     const declaredLength = Number(req.headers.get("content-length") ?? "0");
@@ -172,15 +200,10 @@ Deno.serve(async (req: Request) => {
       outboundForm.append("language", language.trim());
     }
 
-    console.log("File size (bytes):", audioBytes.byteLength);
-    console.log("File type:", fileEntry.type);
-    console.log("Language:", language || "not specified");
-    console.log("FormData fields sent to Infomaniak: file (audio blob, filename=recording.webm), model (whisper), language");
+    console.log("Transcription request:", audioBytes.byteLength, "bytes,", fileEntry.type);
 
     const transcriptionUrl = `https://api.infomaniak.com/1/ai/${productId}/openai/audio/transcriptions`;
     const resultsBaseUrl = `https://api.infomaniak.com/1/ai/${productId}/results`;
-
-    console.log("Transcription URL:", transcriptionUrl);
 
     let startRes: Response;
     try {
@@ -193,7 +216,7 @@ Deno.serve(async (req: Request) => {
         signal: AbortSignal.timeout(30_000),
       });
     } catch (fetchErr: any) {
-      console.error("Transcription start fetch error:", fetchErr);
+      console.error("Transcription start fetch error:", errorName(fetchErr));
       await recordTranscriptionUsage(supabase, user.id, false, null);
       return errorResponse(
         "Failed to reach transcription service. Please try again.",
@@ -203,12 +226,11 @@ Deno.serve(async (req: Request) => {
 
     console.log("Infomaniak transcription start status:", startRes.status);
     const startText = await startRes.text();
-    console.log("Infomaniak transcription start body:", startText);
 
     if (!startRes.ok) {
       await recordTranscriptionUsage(supabase, user.id, false, null);
       return errorResponse(
-        `Transcription service returned error ${startRes.status}: ${startText}`,
+        `Transcription service returned error ${startRes.status}`,
         502
       );
     }
@@ -225,10 +247,7 @@ Deno.serve(async (req: Request) => {
       return errorResponse("Transcription service did not return a batch_id", 502);
     }
 
-    console.log("Batch ID:", batchId);
-
     const pollUrl = `${resultsBaseUrl}/${batchId}`;
-    console.log("Polling URL:", pollUrl);
 
     const POLL_INTERVAL_MS = 2000;
     const MAX_WAIT_MS = 60_000;
@@ -247,19 +266,16 @@ Deno.serve(async (req: Request) => {
           signal: AbortSignal.timeout(15_000),
         });
       } catch (pollErr: any) {
-        console.error("Poll fetch error:", pollErr);
+        console.error("Poll fetch error:", errorName(pollErr));
         continue;
       }
 
       console.log("Infomaniak poll status:", pollRes.status);
       const pollText = await pollRes.text();
-      console.log("Infomaniak poll body:", pollText);
 
       if (!pollRes.ok) {
-        return errorResponse(
-          `Polling returned error ${pollRes.status}: ${pollText}`,
-          502
-        );
+        await recordTranscriptionUsage(supabase, user.id, false, null);
+        return errorResponse(`Polling returned error ${pollRes.status}`, 502);
       }
 
       let pollJson: { status?: string; text?: string; result?: { text?: string } };
@@ -308,7 +324,7 @@ Deno.serve(async (req: Request) => {
     await recordTranscriptionUsage(supabase, user.id, false, null);
     return errorResponse("Transcription timed out after 60 seconds", 504);
   } catch (e) {
-    console.error("audio-transcription edge function error:", e);
+    console.error("audio-transcription edge function error:", errorName(e));
     return errorResponse("Internal server error", 500);
   }
 });
