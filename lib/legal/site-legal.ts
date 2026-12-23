@@ -13,7 +13,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.4 – 19 ottobre 2026"
+        "text": "Versione 1.5 – 24 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -153,7 +153,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Registrazioni vocali"
+        "text": "Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Non salviamo l'audio nel nostro archivio. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi."
       },
       {
         "kind": "item",
@@ -947,7 +947,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.4 – 19 October 2026"
+        "text": "Version 1.5 – 24 December 2026"
       },
       {
         "kind": "heading",
@@ -1087,7 +1087,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Voice recordings"
+        "text": "Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. We do not store the audio in our archive. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it."
       },
       {
         "kind": "item",
@@ -1881,7 +1881,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.4 – 19 octobre 2026"
+        "text": "Version 1.5 – 24 décembre 2026"
       },
       {
         "kind": "heading",
@@ -2021,7 +2021,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Enregistrements vocaux"
+        "text": "Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Nous ne conservons pas l'audio dans nos archives. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder."
       },
       {
         "kind": "item",
@@ -2815,7 +2815,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.4 – 19. Oktober 2026"
+        "text": "Version 1.5 – 24. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -2955,7 +2955,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Sprachaufnahmen"
+        "text": "Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wir speichern den Ton nicht in unserem Archiv. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen."
       },
       {
         "kind": "item",
@@ -6145,7 +6145,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.4 – 19 ottobre 2026"
+        "text": "Versione 1.5 – 24 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -6193,11 +6193,23 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
+        "text": "3.1 bis Accesso lungo (facoltativo)"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Se scegli «Resta collegato su questo dispositivo», usiamo due cookie tecnici: bl_device, che contiene un codice casuale e serve a riaprire la sessione senza password, e bl_device_on, che segnala soltanto che l'accesso lungo è attivo. Durano 12 mesi e si rinnovano a ogni uso. Sui nostri sistemi conserviamo un'impronta del codice, il tipo di dispositivo e le date di collegamento e di ultimo uso. Puoi scollegare ogni dispositivo dalle Impostazioni; si scollegano tutti anche se cambi la password. Senza la tua scelta questi cookie non vengono creati."
+      },
+      {
+        "kind": "heading",
         "text": "3.2 Lingua"
       },
       {
         "kind": "paragraph",
         "text": "La lingua scelta, italiano, inglese, francese o tedesco, è salvata nella memoria del browser, insieme ad altre preferenze locali: l'interruttore dell'assistente, l'ultima modalità dell'editor, l'introduzione già vista, lo stato dell'onboarding e la preferenza sulla voce. Restano sul tuo dispositivo. Non sono cookie."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Non salviamo l'audio nel nostro archivio. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi."
       },
       {
         "kind": "heading",
@@ -6371,7 +6383,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.4 – 19 October 2026"
+        "text": "Version 1.5 – 24 December 2026"
       },
       {
         "kind": "heading",
@@ -6419,11 +6431,23 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
+        "text": "3.1 bis Long sign-in (optional)"
+      },
+      {
+        "kind": "paragraph",
+        "text": "If you choose “Stay signed in on this device”, we use two technical cookies: bl_device, which holds a random code used to reopen your session without a password, and bl_device_on, which only signals that long sign-in is active. They last 12 months and are renewed each time they are used. On our systems we keep a fingerprint of the code, the type of device, and the dates of connection and last use. You can disconnect any device in Settings; changing your password also disconnects them all. Unless you choose this option, these cookies are not created."
+      },
+      {
+        "kind": "heading",
         "text": "3.2 Language"
       },
       {
         "kind": "paragraph",
         "text": "The chosen language, Italian, English, French, or German, is saved in the browser’s storage, together with other local preferences: the assistant on/off switch, the last editor mode used, whether the introduction has already been seen, onboarding status, and the voice preference. They stay on your device. They are not cookies."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. We do not store the audio in our archive. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it."
       },
       {
         "kind": "heading",
@@ -6597,7 +6621,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.4 – 19 octobre 2026"
+        "text": "Version 1.5 – 24 décembre 2026"
       },
       {
         "kind": "heading",
@@ -6645,11 +6669,23 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
+        "text": "3.1 bis Connexion prolongée (facultative)"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Si vous choisissez de rester connecté sur cet appareil, nous utilisons deux cookies techniques : bl_device, qui contient un code aléatoire permettant de rouvrir la session sans mot de passe, et bl_device_on, qui signale seulement que la connexion prolongée est active. Ils durent 12 mois et se renouvellent à chaque utilisation. Dans nos systèmes, nous conservons une empreinte du code, le type d'appareil et les dates de connexion et de dernière utilisation. Vous pouvez déconnecter chaque appareil dans les Paramètres ; changer de mot de passe les déconnecte tous. Sans votre choix, ces cookies ne sont pas créés."
+      },
+      {
+        "kind": "heading",
         "text": "3.2 Langue"
       },
       {
         "kind": "paragraph",
         "text": "La langue choisie, italien, anglais, français ou allemand, est enregistrée dans la mémoire du navigateur, avec d'autres préférences locales : l'interrupteur de l'assistant, le dernier mode d'édition utilisé, le fait que l'introduction a déjà été vue, l'état de l'onboarding et la préférence de voix. Elles restent sur votre appareil. Ce ne sont pas des cookies."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Nous ne conservons pas l'audio dans nos archives. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder."
       },
       {
         "kind": "heading",
@@ -6823,7 +6859,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.4 – 19. Oktober 2026"
+        "text": "Version 1.5 – 24. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -6871,11 +6907,23 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
+        "text": "3.1 bis Lange Anmeldung (freiwillig)"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Wenn Sie auf diesem Gerät angemeldet bleiben möchten, verwenden wir zwei technische Cookies: bl_device enthält einen zufälligen Code, mit dem die Sitzung ohne Passwort wieder geöffnet wird; bl_device_on zeigt nur an, dass die lange Anmeldung aktiv ist. Sie gelten 12 Monate und werden bei jeder Nutzung erneuert. In unseren Systemen speichern wir einen Fingerabdruck des Codes, den Gerätetyp sowie das Datum der Verbindung und der letzten Nutzung. Sie können jedes Gerät in den Einstellungen trennen; eine Passwortänderung trennt alle. Ohne Ihre Wahl werden diese Cookies nicht angelegt."
+      },
+      {
+        "kind": "heading",
         "text": "3.2 Sprache"
       },
       {
         "kind": "paragraph",
         "text": "Die gewählte Sprache, Italienisch, Englisch, Französisch oder Deutsch, wird im Speicher des Browsers gespeichert, zusammen mit weiteren lokalen Einstellungen: dem Assistenten-Schalter, dem zuletzt verwendeten Editor-Modus, ob die Einführung bereits gesehen wurde, dem Onboarding-Status und der Sprachausgabe-Präferenz. Sie bleiben auf Ihrem Gerät. Das sind keine Cookies."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wir speichern den Ton nicht in unserem Archiv. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen."
       },
       {
         "kind": "heading",
