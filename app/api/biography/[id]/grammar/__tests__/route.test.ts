@@ -440,22 +440,26 @@ describe('POST /api/biography/[id]/grammar: risposte difficili e proposte fuori 
 describe('POST /api/biography/[id]/grammar: correzione detta a voce', () => {
   const spoken = { content: 'Sono nata a Lugano.', sectionTitle: 'Infanzia', language: 'it', instruction: 'Era Locarno' };
 
-  it('manda al modello la richiesta dell\'autore e chiede di non correggere altro', async () => {
+  it('restituisce il brano intero corretto e usa la catena delle correzioni', async () => {
     chat.mockResolvedValue({
-      content: JSON.stringify([
-        { id: '1', original: 'a Lugano', suggestion: 'a Locarno' },
-        { id: '2', original: 'Zurigo', suggestion: 'Berna' },
-      ]),
+      content: JSON.stringify({ sentences: [{ n: 1, text: 'Sono nata a Locarno.' }] }),
       modelUsed: 'm',
     });
-    const data = (await (await call(spoken)).json()).data;
-    const [system, user] = chat.mock.calls[0][0].messages;
-    expect(system.content).toContain('Change ONLY what the author asked for');
-    expect(user.content).toContain('Era Locarno');
-    expect(data.map((d: { id: string }) => d.id)).toEqual(['1']);
+    const res = await (await call(spoken)).json();
+    expect(res).toMatchObject({ action: 'correction', text: 'Sono nata a Locarno.' });
+    const { messages, models } = chat.mock.calls[0][0];
+    expect(messages[1].content).toContain('Era Locarno');
+    expect(models[0]).toContain('gemma');
+  });
+
+  it('dopo due risposte illeggibili dà errore, senza cambiare nulla', async () => {
+    chat.mockResolvedValue({ content: 'Certo!', modelUsed: 'm' });
+    expect((await call(spoken)).status).toBe(502);
+    expect(chat).toHaveBeenCalledTimes(2);
   });
 
   it('accetta un racconto più lungo del tetto grammaticale', async () => {
+    chat.mockResolvedValue({ content: '{"sentences": []}', modelUsed: 'm' });
     const res = await call({ ...spoken, content: 'a'.repeat(GRAMMAR_MAX_CHARS + 1) });
     expect(res.status).toBe(200);
   });

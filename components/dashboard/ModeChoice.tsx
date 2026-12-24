@@ -18,7 +18,7 @@ export function ModeChoice({ biographyId, canTell }: { biographyId: string; canT
       {canTell && (
         <Link
           href={tellPath(biographyId)}
-          className={cn(CARD, 'bg-[#8a3a4a] text-white dark:bg-[#a94c5f]')}
+          className={cn(CARD, 'bg-brand-greenLight text-brand-ink')}
         >
           <Mic aria-hidden className="h-9 w-9 shrink-0" />
           <span>
@@ -29,7 +29,7 @@ export function ModeChoice({ biographyId, canTell }: { biographyId: string; canT
       )}
       <Link
         href={`/biography/${biographyId}/edit`}
-        className={cn(CARD, 'bg-brand-greenLight text-brand-ink')}
+        className={cn(CARD, 'bg-brand-blue text-brand-ink')}
       >
         <PenLine aria-hidden className="h-9 w-9 shrink-0" />
         <span>

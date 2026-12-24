@@ -7,13 +7,13 @@ import { answeredIn, nextInTheme, questionKey, resumePoint, THEMES } from '@/lib
 import { MEMORIAL_QUESTIONS } from '@/lib/story/memorial-questions';
 import { QUESTIONS_PER_THEME, STORY_QUESTIONS } from '@/lib/story/questions';
 import {
-  applyEdits,
   blockSource,
   mergeSheets,
   placeStory,
   readChapters,
   replaceBlock,
   storyParagraphs,
+  textChanges,
 } from '@/lib/story/sheet';
 import { speechChunks } from '@/lib/story/read-aloud';
 import type { Story } from '@/lib/story/stories';
@@ -87,19 +87,22 @@ describe('rilettura e cambiamenti', () => {
 });
 
 describe('correzione detta a voce', () => {
-  it('cambia solo ciò che è stato indicato', () => {
-    expect(
-      applyEdits('Nata a Lugano nel 1940.', [{ original: 'a Lugano', suggestion: 'a Locarno' }]).text
-    ).toBe('Nata a Locarno nel 1940.');
+  it('mostra le frasi intere e segna solo le parole nuove', () => {
+    expect(textChanges('Pioveva. Nata a Lugano nel 1940.', 'Pioveva. Nata a Locarno nel 1942.')).toEqual([
+      {
+        before: 'Nata a Lugano nel 1940.',
+        after: [
+          { words: 'Nata a', isNew: false },
+          { words: 'Locarno', isNew: true },
+          { words: 'nel', isNew: false },
+          { words: '1942.', isNew: true },
+        ],
+      },
+    ]);
   });
-  it('nel dubbio su quale parola, non tocca nulla', () => {
-    const twice = 'Anna rideva. Anna cantava.';
-    const edit = { original: 'Anna', suggestion: 'Anna Maria' };
-    expect(applyEdits(twice, [edit])).toEqual({ text: twice, applied: [] });
-    expect(applyEdits(twice, [edit, edit]).text).toBe('Anna Maria rideva. Anna Maria cantava.');
-  });
-  it('ignora una frase che nel testo non c’è', () => {
-    expect(applyEdits('Testo', [{ original: 'x', suggestion: 'y' }])).toEqual({ text: 'Testo', applied: [] });
+  it('una frase tolta si vede solo nel prima', () => {
+    expect(textChanges('Uno. Due. Tre.', 'Uno. Tre.')).toEqual([{ before: 'Due.', after: [] }]);
+    expect(textChanges('Uno. Due.', 'Uno. Due.')).toEqual([]);
   });
 });
 
@@ -126,7 +129,8 @@ describe('unione con un editor aperto altrove', () => {
 
 it('la lettura ad alta voce non perde parole', () => {
   const text = 'Sono nata a Locarno. «Che freddo!» disse mia madre.\nPoi il treno partì';
-  expect(speechChunks(text).join(' ').replace(/\s+/g, ' ')).toBe(text.replace(/\s+/g, ' '));
+  for (const sizes of [undefined, [10, 40]])
+    expect(speechChunks(text, sizes).join(' ').replace(/\s+/g, ' ')).toBe(text.replace(/\s+/g, ' '));
 });
 
 describe('percorso delle domande', () => {

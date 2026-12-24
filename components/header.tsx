@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, BookOpen, LayoutDashboard, LogOut, Menu, Shield, Settings, X } from 'lucide-react';
+import { Bell, BookOpen, House, LayoutDashboard, LogOut, Menu, Shield, Settings, X } from 'lucide-react';
 import { useAuth, ADMIN_ROLES } from '@/lib/auth-context';
 import { isStaffRole } from '@/lib/waitlist';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -217,11 +217,9 @@ export function Header() {
 
                 <DropdownMenuSeparator />
 
-                <DropdownMenuItem asChild>
-                  <Link href="/biographies" className="flex items-center gap-2 cursor-pointer">
-                    <BookOpen className="h-4 w-4" />
-                    <span>{t.nav.demoBiographies}</span>
-                  </Link>
+                <DropdownMenuItem onClick={() => router.push('/dashboard')} className="flex items-center gap-2 cursor-pointer">
+                  <House className="h-4 w-4" />
+                  <span>{t.nav.dashboard}</span>
                 </DropdownMenuItem>
 
                 <DropdownMenuItem onClick={() => router.push('/workspace')} className="flex items-center gap-2 cursor-pointer">
@@ -229,9 +227,11 @@ export function Header() {
                   <span>{t.nav.workspace}</span>
                 </DropdownMenuItem>
 
-                <DropdownMenuItem onClick={() => router.push('/dashboard')} className="flex items-center gap-2 cursor-pointer">
-                  <LayoutDashboard className="h-4 w-4" />
-                  <span>{t.nav.dashboard}</span>
+                <DropdownMenuItem asChild>
+                  <Link href="/biographies" className="flex items-center gap-2 cursor-pointer">
+                    <BookOpen className="h-4 w-4" />
+                    <span>{t.nav.demoBiographies}</span>
+                  </Link>
                 </DropdownMenuItem>
 
                 {showAdminLink && (

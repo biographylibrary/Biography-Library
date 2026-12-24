@@ -6,6 +6,12 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### Echo's voice and spoken corrections in «Tell» (2026-12-24)
+
+- **Echo's voice reads questions and chapters** — `lib/story/read-aloud.ts` uses `/api/agents/echo/tts` (Mistral, France) in the four app languages, preparing the next part while one plays; local device voices remain the fallback. Privacy, terms and cookie texts updated accordingly.
+- **Spoken corrections rewrite whole sentences** — `lib/ai/correction.ts` sends numbered sentences and gets back only those that change, so every request in one utterance is carried out and the others stay identical. «Correct something else» continues from the corrected text instead of the original.
+- **Account menu** — Home comes first, then Workspace, demo biographies, notifications and settings.
+
 ### What's new notice (2026-12-24)
 
 - **Home explains important changes** — entries live in `lib/whats-new.ts` (four languages, newest first). Shown to accounts created before the change, until closed on that device. First entry: «Tell».
