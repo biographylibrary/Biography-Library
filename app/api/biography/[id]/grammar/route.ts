@@ -6,9 +6,12 @@ import { isPlatformStaffRole } from '@/lib/server/staff-roles';
 import type { UserRole } from '@/lib/auth-context';
 import { chat } from '@/lib/agents/infomaniak-client';
 import {
+  CORRECTION_MAX_CHARS,
+  CORRECTION_TEXT_MAX_CHARS,
   GRAMMAR_MAX_CHARS,
   GRAMMAR_MAX_RAW_CHARS,
   GRAMMAR_MODEL_PARAMS,
+  buildCorrectionPrompt,
   buildGrammarPrompt,
   parseSuggestionsLoose,
   suggestionsAboutText,
@@ -53,6 +56,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     sectionTitle?: unknown;
     language?: unknown;
     uiLanguage?: unknown;
+    /** Che cosa correggere, detto a voce dall'autore («Racconta»). */
+    instruction?: unknown;
   };
   try {
     body = await req.json();
@@ -118,6 +123,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   }
   const uiLanguage = typeof body.uiLanguage === 'string' ? body.uiLanguage : language;
   const sectionTitle = typeof body.sectionTitle === 'string' ? body.sectionTitle.trim() : '';
+  const instruction =
+    typeof body.instruction === 'string'
+      ? body.instruction.trim().slice(0, CORRECTION_MAX_CHARS)
+      : '';
   const rawContent = typeof body.content === 'string' ? body.content : '';
 
   if (!rawContent || !sectionTitle) {
@@ -138,7 +147,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     );
   if (rawContent.length > GRAMMAR_MAX_RAW_CHARS) return tooLong();
   const plainContent = stripHtmlToPlain(rawContent);
-  if (plainContent.length > GRAMMAR_MAX_CHARS) return tooLong();
+  if (plainContent.length > (instruction ? CORRECTION_TEXT_MAX_CHARS : GRAMMAR_MAX_CHARS)) return tooLong();
   if (!plainContent) {
     return NextResponse.json(
       { error: 'Missing content or sectionTitle for grammar check' },
@@ -179,7 +188,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   await recordMinuteHit(service, userId, 'grammar');
 
-  const prompt = buildGrammarPrompt(sectionTitle, plainContent, language);
+  const prompt = instruction
+    ? buildCorrectionPrompt(sectionTitle, plainContent, instruction, language)
+    : buildGrammarPrompt(sectionTitle, plainContent, language);
   let modelUsed = '';
   let parsed: GrammarSuggestion[] | null = null;
   let aiFailed = false;

@@ -97,6 +97,8 @@ import { canAuthorWriteText, isBiographyPublicationStatus, isReviewOrScreeningLo
 import { generateBiographyPDF, checkBiographyPdfReadiness, checkPdfPreflight, getPdfReadinessMessage } from '@/lib/pdf-export';
 import { AdvancedExportDialog } from '@/components/export/AdvancedExportDialog';
 import { PermanenceDialog } from '@/components/editor/PermanenceDialog';
+import { mergeSheets } from '@/lib/story/sheet';
+import { fetchSheetState } from '@/lib/story/stories';
 import { useWorkInProgress } from '@/lib/work-in-progress';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { LICENSE_BY_NC_SA_4, type ContentLicenseUri } from '@/lib/rights';
@@ -238,6 +240,9 @@ export default function BiographyEditorPage() {
   const [activeSection, setActiveSection] = useState<string>(
     BIOGRAPHY_SECTIONS[0].key
   );
+  /** Ultima versione del foglio conosciuta sul server: vedi writeSheet. */
+  const storiesRevRef = useRef(0);
+  const serverSheetRef = useRef('');
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   useWorkInProgress(saveStatus !== 'saved');
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
@@ -645,6 +650,8 @@ export default function BiographyEditorPage() {
         contentRef.current = loadedContent;
         setContentFreeflow(sheet);
         contentFreeflowRef.current = sheet;
+        storiesRevRef.current = typeof data.stories_rev === 'number' ? data.stories_rev : 0;
+        serverSheetRef.current = sheet;
         setBiographyMode('freeflow');
         setActiveSection('freeflow');
         if (sheet !== storedFlow || (data.biography_mode || 'sections') !== 'freeflow') {
@@ -801,65 +808,67 @@ export default function BiographyEditorPage() {
     load();
   }, [user, id]);
 
-  const save = useCallback(async () => {
-    if (!id || !dirtyRef.current || applyingEchoDraftRef.current) return;
-    dirtyRef.current = false;
-    setSaveStatus('saving');
-    const isMemorial = biographyTypeRef.current === 'memorial';
-    const savePayload = buildEditorSavePayload({
-      fields: {
-        title: titleRef.current,
-        subject_name: isMemorial ? titleRef.current : undefined,
-        author_name: authorNameRef.current,
-        content: contentRef.current,
-        content_freeflow: contentFreeflowRef.current,
-        name_as_written: titleRef.current,
-      },
-      isMemorial,
-      visibility: privacyRef.current,
-      biographyMode: biographyModeRef.current,
-    });
-    const { error } = await supabase
-      .from('biographies')
-      .update(savePayload)
-      .eq('id', id);
-    if (error) {
-      setSaveStatus('error');
-      dirtyRef.current = true;
-    } else {
-      setSaveStatus('saved');
+  /**
+   * Scrive il foglio solo se nel frattempo «Racconta» non l'ha cambiato da un altro
+   * dispositivo; se l'ha cambiato, porta le novità nel testo aperto e riprova.
+   */
+  const writeSheet = useCallback(async (): Promise<string | null> => {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      dirtyRef.current = false;
+      const isMemorial = biographyTypeRef.current === 'memorial';
+      const savePayload = buildEditorSavePayload({
+        fields: {
+          title: titleRef.current,
+          subject_name: isMemorial ? titleRef.current : undefined,
+          author_name: authorNameRef.current,
+          content: contentRef.current,
+          content_freeflow: contentFreeflowRef.current,
+          name_as_written: titleRef.current,
+        },
+        isMemorial,
+        visibility: privacyRef.current,
+        biographyMode: biographyModeRef.current,
+      });
+      const { data, error } = await supabase
+        .from('biographies')
+        .update(savePayload)
+        .eq('id', id)
+        .eq('stories_rev', storiesRevRef.current)
+        .select('id');
+      if (error) return error.message;
+      if (data?.length) {
+        serverSheetRef.current = String(savePayload.content_freeflow ?? '');
+        return null;
+      }
+
+      const latest = await fetchSheetState(id).catch(() => null);
+      if (!latest || latest.rev === storiesRevRef.current) return 'not_saved';
+      const merged = mergeSheets(serverSheetRef.current, contentFreeflowRef.current, latest.sheet);
+      storiesRevRef.current = latest.rev;
+      serverSheetRef.current = latest.sheet;
+      contentFreeflowRef.current = merged;
+      setContentFreeflow(merged);
     }
+    return 'not_saved';
   }, [id]);
 
   const flushEditorSave = useCallback(async () => {
     if (!id || !dirtyRef.current) return;
-    dirtyRef.current = false;
     setSaveStatus('saving');
-    const isMemorial = biographyTypeRef.current === 'memorial';
-    const savePayload = buildEditorSavePayload({
-      fields: {
-        title: titleRef.current,
-        subject_name: isMemorial ? titleRef.current : undefined,
-        author_name: authorNameRef.current,
-        content: contentRef.current,
-        content_freeflow: contentFreeflowRef.current,
-        name_as_written: titleRef.current,
-      },
-      isMemorial,
-      visibility: privacyRef.current,
-      biographyMode: biographyModeRef.current,
-    });
-    const { error } = await supabase
-      .from('biographies')
-      .update(savePayload)
-      .eq('id', id);
-    if (error) {
+    const failure = await writeSheet();
+    if (failure) {
       setSaveStatus('error');
       dirtyRef.current = true;
-      throw new Error(error.message);
+      throw new Error(failure);
     }
-    setSaveStatus('saved');
-  }, [id]);
+    setSaveStatus(dirtyRef.current ? 'unsaved' : 'saved');
+  }, [id, writeSheet]);
+
+  const save = useCallback(async () => {
+    if (applyingEchoDraftRef.current) return;
+    // L'esito è già nello stato mostrato in alto.
+    await flushEditorSave().catch(() => {});
+  }, [flushEditorSave]);
 
   // Salva 2 secondi dopo l'ultima modifica; l'intervallo di 10 secondi resta come rete di sicurezza.
   const saveScheduler = useMemo(
@@ -1371,6 +1380,7 @@ export default function BiographyEditorPage() {
             if (nextSheet !== previousSheet) setUndoSheet(previousSheet);
             setContentFreeflow(nextSheet);
             contentFreeflowRef.current = nextSheet;
+            serverSheetRef.current = nextSheet;
           }
           if (change?.text) {
             setEchoChangeHighlight({ id: Date.now(), text: change.text });

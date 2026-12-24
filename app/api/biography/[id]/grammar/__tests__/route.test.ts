@@ -436,3 +436,27 @@ describe('POST /api/biography/[id]/grammar: risposte difficili e proposte fuori 
     expect(releaseUsage).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('POST /api/biography/[id]/grammar: correzione detta a voce', () => {
+  const spoken = { content: 'Sono nata a Lugano.', sectionTitle: 'Infanzia', language: 'it', instruction: 'Era Locarno' };
+
+  it('manda al modello la richiesta dell\'autore e chiede di non correggere altro', async () => {
+    chat.mockResolvedValue({
+      content: JSON.stringify([
+        { id: '1', original: 'a Lugano', suggestion: 'a Locarno' },
+        { id: '2', original: 'Zurigo', suggestion: 'Berna' },
+      ]),
+      modelUsed: 'm',
+    });
+    const data = (await (await call(spoken)).json()).data;
+    const [system, user] = chat.mock.calls[0][0].messages;
+    expect(system.content).toContain('Change ONLY what the author asked for');
+    expect(user.content).toContain('Era Locarno');
+    expect(data.map((d: { id: string }) => d.id)).toEqual(['1']);
+  });
+
+  it('accetta un racconto più lungo del tetto grammaticale', async () => {
+    const res = await call({ ...spoken, content: 'a'.repeat(GRAMMAR_MAX_CHARS + 1) });
+    expect(res.status).toBe(200);
+  });
+});

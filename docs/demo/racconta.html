@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo Racconta</title>
+<meta name="claude:search" content="Interactive phone demo, in Italian, of a voice storytelling screen for older people and of a resizable assistant window in a biography editor. A person taps through large questions, a simulated recording, text review and topics, drags the black bar, and reads the full question list. Large type on flat blue, green and mustard fields.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans&family=Noto+Serif&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#EDEBE7,#1F2121);--card:light-dark(#FDFBF7,#313535);--ink:light-dark(#121212,#FDFBF7);--soft:light-dark(#4d4d4d,#c9c9c9);--line:light-dark(#4d4d4d,#8c8880);--blue:light-dark(#C4DAEB,#29414f);--green:light-dark(#C8DFBE,#34472d);--must:light-dark(#EDE4B9,#4a4222);--wine:light-dark(#8a3a4a,#a94c5f);--serif:'Noto Serif',Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;font-weight:400}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans',system-ui,sans-serif;overflow-x:clip}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}h1:focus,h2:focus{outline:0}
+svg{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav{display:flex;height:48px;background:var(--card);border-bottom:1px solid var(--line)}
+nav a{flex:1;display:grid;place-items:center;color:var(--soft);text-decoration:none;font-size:15px;border-bottom:4px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--wine)}
+main>section{display:none}main>section.on{display:block}
+.ph{height:calc(100dvh - 48px);min-height:500px;max-width:460px;margin:auto;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.note{font-size:14px;color:var(--soft)}
+/* Racconta */
+#r{--k:1;font-size:calc(20px*var(--k));line-height:1.35}
+#r.hc{--bg:light-dark(#fff,#000);--card:var(--bg);--blue:var(--bg);--green:var(--bg);--must:var(--bg);--ink:light-dark(#000,#fff);--soft:var(--ink);--line:var(--ink);--wine:light-dark(#6D1F30,#6D1F30)}
+#r.hc .big{border:3px solid var(--ink)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+.top button{min-height:48px;padding:0 14px;background:var(--card);border:2px solid var(--line);border-radius:12px;font-size:.85em}
+.logo{width:34px;height:42px;background:currentColor;-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat}
+.scr{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.fld{flex:1 0 auto;padding:18px 20px 22px;display:flex;flex-direction:column;justify-content:center;gap:.7em}
+#r h1{font:1.65em/1.22 var(--serif);margin:0;text-wrap:balance}
+#r p{margin:0}
+.act{padding:14px 16px 16px;display:grid;gap:10px;flex:none}
+.act button,.row{width:100%;min-height:3.1em;padding:.45em .8em;border-radius:14px;border:2px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;gap:.55em;text-align:center}
+.act .big{background:var(--wine);color:#fff;border-color:transparent;font-size:1.35em}
+.scr>.act{display:contents}.scr>.act>*{width:auto;margin:0 16px 10px;flex:none}
+.scr>.act>.big{position:sticky;bottom:10px;z-index:1;margin-top:14px;box-shadow:0 0 0 8px var(--bg)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.6em),1fr));gap:10px}
+.hear{align-self:flex-start;min-height:48px;padding:.3em .8em;border-radius:12px;border:2px solid currentColor;background:none;display:flex;align-items:center;gap:.5em}
+.bars{display:flex;align-items:center;gap:6px;height:64px}
+.bars i{flex:1;max-width:14px;height:100%;border-radius:7px;background:var(--wine);transform:scaleY(.12);animation:v 1s ease-in-out infinite alternate}
+.pau .bars i{animation:none}@keyframes v{to{transform:scaleY(var(--h))}}
+@media(prefers-reduced-motion:reduce){.bars i{animation:none;transform:scaleY(.5)}*{transition:none!important}}
+.tm{font-size:1.5em;font-variant-numeric:tabular-nums}
+.list{padding:8px 16px 20px;display:grid;gap:10px}
+.row{justify-content:space-between;text-align:start}.row small{font-size:.8em;color:var(--soft);flex:none}
+.said{font-family:var(--serif);background:var(--card);border-radius:14px;padding:.8em;white-space:pre-line}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}legend{padding:0 0 8px}
+[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important}
+/* Echo */
+.eh{height:48px;flex:none;display:flex;align-items:center;padding:0 14px;font-family:var(--serif);border-bottom:1px solid var(--line);background:var(--card)}
+.wrap{flex:1;min-height:0;overflow:hidden}.sheet{display:block;width:100%;height:100%;border:0;resize:none;padding:16px;background:var(--card);font:17px/1.6 var(--serif);outline-offset:-3px}
+.pan{flex:none;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}.pan.mv{transition:height .22s ease-out}
+.bar{height:52px;flex:none;background:#000;color:#fff;display:flex;align-items:center;gap:4px;padding:0 6px 0 14px;touch-action:none;cursor:ns-resize;position:relative;user-select:none;-webkit-user-select:none}
+.bar::before{content:"";position:absolute;top:6px;left:50%;width:48px;height:5px;margin-left:-24px;border-radius:3px;background:#bbb}
+.bar span{flex:1;padding-top:6px}.bar button{height:44px;padding:6px 10px 0;background:none;border:0;color:#fff;font-size:15px}.bar :focus-visible{outline-color:#fff;outline-offset:-4px}
+.chat{flex:1;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.chat p{margin:0;padding:10px 13px;border-radius:12px;background:var(--card);max-width:88%;white-space:pre-line}.chat .me{align-self:flex-end;background:var(--blue)}
+.inp{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px;border-top:1px solid var(--line)}
+.inp textarea{flex:1;height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);resize:none;font-size:16px}
+.inp button{width:48px;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}.inp .send{background:var(--blue)}
+/* Domande */
+#d{padding:24px 16px 48px;max-width:1240px;margin:auto}
+#d h1{font:34px/1.1 var(--serif);margin:0 0 8px}#d>p{max-width:62ch;margin:0 0 24px}
+.th{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.th div{padding:18px;border-radius:14px}.th h2{font:22px/1.2 var(--serif);margin:0 0 10px}.th ol{margin:0;padding-left:1.4em;display:grid;gap:8px}
+</style></head><body>
+<nav aria-label="Parti della demo"><a href="#racconta">Racconta</a><a href="#echo">Finestra di Echo</a><a href="#domande">Le domande</a></nav>
+<main>
+<section id="s-racconta"><div class="ph" id="r"></div></section>
+<section id="s-echo"><div class="ph" id="e">
+<div class="eh">La mia storia</div>
+<div class="wrap"><textarea class="sheet" id="foglio" aria-label="Testo della biografia">Sono nata in una casa con il tetto basso, in fondo al paese. D’inverno la cucina era l’unica stanza calda, e lì si faceva tutto: si mangiava, si studiava, si rammendava.
+
+Mia nonna diceva che una casa si riconosce dal rumore delle scale. La nostra scricchiolava al terzo gradino, e noi bambini lo saltavamo per non farci sentire.
+
+La domenica arrivavano gli zii e la tavola si allungava con un’asse appoggiata su due sedie.</textarea></div>
+<div class="pan" id="pan"><div class="bar" id="bar"><span>Echo</span><button id="grow"></button><button id="fold"></button></div>
+<div class="chat" id="chat" tabindex="0" aria-label="Conversazione con Echo"></div>
+<div class="inp"><textarea id="msg" placeholder="Scrivi a Echo" aria-label="Scrivi a Echo"></textarea><button id="mic" aria-label="Parla"></button><button id="send" class="send" aria-label="Invia"></button></div></div>
+</div></section>
+<section id="s-domande"><div id="d"><h1>Le domande del percorso</h1><p>Echo le propone una alla volta, in questo ordine. Si può sempre saltare, rimandare o cambiare argomento.</p><div class="th" id="th"></div></div></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i);
+document.documentElement.style.setProperty('--logo',`url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22306%22%20height%3D%22368%22%20viewBox%3D%220%200%20306.49%20368.28%22%3E%0A%20%20%3Cpath%20fill%3D%22%23000%22%20d%3D%22M173.05%2C321.36c6.48%2C4.65%2012.13%2C9.91%2016.82%2C15.70c25.72%2C-15.43%2047.63%2C-35.95%2064.62%2C-59.97c9.84%2C-13.95%2018.06%2C-29.07%2024.37%2C-45.04l3.94%2C-10.87c5.76%2C-17.31%209.39%2C-35.51%2010.56%2C-54.26l0.12%2C-7.75l-96.15%2C-0.05c-1.83%2C3.74%20-4.03%2C7.38%20-6.59%2C10.88c-8.53%2C11.66%20-20.82%2C21.46%20-35.54%2C28.34c-1.14%2C0.54%20-2.26%2C1.10%20-3.36%2C1.67c-0.15%2C0.06%20-0.29%2C0.14%20-0.43%2C0.22c-23.46%2C12.32%20-37.78%2C33.04%20-37.66%2C54.91c0.06%2C10.83%203.71%2C21.62%2010.54%2C31.22c5.42%2C7.60%2012.75%2C14.33%2021.46%2C19.73c-3.78%2C1.91%20-7.41%2C4.01%20-10.85%2C6.27c-7.29%2C-5.17%20-13.52%2C-11.14%20-18.54%2C-17.80c-8.93%2C-11.82%20-13.68%2C-25.44%20-13.76%2C-39.36c-0.07%2C-13.93%204.53%2C-27.59%2013.31%2C-39.51c8.38%2C-11.37%2020.35%2C-20.90%2034.61%2C-27.56c9.71%2C-4.54%2018.05%2C-10.41%2024.68%2C-17.18c3.63%2C-3.70%206.75%2C-7.67%209.32%2C-11.84l-63.13%2C-0.03c5.50%2C8.87%2013.56%2C16.82%2023.75%2C23.19c-3.80%2C1.87%20-7.45%2C3.95%20-10.90%2C6.20c-7.35%2C-5.27%20-13.62%2C-11.32%20-18.65%2C-18.05c-2.72%2C-3.64%20-5.05%2C-7.43%20-6.98%2C-11.35l-94.79%2C-0.05l0.12%2C7.89c1.17%2C18.75%204.80%2C36.95%2010.56%2C54.26l4.90%2C13.71h0.19c6.15%2C14.93%2013.97%2C29.08%2023.23%2C42.20c17.17%2C24.28%2039.37%2C44.99%2065.46%2C60.47c8.43%2C-10.67%2020.06%2C-19.64%2033.81%2C-26.07c1.19%2C-0.55%202.35%2C-1.14%203.49%2C-1.73c0.08%2C-0.04%200.15%2C-0.07%200.22%2C-0.11c23.50%2C-12.31%2037.86%2C-33.05%2037.74%2C-54.95c-0.06%2C-10.13%20-3.25%2C-20.22%20-9.25%2C-29.34c-0.01%2C-0.01%20-0.02%2C-0.03%20-0.03%2C-0.05c-0.41%2C-0.61%20-0.83%2C-1.22%20-1.25%2C-1.83c-5.41%2C-7.60%20-12.75%2C-14.32%20-21.46%2C-19.72c3.78%2C-1.91%207.41%2C-4.01%2010.87%2C-6.29c7.29%2C5.17%2013.52%2C11.14%2018.54%2C17.79c8.92%2C11.83%2013.68%2C25.44%2013.76%2C39.36c0.07%2C13.92%20-4.53%2C27.59%20-13.32%2C39.51c-8.37%2C11.37%20-20.34%2C20.91%20-34.61%2C27.57c-1.51%2C0.70%20-2.98%2C1.45%20-4.42%2C2.21c-0.05%2C0.02%20-0.10%2C0.05%20-0.15%2C0.08c-9.66%2C5.16%20-17.77%2C11.71%20-23.96%2C19.14c6.71%2C3.51%2013.65%2C6.69%2020.81%2C9.51l4.59%2C1.43l4.59%2C-1.43c7.48%2C-2.94%2014.72%2C-6.28%2021.71%2C-9.98c-4.84%2C-5.63%20-10.82%2C-10.73%20-17.79%2C-15.10c3.80%2C-1.88%207.44%2C-3.95%2010.90%2C-6.20zM293.77%2C140.32v-35.28c-49.86%2C-2.05%20-89.98%2C-42.58%20-91.35%2C-92.61h-43.52c1.40%2C73.97%2060.94%2C133.98%20134.74%2C136.12zM293.77%2C85.44v-10.65v-23.68c-20.16%2C-1.92%20-36.17%2C-18.33%20-37.47%2C-38.67h-43.57c1.37%2C44.35%2036.86%2C80.26%2081.04%2C82.29zM293.77%2C12.43h-27.15c1.25%2C14.66%2012.67%2C26.46%2027.15%2C28.30zM158.72%2C148.88l85.17%2C0c-38.93%2C-15.11%20-69.98%2C-46.12%20-85.17%2C-85.01zM148.57%2C12.43h-135.05v62.35h0.03v10.65h-0.03v54.89l0.13%2C8.55l134.92%2C0zM152.79%2C365.60c-0.11%2C-0.03%20-0.23%2C-0.07%20-0.35%2C-0.10c-44.84%2C-15.94%20-82.27%2C-45.08%20-108.49%2C-82.16c-11.86%2C-16.76%20-21.42%2C-35.13%20-28.35%2C-54.64l-0.17%2C-0.55c-8.33%2C-23.55%20-12.79%2C-48.74%20-12.79%2C-74.73V7.02c0%2C-2.98%202.43%2C-5.42%205.42%2C-5.42h291.16c2.98%2C0%205.42%2C2.43%205.42%2C5.42v146.40c0%2C25.98%20-4.46%2C51.18%20-12.79%2C74.73l-0.17%2C0.55c-6.92%2C19.50%20-16.49%2C37.88%20-28.35%2C54.64c-26.22%2C37.09%20-63.65%2C66.22%20-108.49%2C82.16c-0.24%2C0.07%20-0.95%2C0.27%20-1.20%2C0.27c-0.40%2C0%20-0.85%2C-0.17%20-0.85%2C-0.17zM81.01%2C133.29c-29.06%2C0%20-52.61%2C-23.55%20-52.61%2C-52.61c0%2C-29.06%2023.55%2C-52.61%2052.61%2C-52.61c29.06%2C0%2052.61%2C23.55%2052.61%2C52.61c0%2C29.06%20-23.55%2C52.61%20-52.61%2C52.61zM123.20%2C80.68c0%2C-23.30%20-18.89%2C-42.20%20-42.20%2C-42.20c-23.30%2C0%20-42.20%2C18.89%20-42.20%2C42.20c0%2C23.30%2018.89%2C42.20%2042.20%2C42.20c23.30%2C0%2042.20%2C-18.89%2042.20%2C-42.20z%22%2F%3E%0A%3C%2Fsvg%3E%0A")`);
+const ic={mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',pause:'<path d="M8 5v14M16 5v14"/>',ok:'<path d="m4 12 6 6L20 6"/>',ear:'<path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/>',send:'<path d="M4 12 20 4l-5 16-3-7z"/>'};
+const I=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ic[n]}</svg>`;
+const T=[
+['Infanzia','blue',['Dove sei nato o nata, e che posto era?','Com’era la casa della tua infanzia?','Chi si prendeva cura di te da piccolo o da piccola?','A che cosa giocavi, e con chi?','C’è un profumo o un sapore che ti riporta a quegli anni?','Com’era un giorno di festa a casa tua?','Qual è il tuo primo ricordo?']],
+['Famiglia','green',['Chi c’era nella tua famiglia quando eri piccolo o piccola?','Che cosa sai dei tuoi nonni o di chi è venuto prima di loro?','Che lavoro si faceva in famiglia?','C’è una storia che in casa si raccontava sempre?','Quali abitudini avevate, a tavola o la sera?','A chi pensi di assomigliare, e in che cosa?','C’è un oggetto di famiglia a cui tieni? Che storia ha?']],
+['Scuola e studi','must',['Che cosa ricordi dei tuoi primi giorni di scuola?','Come ci andavi, e con chi?','C’è un maestro, una maestra o un’altra persona che ti ha insegnato qualcosa di importante?','Che cosa ti piaceva imparare?','Hai potuto studiare quanto volevi?','Che cosa hai imparato fuori dalla scuola?','Che cosa sognavi di fare da grande?']],
+['Lavoro','blue',['Qual è stato il tuo primo lavoro?','Com’era una tua giornata di lavoro, in casa o fuori?','Come hai imparato a farlo?','Con chi lavoravi? C’è qualcuno che ricordi in particolare?','C’è un lavoro fatto di cui sei orgoglioso o orgogliosa?','Qual è stato il momento più faticoso?','Com’è cambiato il lavoro nel corso della tua vita?']],
+['Momenti importanti','green',['Qual è il giorno che ha cambiato la tua vita?','C’è una scelta che rifaresti senza pensarci?','Hai mai cambiato casa, paese o nazione? Com’è andata?','Quale fatto del mondo ti ha toccato da vicino?','C’è stato un incontro inatteso che ha contato molto?','Qual è stato un giorno di grande gioia?','C’è un viaggio che non dimentichi?']],
+['Affetti e amicizie','must',['Chi sono le persone che hanno contato di più per te?','Mi racconti di un’amicizia importante?','C’è stato un amore che vuoi ricordare?','Come vi siete conosciuti?','Che cosa facevate insieme nei giorni qualunque?','C’è qualcuno che ti manca? Che persona era?','C’è qualcosa che vorresti dire a una persona cara?']],
+['Prove e insegnamenti','blue',['C’è stato un periodo difficile di cui ti va di parlare?','Che cosa ti ha aiutato ad andare avanti?','Chi ti è stato vicino?','C’è un errore che ti ha insegnato qualcosa?','C’è una paura che hai superato?','Hai mai dovuto ricominciare da capo?','Che cosa diresti a chi oggi vive un momento simile?']],
+['Passioni','green',['Che cosa ti piace fare quando il tempo è tutto tuo?','Come è nata questa passione?','C’è una canzone che ti accompagna da sempre?','C’è un piatto che sai fare o che ami? Come si prepara?','C’è un luogo in cui ti senti bene?','Hai costruito, cucito, coltivato o creato qualcosa con le tue mani?','C’è qualcosa che ti fa sempre ridere?']],
+['Quello che resta','must',['Di che cosa vai più fiero o fiera?','Che cosa hai capito della vita che da giovane non sapevi?','Che cosa vorresti che si ricordasse di te?','Quale consiglio daresti a chi è giovane oggi?','C’è una tradizione che vorresti continuasse?','Per che cosa ti senti di dire grazie?','C’è qualcosa che non ti ho chiesto e che vuoi raccontare?']]];
+$('th').innerHTML=T.map(([n,c,q])=>`<div style="background:var(--${c})"><h2>${n}</h2><ol>${q.map(x=>`<li>${x}</li>`).join('')}</ol></div>`).join('');
+
+/* Racconta */
+const S1='Allora, la cucina me la ricordo bene. C’era la stufa a legna, e mia mamma la accendeva prima che ci alzassimo.\n\nNoi eravamo in quattro in una stanza sola, e d’inverno scendevamo a vestirci lì davanti, al caldo. Il pavimento era di pietra, freddo, freddo.\n\nIo avevo il mio posto, vicino alla finestra.';
+const S2='Eh, da dove comincio… Me lo ricordo come se fosse ieri.\n\nNon ci pensavo da tanto tempo. Era tutto più semplice, o forse eravamo noi più giovani.\n\nPoi le cose sono cambiate, ma quello me lo porto dietro ancora adesso.';
+let st={s:'home',t:0,q:1,done:['0-0'],size:1,hc:false,sec:0},tick=0,wait=0,paused=false;
+const key=()=>st.t+'-'+st.q,cnt=i=>st.done.filter(k=>k[0]==i).length;
+const next=()=>{const n=T[st.t][2].length;for(let i=1;i<=n;i++){const q=(st.q+i)%n;if(!st.done.includes(st.t+'-'+q)){st.q=q;return true}}return false};
+const mm=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const btn=(a,l,i,c)=>`<button type="button" data-a="${a}"${c?` class="${c}"`:''}>${i?I(i):''}<span>${l}</span></button>`;
+const fld=(c,h)=>`<div class="fld" style="background:var(--${c})">${h}</div>`;
+const act=h=>`<div class="act">${h}</div>`;
+const V={
+home:()=>fld('blue',`<h1 tabindex="-1">Buongiorno, Maria.</h1><p>L’ultima volta mi parlavi della tua infanzia. Riprendiamo da lì?</p>`)+act(btn('ask','Continuiamo','mic','big')+btn('topics','Scegli un argomento')+btn('stories','Rileggi i tuoi racconti')),
+ask:()=>{const [n,c,q]=T[st.t];return fld(c,`<p>${n}</p><h1 tabindex="-1">${q[st.q]}</h1><button type="button" class="hear" data-a="hear">${I('ear')}Ascolta la domanda</button>`)+act(btn('rec','Racconta','mic','big')+`<div class="two">${btn('skip','Un’altra domanda')}${btn('later','Ne parlo dopo')}</div>`)},
+rec:()=>fld(T[st.t][1],`<p>${T[st.t][2][st.q]}</p><h1 tabindex="-1" id="lis">Ti ascolto</h1><div class="bars" aria-hidden="true">${[.5,.8,.4,1,.6,.9,.35,.75,.5,.95,.45,.7].map((h,i)=>`<i style="--h:${h};animation-delay:${-i*.17}s"></i>`).join('')}</div><p class="tm" id="tm">${mm(st.sec)}</p><p>Parla con calma. La tua voce si salva sul telefono.</p>`)+act(btn('end','Ho finito','ok','big')+btn('pause','Pausa','pause')),
+work:()=>fld(T[st.t][1],`<h1 tabindex="-1">Sto scrivendo le tue parole</h1><p>Ci vuole un momento. Il racconto è al sicuro.</p>`),
+read:()=>fld(T[st.t][1],`<h1 tabindex="-1">Ecco le tue parole</h1><div class="said">${key()=='0-1'?S1:S2}</div>`)+act(btn('keep','Va bene così','ok','big')+`<div class="two">${btn('rec','Aggiungo altro')}${btn('redo','Lo racconto di nuovo')}</div>`),
+sure:()=>fld('must',`<h1 tabindex="-1">Vuoi cancellare e ricominciare?</h1><p>Le parole di adesso andranno perse.</p>`)+act(btn('back','No, tienile','ok','big')+btn('wipe','Sì, ricomincio')),
+saved:()=>fld('green',`<h1 tabindex="-1">Grazie, Maria.</h1><p>Il tuo racconto è nella biografia. La vedi solo tu.</p>`)+act(btn('go','Un’altra domanda','mic','big')+btn('stop','Per oggi basta')),
+all:()=>fld('green',`<h1 tabindex="-1">Hai risposto a tutto.</h1><p>Le domande su «${T[st.t][0]}» sono finite. Scegliamo un altro argomento?</p>`)+act(btn('topics','Scegli un argomento','','big')+btn('home','Torna all’inizio')),
+topics:()=>`<div class="list"><h1 tabindex="-1">Di che cosa parliamo?</h1>${T.map(([n,c,q],i)=>`<button type="button" class="row" data-a="t${i}" style="background:var(--${c})"><span>${n}</span><small>${cnt(i)} di ${q.length}</small></button>`).join('')}</div>`,
+stories:()=>`<div class="list"><h1 tabindex="-1">I tuoi racconti</h1>${st.done.map(k=>{const [a,b]=k.split('-');return `<p>${T[a][2][b]}</p><div class="said">${k=='0-0'?'Sono nata in fondo al paese, dove finiva la strada. Dopo c’erano solo i prati e il fiume.':k=='0-1'?S1:S2}</div>`}).join('')}</div>`+act(btn('home','Torna all’inizio','','big')),
+view:()=>`<div class="list"><h1 tabindex="-1">Come vuoi vedere?</h1><fieldset class="act" style="padding:0"><legend>Grandezza delle lettere</legend>${[['1','Grande'],['1.2','Più grande'],['1.45','Grandissima']].map(([v,l])=>`<button type="button" data-a="z${v}" aria-pressed="${st.size==v}">${l}</button>`).join('')}</fieldset><fieldset class="act" style="padding:0"><legend>Colori</legend><button type="button" data-a="hc" aria-pressed="${st.hc}">Contrasto più forte</button></fieldset></div>`+act(btn('close','Fatto','ok','big'))};
+let from='home';
+const draw=(focus=true)=>{
+ clearInterval(tick);clearTimeout(wait);$('r').className='ph'+(st.hc?' hc':'');$('r').style.setProperty('--k',st.size);
+ const plain=['home','rec','work','sure','view'].includes(st.s);
+ $('r').innerHTML=`<div class="top">${plain?'<div class="logo" role="img" aria-label="Biography Library"></div>':btn('home','Inizio')}${['rec','work','view','sure'].includes(st.s)?'':btn('view','Lettere e colori')}</div><div class="scr">${V[st.s]()}</div>`;
+ if(st.s=='rec'){paused=false;tick=setInterval(()=>{if(!paused)$('tm').textContent=mm(++st.sec)},1000)}
+ if(st.s=='work')wait=setTimeout(()=>go('read'),1800);
+ if(focus)$('r').querySelector('h1').focus({preventScroll:true});
+};
+const go=s=>{try{speechSynthesis.cancel()}catch{}st.s=s;draw()};
+$('r').addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a=='rec'){if(st.s!='read')st.sec=0;go('rec')}
+ else if(a=='hear'){try{const u=new SpeechSynthesisUtterance(T[st.t][2][st.q]);u.lang='it-IT';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}}
+ else if(a=='skip'||a=='later'||a=='go')go(next()?'ask':'all');
+ else if(a=='end')go('work');
+ else if(a=='pause'){paused=!paused;$('r').querySelector('.scr').classList.toggle('pau',paused);$('lis').textContent=paused?'In pausa':'Ti ascolto';b.innerHTML=I(paused?'mic':'pause')+`<span>${paused?'Riprendi':'Pausa'}</span>`}
+ else if(a=='redo')go('sure');else if(a=='back')go('read');else if(a=='wipe'){st.sec=0;go('rec')}
+ else if(a=='keep'){if(!st.done.includes(key()))st.done.push(key());go('saved')}
+ else if(a=='stop')go('home');
+ else if(a=='view'){from=st.s;go('view')}else if(a=='close')go(from);
+ else if(a=='hc'){st.hc=!st.hc;draw(false)}
+ else if(a[0]=='z'){st.size=+a.slice(1);draw(false)}
+ else if(/^t\d/.test(a)){st.t=+a[1];st.q=-1;go(next()?'ask':'all')}
+ else go(a)});
+
+/* Finestra di Echo */
+const pan=$('pan'),bar=$('bar'),E=$('e'),BAR=52;
+let msgs=[['e','Che bella immagine, quella del terzo gradino. Chi di voi bambini era il più bravo a non farsi sentire?'],['m','Mio fratello Piero. Io ridevo sempre e ci scoprivano.'],['e','Allora Piero merita qualche riga. Com’era da bambino? Raccontami una volta in cui vi hanno scoperti.'],['m','Una sera volevamo prendere la marmellata. Lui davanti, io dietro, con la candela.'],['e','Ho preparato una bozza:\n\n«Piero andava davanti, io dietro con la candela. Al terzo gradino mi scappò da ridere, e la marmellata restò dov’era.»\n\nVuoi inserirla dopo il secondo paragrafo?']];
+let pos=.45;
+const room=()=>E.clientHeight-48;
+const lab=()=>{const big=pos>.8,shut=pos<.12;$('grow').textContent=big?'Riduci':'Ingrandisci';$('fold').textContent=shut?'Apri':'Chiudi';$('grow').hidden=shut};
+const size=(anim)=>{pan.classList.toggle('mv',!!anim);pan.style.height=Math.max(BAR,Math.min(room(),pos*room()))+'px';lab()};
+const to=p=>{pos=p;size(true)};
+const chat=()=>{$('chat').replaceChildren(...msgs.map(([w,x])=>{const p=document.createElement('p');p.textContent=x;if(w=='m')p.className='me';return p}));$('chat').scrollTop=1e6};
+let d=null;
+bar.addEventListener('pointerdown',ev=>{if(ev.target.closest('button'))return;d={y:ev.clientY,h:pan.offsetHeight,m:false};bar.setPointerCapture(ev.pointerId)});
+bar.addEventListener('pointermove',ev=>{if(!d)return;const dy=d.y-ev.clientY;if(Math.abs(dy)>5)d.m=true;if(d.m){pos=Math.max(0,Math.min(1,(d.h+dy)/room()));size()}});
+bar.addEventListener('pointerup',()=>{if(!d)return;const m=d.m;d=null;if(!m)return to(pos>.8?.45:1);to(pos<.22?0:pos>.86?1:Math.abs(pos-.45)<.06?.45:pos)});
+bar.addEventListener('pointercancel',()=>{d=null;size(true)});
+$('grow').onclick=()=>to(pos>.8?.45:1);$('fold').onclick=()=>to(pos<.12?.45:0);
+$('foglio').addEventListener('focus',()=>to(0));
+$('mic').innerHTML=I('mic');$('send').innerHTML=I('send');
+$('mic').onclick=()=>{location.hash='racconta'};
+$('send').onclick=()=>{const v=$('msg').value.trim();if(!v)return;msgs.push(['m',v],['e','Nella demo non posso rispondere davvero. Nell’app qui comparirebbe la risposta di Echo.']);$('msg').value='';chat()};
+const ro=new ResizeObserver(()=>size());ro.observe(E);
+
+const route=()=>{const h=['racconta','echo','domande'].includes(location.hash.slice(1))?location.hash.slice(1):'racconta';document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id=='s-'+h));document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(h=='echo'){size();$('chat').scrollTop=1e6}else try{speechSynthesis.cancel()}catch{}};
+addEventListener('hashchange',route);
+const hot=window.claude?.hot;
+const start=x=>{if(x?.st){st=x.st;msgs=x.msgs;pos=x.pos;$('foglio').value=x.f;$('msg').value=x.m}draw(false);chat();route()};
+hot?.snapshot?.(()=>({st,msgs,pos,f:$('foglio').value,m:$('msg').value}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>

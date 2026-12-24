@@ -41,7 +41,9 @@ export async function checkGrammar(
   sectionTitle: string,
   content: string,
   language: string = 'en',
-  uiLanguage?: string
+  uiLanguage?: string,
+  /** Se c'è, si corregge solo ciò che l'autore ha chiesto a voce. */
+  instruction?: string
 ): Promise<AiSuggestion[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
@@ -56,6 +58,7 @@ export async function checkGrammar(
         content,
         language,
         ...(uiLanguage ? { uiLanguage } : {}),
+        ...(instruction ? { instruction } : {}),
       }),
       signal: controller.signal,
     });

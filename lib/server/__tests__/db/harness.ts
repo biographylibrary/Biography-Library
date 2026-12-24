@@ -508,6 +508,7 @@ export async function createTestDb(
     '20261015160000_profiles_ai_features_server_owned.sql',
     '20261021120000_site_settings_maintenance.sql',
     '20261224100000_trusted_devices.sql',
+    '20261225100000_biography_stories.sql',
   ];
   const files = all.filter((file) => !options.skip?.includes(file) && (!options.only || options.only.includes(file)));
   // La seconda migrazione legge translation_of, aggiunta dalla prima. Chi usa only o skip
