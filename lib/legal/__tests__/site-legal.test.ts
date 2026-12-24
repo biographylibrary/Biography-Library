@@ -174,4 +174,21 @@ describe('site legal pages', () => {
       }
     }
   });
+
+  it('Supabase sta in Svizzera e privacy e termini non promettono più 30 giorni di preavviso, nelle 4 lingue', () => {
+    const country = { it: 'Svizzera', en: 'Switzerland', fr: 'Suisse', de: 'Schweiz' } as const;
+    for (const lang of LANGUAGES) {
+      const texts = siteLegal.privacy[lang].map((b) => b.text);
+      expect(texts[texts.indexOf('Supabase Inc.') + 1]).toBe(country[lang]);
+      const terms = siteLegal.terms[lang].map((b) => b.text);
+      for (const notice of [
+        texts[texts.findIndex((text) => text.startsWith('19. ')) + 1],
+        terms[terms.findIndex((text) => text.startsWith('16. ')) + 1],
+      ]) {
+        expect(notice).not.toMatch(/\b30\b/);
+        expect(notice).toMatch(/avviso|notice|avis|Mitteilung/);
+      }
+    }
+    expect(fullText('privacy', 'it')).not.toContain('Non trasferiamo dati personali');
+  });
 });

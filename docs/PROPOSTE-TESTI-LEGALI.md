@@ -1,7 +1,7 @@
 # Proposte testi legali
 
 **Data:** 15 ottobre 2026  
-**Stato:** voci da 1 a 11 approvate da Claudio e inserite in `lib/legal/site-legal.ts` (19 ottobre 2026). Voci da 12 a 14 **da approvare** (24 dicembre 2026).
+**Stato:** voci da 1 a 11 approvate da Claudio e inserite in `lib/legal/site-legal.ts` (19 ottobre 2026). Voci 12 e 13 approvate e pubblicate il 24 dicembre 2026; voci 14 e 15 inserite in `site-legal.ts` lo stesso giorno.
 
 ## Elenco voci
 
@@ -17,9 +17,10 @@
 10. Condizioni di servizio — «certificazione W3C Verifiable Credentials» (non presente oggi; se riappare, sostituire con identificativo UM)
 11. Condizioni di servizio — limiti IA: «mensili» nei Terms vs 40 al giorno e 200 a settimana nel codice
 
-12. Cookie §3.1 bis — accesso lungo, due cookie facoltativi (**da approvare**)
-13. Cookie §3.2 e Privacy §3.3 — copia della voce sul dispositivo (**da approvare**)
-14. Privacy — Supabase è a Zurigo (**da approvare**)
+12. Cookie §3.1 bis — accesso lungo, due cookie facoltativi
+13. Cookie §3.2 e Privacy §3.3 — copia della voce sul dispositivo
+14. Privacy e Condizioni di servizio — Supabase è in Svizzera
+15. Privacy §19 e Condizioni di servizio §16 — avviso per le modifiche sostanziali, senza i 30 giorni
 
 **Trovate in più (segnalate, senza proposta di correzione in questa bozza):** retention «AI suggestions» solo fino a delete biografia vs purge Echo alla pubblicazione; Privacy §18 IT «non trasferiamo fuori dalla Svizzera» in tensione con altri paragrafi sul beta/UE.
 
@@ -188,7 +189,7 @@ Posizione: nuova riga **dopo** «AI suggestions».
 
 ## 12. Cookie §3.1 e nuova §3.1 bis: accesso lungo
 
-**Stato:** da approvare (24 dicembre 2026). Va pubblicata insieme all'app: la §7 promette che ogni nuovo cookie tecnico è descritto prima di essere usato.
+**Stato:** approvata il 24 dicembre 2026. Va pubblicata insieme all'app: la §7 promette che ogni nuovo cookie tecnico è descritto prima di essere usato.
 
 **Dove sta oggi:** Informativa sui cookie, §3.1 «Sessione di accesso». Cita solo il cookie `sb-…-auth-token`.
 
@@ -206,7 +207,7 @@ Posizione: nuova riga **dopo** «AI suggestions».
 
 ## 13. Cookie §3.2 e Privacy §3.3: copia della voce sul dispositivo
 
-**Stato:** da approvare (24 dicembre 2026). Da pubblicare insieme all'app.
+**Stato:** approvata il 24 dicembre 2026. Da pubblicare insieme all'app.
 
 **Dove sta oggi:** Cookie §3.2 elenca le preferenze salvate nel browser, ma non la voce. Privacy §3.3 dice solo «Registrazioni vocali».
 
@@ -224,17 +225,27 @@ Posizione: nuova riga **dopo** «AI suggestions».
 
 ---
 
-## 14. Privacy: Supabase è a Zurigo, non più nell'Unione europea
+## 14. Privacy e Condizioni di servizio: Supabase è in Svizzera, non più nell'Unione europea
 
-**Stato:** da approvare (24 dicembre 2026). Correzione indipendente dall'audio.
+**Stato:** approvata il 24 dicembre 2026, scrivendo «Svizzera» e non «Zurigo». Correzione indipendente dall'audio.
 
 **Dove sta oggi:** tabella dei fornitori («Supabase Inc. – Unione Europea (temporaneo, fase beta)»), paragrafo «Residenza dei dati», riepilogo beta. Anche la guida pubblica dice ancora «Irlanda» (`docs/PLATFORM_KB*.md`).
 
 **Cosa è falso vs realtà:** il progetto di produzione è nella regione `eu-central-2`, cioè Zurigo (verificato il 24 dicembre 2026). Restano fuori dalla Svizzera le email (Resend) e la voce parlata di Echo (Francia).
 
-**Testo proposto IT (residenza dei dati):** Residenza dei dati – Il sito è ospitato in Svizzera, su Infomaniak. Database, accesso e foto sono a Zurigo, su Supabase. Durante la beta le email passano da Resend e, se usi la voce, la risposta parlata è generata nell'Unione europea (Francia). La scrittura dell'assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera.
+**Testo proposto IT (residenza dei dati):** Residenza dei dati – Il sito è ospitato in Svizzera, su Infomaniak. Database, accesso e foto stanno in Svizzera, su Supabase. Durante la beta le email passano da Resend e, se usi la voce, la risposta parlata è generata nell'Unione europea (Francia). La scrittura dell'assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera.
 
-**Nota per l'approvazione:** Supabase Inc. è una società statunitense. I dati stanno a Zurigo, ma conviene che chi vi segue sul piano legale valuti se dirlo in modo esplicito. Le versioni EN, FR e DE si preparano dopo l'approvazione dell'italiano.
+**Nota per l'approvazione:** Supabase Inc. è una società statunitense. I dati stanno in Svizzera, ma conviene che chi vi segue sul piano legale valuti se dirlo in modo esplicito. Il §18 italiano negava ogni trasferimento fuori dalla Svizzera, al contrario delle altre lingue: ora dice la stessa cosa.
+
+---
+
+## 15. Privacy §19 e Condizioni di servizio §16: avviso per le modifiche sostanziali
+
+**Stato:** richiesta il 24 dicembre 2026. Il preavviso di 30 giorni per ogni versione rallentava lo sviluppo.
+
+**Testo IT:** Ti invieremo un avviso a ogni modifica sostanziale delle caratteristiche dell'app o del modo in cui trattiamo i tuoi dati. Accettazione esplicita richiesta per modifiche sostanziali a questa Informativa.
+
+**Condizioni di servizio, §16:** stessa formula, riferita ai Termini (approvata il 24 dicembre 2026).
 
 ---
 

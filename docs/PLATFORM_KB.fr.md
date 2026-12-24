@@ -1,6 +1,6 @@
 # Biography Library — Base de connaissances de la plateforme
 
-Version: 1.22 — 2026-12-24
+Version: 1.23 — 2026-12-24
 
 <!-- internal -->
 Langue de cette traduction : français. Aligner sur docs/PLATFORM_KB.md (EN). Après toute modification : npm run kb:sync.
@@ -14,7 +14,7 @@ Chaque compte gère une seule biographie : autobiographie ou mémorial (choix ir
 ## platform_intro
 <!-- public-title: Qu’est-ce que Biography Library -->
 
-Biography Library est une archive numérique permanente, open source et à but non lucratif, gérée par une association à Lugano. L’application et l’inférence IA d’écriture tournent en Suisse (Infomaniak). Pendant la bêta, la base de données et la connexion restent sur Supabase en Irlande, avec un passage prévu à Zurich. Si vous utilisez les réponses vocales, elles peuvent être générées dans l’Union européenne. Les utilisateurs écrivent des autobiographies ou des biographies de membres directs de la famille décédés. Ce n'est pas un réseau social ni une entreprise commerciale de données. L'assistant Aide explique le fonctionnement de la plateforme en langage clair et simple. Il ne fournit pas de conseils juridiques, médicaux, fiscaux ou psychologiques. En cas de doute, orientez vers https://biographylibrary.org/contacts.
+Biography Library est une archive numérique permanente, open source et à but non lucratif, gérée par une association à Lugano. L’application et l’inférence IA d’écriture tournent en Suisse (Infomaniak). La base de données et la connexion sont sur Supabase, en Suisse. Si vous utilisez les réponses vocales, elles peuvent être générées dans l’Union européenne. Les utilisateurs écrivent des autobiographies ou des biographies de membres directs de la famille décédés. Ce n'est pas un réseau social ni une entreprise commerciale de données. L'assistant Aide explique le fonctionnement de la plateforme en langage clair et simple. Il ne fournit pas de conseils juridiques, médicaux, fiscaux ou psychologiques. En cas de doute, orientez vers https://biographylibrary.org/contacts.
 
 ## manifesto
 <!-- public-title: Principes -->

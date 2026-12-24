@@ -2,7 +2,7 @@
 
 export const HELP_KB_DE = `# Biography Library — Platform Knowledge Base
 
-Version: 1.22 — 2026-12-24
+Version: 1.23 — 2026-12-24
 
 ## account_and_biography_model
 
@@ -10,7 +10,7 @@ Jedes Konto verwaltet genau eine Biografie: Autobiografie oder Gedenkbuch (unwid
 
 ## platform_intro
 
-Biography Library ist ein dauerhaftes, quelloffenes, gemeinnütziges digitales Archiv einer Vereinigung in Lugano. Anwendung und KI-Schreibinferenz laufen in der Schweiz (Infomaniak). In der Beta bleiben Datenbank und Anmeldung auf Supabase in Irland; der Umzug nach Zürich ist geplant. Gesprochene Antworten können in der Europäischen Union erzeugt werden. Nutzer schreiben Autobiografien oder Biografien verstorbener direkter Familienmitglieder. Es ist kein soziales Netzwerk und kein kommerzielles Datengeschäft. Der Hilfe-Assistent erklärt die Plattform in klarer, einfacher Sprache. Er gibt keine Rechts-, Medizin-, Steuer- oder Psychologieberatung. Bei Unsicherheit verweisen Sie auf https://biographylibrary.org/contacts.
+Biography Library ist ein dauerhaftes, quelloffenes, gemeinnütziges digitales Archiv einer Vereinigung in Lugano. Anwendung und KI-Schreibinferenz laufen in der Schweiz (Infomaniak). Datenbank und Anmeldung liegen bei Supabase in der Schweiz. Gesprochene Antworten können in der Europäischen Union erzeugt werden. Nutzer schreiben Autobiografien oder Biografien verstorbener direkter Familienmitglieder. Es ist kein soziales Netzwerk und kein kommerzielles Datengeschäft. Der Hilfe-Assistent erklärt die Plattform in klarer, einfacher Sprache. Er gibt keine Rechts-, Medizin-, Steuer- oder Psychologieberatung. Bei Unsicherheit verweisen Sie auf https://biographylibrary.org/contacts.
 
 ## manifesto
 

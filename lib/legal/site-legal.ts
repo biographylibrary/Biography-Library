@@ -13,7 +13,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.5 – 24 dicembre 2026"
+        "text": "Versione 1.6 – 24 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -65,7 +65,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Hosting Svizzero – Il sito è in Svizzera. Durante la beta, database, accesso, foto ed email possono stare temporaneamente fuori. Alla pubblicazione al pubblico della versione 1 finale, tutto sarà in Svizzera"
+        "text": "Hosting Svizzero – Il sito, il database, l’accesso e le foto sono in Svizzera. Durante la beta, le email possono passare temporaneamente fuori. Alla pubblicazione al pubblico della versione 1 finale, tutto sarà in Svizzera"
       },
       {
         "kind": "item",
@@ -381,7 +381,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Unione Europea (temporaneo, fase beta)"
+        "text": "Svizzera"
       },
       {
         "kind": "paragraph",
@@ -389,7 +389,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Conforme al GDPR; trasferimento temporaneo, termina con la versione 1 finale in Svizzera"
+        "text": "Conforme al GDPR; dati in Svizzera"
       },
       {
         "kind": "paragraph",
@@ -445,7 +445,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Residenza dei dati – Il sito è ospitato in Svizzera, su Infomaniak. Durante la beta, database, accesso e foto stanno su Supabase, le email passano da Resend e, se usi la voce, la risposta parlata è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera."
+        "text": "Residenza dei dati – Il sito è ospitato in Svizzera, su Infomaniak. Database, accesso e foto stanno in Svizzera, su Supabase. Durante la beta le email passano da Resend e, se usi la voce, la risposta parlata è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera."
       },
       {
         "kind": "paragraph",
@@ -793,7 +793,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Non trasferiamo dati personali al di fuori della Svizzera."
+        "text": "Database, accesso e foto stanno in Svizzera, su Supabase. Durante la beta le email passano da Resend e, se usi la voce, la risposta parlata è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera, su Infomaniak. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera."
       },
       {
         "kind": "paragraph",
@@ -833,7 +833,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Notifica via email almeno 30 giorni prima che la nuova versione entri in vigore. Accettazione esplicita richiesta per modifiche sostanziali."
+        "text": "Ti invieremo un avviso a ogni modifica sostanziale delle caratteristiche dell’app o del modo in cui trattiamo i tuoi dati. Accettazione esplicita richiesta per modifiche sostanziali a questa Informativa."
       },
       {
         "kind": "paragraph",
@@ -947,7 +947,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.5 – 24 December 2026"
+        "text": "Version 1.6 – 24 December 2026"
       },
       {
         "kind": "heading",
@@ -999,7 +999,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Swiss Hosting – The site is in Switzerland. During the beta, the database, sign-in, photos and email may sit outside for a time. When version 1 is published to the public, everything will be in Switzerland"
+        "text": "Swiss Hosting – The site, the database, sign-in and photos are in Switzerland. During the beta, email may pass outside for a time. When version 1 is published to the public, everything will be in Switzerland"
       },
       {
         "kind": "item",
@@ -1315,7 +1315,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "European Union (temporary, beta phase)"
+        "text": "Switzerland"
       },
       {
         "kind": "paragraph",
@@ -1323,7 +1323,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "GDPR compliant; temporary transfer, ends with version 1 in Switzerland"
+        "text": "GDPR compliant; data in Switzerland"
       },
       {
         "kind": "paragraph",
@@ -1379,7 +1379,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Data residency – The site is hosted in Switzerland, on Infomaniak. During the beta, the database, sign-in and photos are on Supabase, email goes through Resend, and if you use the voice the spoken reply is generated in the European Union (France). The assistant’s writing stays in Switzerland. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland."
+        "text": "Data residency – The site is hosted in Switzerland, on Infomaniak. The database, sign-in and photos are in Switzerland, on Supabase. During the beta, email goes through Resend, and if you use the voice the spoken reply is generated in the European Union (France). The assistant’s writing stays in Switzerland. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland."
       },
       {
         "kind": "paragraph",
@@ -1727,7 +1727,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "During the beta, the database, sign-in and photos are on Supabase, email goes through Resend, and if you use the voice the spoken reply is generated in the European Union (France). The assistant’s writing stays in Switzerland, on Infomaniak. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland."
+        "text": "The database, sign-in and photos are in Switzerland, on Supabase. During the beta, email goes through Resend, and if you use the voice the spoken reply is generated in the European Union (France). The assistant’s writing stays in Switzerland, on Infomaniak. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland."
       },
       {
         "kind": "paragraph",
@@ -1767,7 +1767,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Email notification at least 30 days before the new version takes effect. Explicit acceptance required for material changes."
+        "text": "We will send you a notice whenever there is a material change to the app’s features or to the way we process your data. Explicit acceptance required for material changes to this Policy."
       },
       {
         "kind": "paragraph",
@@ -1881,7 +1881,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.5 – 24 décembre 2026"
+        "text": "Version 1.6 – 24 décembre 2026"
       },
       {
         "kind": "heading",
@@ -1933,7 +1933,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Hébergement suisse – Le site est en Suisse. Pendant la bêta, la base de données, l’accès, les photos et les e-mails peuvent rester temporairement dehors. À la publication au public de la version 1 finale, tout sera en Suisse"
+        "text": "Hébergement suisse – Le site, la base de données, l’accès et les photos sont en Suisse. Pendant la bêta, les e-mails peuvent passer temporairement hors de Suisse. À la publication au public de la version 1 finale, tout sera en Suisse"
       },
       {
         "kind": "item",
@@ -2249,7 +2249,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Union européenne (temporaire, phase bêta)"
+        "text": "Suisse"
       },
       {
         "kind": "paragraph",
@@ -2257,7 +2257,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Conforme au RGPD ; transfert temporaire, prend fin avec la version 1 en Suisse"
+        "text": "Conforme au RGPD ; données en Suisse"
       },
       {
         "kind": "paragraph",
@@ -2313,7 +2313,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Résidence des données – Le site est hébergé en Suisse, chez Infomaniak. Pendant la bêta, la base de données, l’accès et les photos sont sur Supabase, les e-mails passent par Resend et, si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse."
+        "text": "Résidence des données – Le site est hébergé en Suisse, chez Infomaniak. La base de données, l’accès et les photos sont en Suisse, sur Supabase. Pendant la bêta, les e-mails passent par Resend et, si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse."
       },
       {
         "kind": "paragraph",
@@ -2661,7 +2661,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Pendant la bêta, la base de données, l’accès et les photos sont sur Supabase, les e-mails passent par Resend et, si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse, chez Infomaniak. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse."
+        "text": "La base de données, l’accès et les photos sont en Suisse, sur Supabase. Pendant la bêta, les e-mails passent par Resend et, si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse, chez Infomaniak. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse."
       },
       {
         "kind": "paragraph",
@@ -2701,7 +2701,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Notification par e-mail au moins 30 jours avant l'entrée en vigueur de la nouvelle version. Acceptation explicite requise pour les modifications substantielles."
+        "text": "Nous vous enverrons un avis à chaque modification substantielle des caractéristiques de l’application ou de la manière dont nous traitons vos données. Acceptation explicite requise pour les modifications substantielles de la présente Politique."
       },
       {
         "kind": "paragraph",
@@ -2815,7 +2815,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.5 – 24. Dezember 2026"
+        "text": "Version 1.6 – 24. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -2867,7 +2867,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Schweizer Hosting – Die Website liegt in der Schweiz. Während der Beta können Datenbank, Anmeldung, Fotos und E-Mails vorübergehend draussen liegen. Mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit wird alles in der Schweiz sein"
+        "text": "Schweizer Hosting – Website, Datenbank, Anmeldung und Fotos liegen in der Schweiz. Während der Beta können E-Mails vorübergehend über das Ausland laufen. Mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit wird alles in der Schweiz sein"
       },
       {
         "kind": "item",
@@ -3183,7 +3183,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Europäische Union (vorübergehend, Betaphase)"
+        "text": "Schweiz"
       },
       {
         "kind": "paragraph",
@@ -3191,7 +3191,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "DSGVO-konform; vorübergehende Übermittlung, endet mit Version 1 in der Schweiz"
+        "text": "DSGVO-konform; Daten in der Schweiz"
       },
       {
         "kind": "paragraph",
@@ -3247,7 +3247,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Datenresidenz – Die Website wird in der Schweiz gehostet, bei Infomaniak. Während der Beta liegen Datenbank, Anmeldung und Fotos bei Supabase, E-Mails laufen über Resend, und wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird."
+        "text": "Datenresidenz – Die Website wird in der Schweiz gehostet, bei Infomaniak. Datenbank, Anmeldung und Fotos liegen in der Schweiz, bei Supabase. Während der Beta laufen E-Mails über Resend, und wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird."
       },
       {
         "kind": "paragraph",
@@ -3595,7 +3595,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Während der Beta liegen Datenbank, Anmeldung und Fotos bei Supabase, E-Mails laufen über Resend, und wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz, bei Infomaniak. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird."
+        "text": "Datenbank, Anmeldung und Fotos liegen in der Schweiz, bei Supabase. Während der Beta laufen E-Mails über Resend, und wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz, bei Infomaniak. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird."
       },
       {
         "kind": "paragraph",
@@ -3635,7 +3635,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "E-Mail-Benachrichtigung mindestens 30 Tage, bevor die neue Version in Kraft tritt. Ausdrückliche Zustimmung bei wesentlichen Änderungen erforderlich."
+        "text": "Wir senden Ihnen bei jeder wesentlichen Änderung der Funktionen der App oder der Art, wie wir Ihre Daten bearbeiten, eine Mitteilung. Ausdrückliche Zustimmung bei wesentlichen Änderungen dieser Erklärung erforderlich."
       },
       {
         "kind": "paragraph",
@@ -3751,7 +3751,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.4 – 19 ottobre 2026"
+        "text": "Versione 1.5 – 24 dicembre 2026"
       },
       {
         "kind": "paragraph",
@@ -4015,7 +4015,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Il sito è ospitato in Svizzera, su Infomaniak. Durante la beta, database, accesso e foto stanno su Supabase, le email passano da Resend e, se usi la voce, la risposta parlata è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera. Non vendiamo mai i tuoi dati a terzi."
+        "text": "Il sito è ospitato in Svizzera, su Infomaniak. Database, accesso e foto stanno in Svizzera, su Supabase. Durante la beta le email passano da Resend e, se usi la voce, la risposta parlata è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera. Non vendiamo mai i tuoi dati a terzi."
       },
       {
         "kind": "paragraph",
@@ -4267,7 +4267,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Notifica via email almeno 30 giorni prima che la nuova versione entri in vigore. Accettazione esplicita richiesta per modifiche sostanziali."
+        "text": "Ti invieremo un avviso a ogni modifica sostanziale delle caratteristiche dell’app o di questi Termini. Accettazione esplicita richiesta per modifiche sostanziali a questi Termini."
       },
       {
         "kind": "paragraph",
@@ -4349,7 +4349,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.4 – 19 October 2026"
+        "text": "Version 1.5 – 24 December 2026"
       },
       {
         "kind": "paragraph",
@@ -4613,7 +4613,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "The site is hosted in Switzerland, on Infomaniak. During the beta, the database, sign-in and photos are on Supabase, email goes through Resend, and if you use the voice the spoken reply is generated in the European Union (France). The assistant’s writing stays in Switzerland. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland. We never sell your data to third parties."
+        "text": "The site is hosted in Switzerland, on Infomaniak. The database, sign-in and photos are in Switzerland, on Supabase. During the beta, email goes through Resend, and if you use the voice the spoken reply is generated in the European Union (France). The assistant’s writing stays in Switzerland. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland. We never sell your data to third parties."
       },
       {
         "kind": "paragraph",
@@ -4865,7 +4865,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Email notification at least 30 days before the new version takes effect. Explicit acceptance required for material changes."
+        "text": "We will send you a notice whenever there is a material change to the app’s features or to these Terms. Explicit acceptance required for material changes to these Terms."
       },
       {
         "kind": "paragraph",
@@ -4947,7 +4947,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.4 – 19 octobre 2026"
+        "text": "Version 1.5 – 24 décembre 2026"
       },
       {
         "kind": "paragraph",
@@ -5211,7 +5211,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Le site est hébergé en Suisse, chez Infomaniak. Pendant la bêta, la base de données, l’accès et les photos sont sur Supabase, les e-mails passent par Resend et, si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse. Nous ne vendons jamais vos données à des tiers."
+        "text": "Le site est hébergé en Suisse, chez Infomaniak. La base de données, l’accès et les photos sont en Suisse, sur Supabase. Pendant la bêta, les e-mails passent par Resend et, si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse. Nous ne vendons jamais vos données à des tiers."
       },
       {
         "kind": "paragraph",
@@ -5463,7 +5463,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Notification par e-mail au moins 30 jours avant l'entrée en vigueur de la nouvelle version. Acceptation explicite requise pour les modifications substantielles."
+        "text": "Nous vous enverrons un avis à chaque modification substantielle des caractéristiques de l’application ou des présentes Conditions. Acceptation explicite requise pour les modifications substantielles des présentes Conditions."
       },
       {
         "kind": "paragraph",
@@ -5545,7 +5545,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.4 – 19. Oktober 2026"
+        "text": "Version 1.5 – 24. Dezember 2026"
       },
       {
         "kind": "paragraph",
@@ -5809,7 +5809,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Die Website wird in der Schweiz gehostet, bei Infomaniak. Während der Beta liegen Datenbank, Anmeldung und Fotos bei Supabase, E-Mails laufen über Resend, und wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird. Wir verkaufen Ihre Daten niemals an Dritte."
+        "text": "Die Website wird in der Schweiz gehostet, bei Infomaniak. Datenbank, Anmeldung und Fotos liegen in der Schweiz, bei Supabase. Während der Beta laufen E-Mails über Resend, und wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird. Wir verkaufen Ihre Daten niemals an Dritte."
       },
       {
         "kind": "paragraph",
@@ -6061,7 +6061,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "E-Mail-Benachrichtigung mindestens 30 Tage, bevor die neue Version in Kraft tritt. Ausdrückliche Zustimmung bei wesentlichen Änderungen erforderlich."
+        "text": "Wir senden Ihnen bei jeder wesentlichen Änderung der Funktionen der App oder dieser Nutzungsbedingungen eine Mitteilung. Ausdrückliche Zustimmung bei wesentlichen Änderungen dieser Nutzungsbedingungen erforderlich."
       },
       {
         "kind": "paragraph",
