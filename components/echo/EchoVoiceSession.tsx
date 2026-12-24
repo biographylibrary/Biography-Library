@@ -14,6 +14,7 @@ import {
   echoPartShouldSplit,
   echoRecordingLimitReached,
 } from '@/lib/echo/recording-limits';
+import { useWorkInProgress } from '@/lib/work-in-progress';
 import { createPauseDetector } from '@/lib/echo/pause-detector';
 import {
   createRecordingWriter,
@@ -85,6 +86,8 @@ export function EchoVoiceSession({
   useEffect(() => {
     setSupported(isMediaRecorderSupported());
   }, []);
+
+  useWorkInProgress(phase !== 'idle');
 
   useEffect(() => {
     onOrbStateChange?.(echoOrbStateFromMic(phase));

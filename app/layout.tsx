@@ -5,6 +5,7 @@ import { ConditionalHeader } from '@/components/conditional-header';
 import { Footer } from '@/components/footer';
 import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
 import { BetaLoginNotice } from '@/components/auth/BetaLoginNotice';
+import { UpdateNotice } from '@/components/update-notice';
 import { DevUnregisterServiceWorker } from '@/components/dev-unregister-sw';
 import { DEV_CLEAR_PWA_SCRIPT } from '@/lib/dev-clear-pwa';
 
@@ -102,6 +103,7 @@ export default function RootLayout({
         <Providers>
           <div className="fixed inset-0 flex flex-col overflow-hidden">
             <ConditionalHeader />
+            <UpdateNotice />
             <main className="flex-1 overflow-auto min-h-0">
               {children}
             </main>

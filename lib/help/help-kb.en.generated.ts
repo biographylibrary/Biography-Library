@@ -2,7 +2,7 @@
 
 export const HELP_KB_EN = `# Biography Library — Platform Knowledge Base
 
-Version: 1.23 — 2026-12-24
+Version: 1.24 — 2026-12-24
 
 ## account_and_biography_model
 
@@ -35,6 +35,8 @@ Registration needs first name, last name, email, password. Must be 18+. New acco
 New accounts have \`account_status = waitlist\`. Access is granted by staff.
 
 Long sign-in: tick «Stay signed in on this device» at login, or turn it on in Settings, Connected devices. It lasts 12 months and is renewed each time the app is used; it suits a phone prepared by a family member for someone who tells their story. On iPhone and iPad, first add the app to the Home Screen, then sign in from there. In Settings you can disconnect a lost phone (it may stay open for up to one hour) or sign out on all devices. Signing out closes only the device in use. Changing the password disconnects every device.
+
+App version: at the bottom of Settings you can see which version you are using and whether it is the latest. If the open app has fallen behind, a notice offers «Update». It never reloads by itself and does not appear while you are recording or while text is still unsaved.
 
 Not available for staff accounts.
 

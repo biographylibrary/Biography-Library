@@ -33,7 +33,15 @@ const SKIP_FILES = new Set(['scripts/check-env.mjs']);
  * SUPABASE_* compaiono qui solo per le Edge Functions, dove Supabase le inietta
  * da sé; sul lato Next.js sono chiavi vere e restano nell'elenco documentato.
  */
-const PROVIDED_BY_RUNTIME = new Set(['NODE_ENV', 'HOME', 'PATH', 'CI', 'npm_package_version']);
+const PROVIDED_BY_RUNTIME = new Set([
+  'NODE_ENV',
+  'HOME',
+  'PATH',
+  'CI',
+  'npm_package_version',
+  // La calcola next.config.js a ogni compilazione: nessuno la imposta.
+  'APP_BUILD_VERSION',
+]);
 
 /**
  * Letture indirette: qui i nomi delle variabili sono stringhe in una mappa e
