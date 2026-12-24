@@ -13,6 +13,43 @@ export interface News {
 
 export const NEWS: readonly News[] = [
   {
+    at: '2026-12-24T22:45:00Z',
+    text: {
+      it: {
+        title: 'Echo ora legge ad alta voce, e correggere a voce è più facile',
+        body: [
+          'In «Racconta», Echo legge con la sua voce le domande e la tua biografia, quando tocchi il pulsante per ascoltare.',
+          'Per creare la voce, il testo che scegli di ascoltare passa da un servizio in Francia. Se non ascolti, non viene inviato. Abbiamo aggiornato l’informativa sulla privacy.',
+          'Quando correggi a voce puoi chiedere più cose insieme, vedere la frase intera e continuare con «Correggo ancora».',
+        ],
+      },
+      en: {
+        title: 'Echo now reads aloud, and correcting by voice is easier',
+        body: [
+          'In “Tell”, Echo reads the questions and your biography in its own voice when you tap the button to listen.',
+          'To create the voice, the text you choose to hear goes through a service in France. If you do not listen, it is not sent. We have updated the privacy notice.',
+          'When you correct by voice you can ask for several things at once, see the whole sentence and continue with “Correct something else”.',
+        ],
+      },
+      fr: {
+        title: 'Echo lit désormais à voix haute, et corriger à la voix est plus facile',
+        body: [
+          'Dans « Raconter », Echo lit avec sa voix les questions et votre biographie, quand vous touchez le bouton pour écouter.',
+          'Pour créer la voix, le texte que vous choisissez d’écouter passe par un service en France. Si vous n’écoutez pas, il n’est pas envoyé. Nous avons mis à jour la politique de confidentialité.',
+          'Quand vous corrigez à la voix, vous pouvez demander plusieurs choses à la fois, voir la phrase entière et continuer avec « Corriger encore ».',
+        ],
+      },
+      de: {
+        title: 'Echo liest jetzt vor, und das Korrigieren mit der Stimme ist einfacher',
+        body: [
+          'In «Erzählen» liest Echo die Fragen und Ihre Biografie mit seiner Stimme vor, wenn Sie auf die Taste zum Anhören tippen.',
+          'Um die Stimme zu erzeugen, geht der Text, den Sie anhören möchten, an einen Dienst in Frankreich. Wenn Sie nichts anhören, wird nichts gesendet. Wir haben die Datenschutzerklärung aktualisiert.',
+          'Beim Korrigieren mit der Stimme können Sie mehrere Dinge auf einmal sagen, den ganzen Satz sehen und mit «Noch etwas korrigieren» weitermachen.',
+        ],
+      },
+    },
+  },
+  {
     at: '2026-12-24T20:00:00Z',
     text: {
       it: {

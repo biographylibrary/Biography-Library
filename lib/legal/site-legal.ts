@@ -13,7 +13,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.6 – 24 dicembre 2026"
+        "text": "Versione 1.7 – 24 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -409,7 +409,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "⚠️ Se usi la voce, la risposta parlata è generata nell’Unione europea (Francia); puoi non usarla. La scrittura dell’assistente resta in Svizzera, su Infomaniak. I trasferimenti verso l’Unione europea elencati sopra sono temporanei: finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera."
+        "text": "⚠️ La voce di Echo, che legge le risposte, le domande e i brani della biografia quando scegli di ascoltarli, è generata nell’Unione europea (Francia); puoi non usarla. La scrittura dell’assistente resta in Svizzera, su Infomaniak. I trasferimenti verso l’Unione europea elencati sopra sono temporanei: finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera."
       },
       {
         "kind": "paragraph",
@@ -445,7 +445,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Residenza dei dati – Il sito è ospitato in Svizzera, su Infomaniak. Database, accesso e foto stanno in Svizzera, su Supabase. Durante la beta le email passano da Resend e, se usi la voce, la risposta parlata è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera."
+        "text": "Residenza dei dati – Il sito è ospitato in Svizzera, su Infomaniak. Database, accesso e foto stanno in Svizzera, su Supabase. Durante la beta le email passano da Resend e la voce di Echo, che legge le risposte, le domande e i brani della biografia quando scegli di ascoltarli, è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera."
       },
       {
         "kind": "paragraph",
@@ -669,7 +669,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "La scrittura dell’assistente avviene in Svizzera tramite i sistemi di IA di Infomaniak. Se usi la voce, la risposta parlata è generata da un servizio nell’Unione europea (Francia). Puoi non usare la voce. Questo passaggio è temporaneo e finisce con la pubblicazione al pubblico della versione 1 finale."
+        "text": "La scrittura dell’assistente avviene in Svizzera tramite i sistemi di IA di Infomaniak. La voce di Echo, che legge le risposte, le domande e i brani della biografia quando scegli di ascoltarli, è generata da un servizio nell’Unione europea (Francia), che per farlo riceve quel testo. Puoi non usare la voce. Questo passaggio è temporaneo e finisce con la pubblicazione al pubblico della versione 1 finale."
       },
       {
         "kind": "heading",
@@ -793,7 +793,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Database, accesso e foto stanno in Svizzera, su Supabase. Durante la beta le email passano da Resend e, se usi la voce, la risposta parlata è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera, su Infomaniak. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera."
+        "text": "Database, accesso e foto stanno in Svizzera, su Supabase. Durante la beta le email passano da Resend e la voce di Echo, che legge le risposte, le domande e i brani della biografia quando scegli di ascoltarli, è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera, su Infomaniak. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera."
       },
       {
         "kind": "paragraph",
@@ -947,7 +947,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.6 – 24 December 2026"
+        "text": "Version 1.7 – 24 December 2026"
       },
       {
         "kind": "heading",
@@ -1343,7 +1343,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "⚠️ If you use the voice, the spoken reply is generated in the European Union (France); you may choose not to use it. The assistant’s writing stays in Switzerland, on Infomaniak. The transfers to the European Union listed above are temporary: they end when version 1 is published to the public, when everything will be in Switzerland."
+        "text": "⚠️ Echo’s voice, which reads the replies, the questions and the passages of the biography when you choose to hear them, is generated in the European Union (France); you may choose not to use it. The assistant’s writing stays in Switzerland, on Infomaniak. The transfers to the European Union listed above are temporary: they end when version 1 is published to the public, when everything will be in Switzerland."
       },
       {
         "kind": "paragraph",
@@ -1379,7 +1379,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Data residency – The site is hosted in Switzerland, on Infomaniak. The database, sign-in and photos are in Switzerland, on Supabase. During the beta, email goes through Resend, and if you use the voice the spoken reply is generated in the European Union (France). The assistant’s writing stays in Switzerland. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland."
+        "text": "Data residency – The site is hosted in Switzerland, on Infomaniak. The database, sign-in and photos are in Switzerland, on Supabase. During the beta, email goes through Resend, and Echo’s voice, which reads the replies, the questions and the passages of the biography when you choose to hear them, is generated in the European Union (France). The assistant’s writing stays in Switzerland. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland."
       },
       {
         "kind": "paragraph",
@@ -1603,7 +1603,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "The assistant’s writing runs in Switzerland through Infomaniak’s AI systems. If you use the voice, the spoken reply is generated by a service in the European Union (France). You can leave the voice off. This step is temporary and ends when version 1 is published to the public."
+        "text": "The assistant’s writing runs in Switzerland through Infomaniak’s AI systems. Echo’s voice, which reads the replies, the questions and the passages of the biography when you choose to hear them, is generated by a service in the European Union (France), which receives that text to do so. You can leave the voice off. This step is temporary and ends when version 1 is published to the public."
       },
       {
         "kind": "heading",
@@ -1727,7 +1727,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "The database, sign-in and photos are in Switzerland, on Supabase. During the beta, email goes through Resend, and if you use the voice the spoken reply is generated in the European Union (France). The assistant’s writing stays in Switzerland, on Infomaniak. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland."
+        "text": "The database, sign-in and photos are in Switzerland, on Supabase. During the beta, email goes through Resend, and Echo’s voice, which reads the replies, the questions and the passages of the biography when you choose to hear them, is generated in the European Union (France). The assistant’s writing stays in Switzerland, on Infomaniak. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland."
       },
       {
         "kind": "paragraph",
@@ -1881,7 +1881,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.6 – 24 décembre 2026"
+        "text": "Version 1.7 – 24 décembre 2026"
       },
       {
         "kind": "heading",
@@ -2277,7 +2277,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "⚠️ Si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France) ; vous pouvez choisir de ne pas l’utiliser. L’écriture de l’assistant reste en Suisse, chez Infomaniak. Les transferts vers l’Union européenne listés ci-dessus sont temporaires : ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse."
+        "text": "⚠️ La voix d’Echo, qui lit les réponses, les questions et les passages de la biographie quand vous choisissez de les écouter, est produite dans l’Union européenne (France) ; vous pouvez choisir de ne pas l’utiliser. L’écriture de l’assistant reste en Suisse, chez Infomaniak. Les transferts vers l’Union européenne listés ci-dessus sont temporaires : ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse."
       },
       {
         "kind": "paragraph",
@@ -2313,7 +2313,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Résidence des données – Le site est hébergé en Suisse, chez Infomaniak. La base de données, l’accès et les photos sont en Suisse, sur Supabase. Pendant la bêta, les e-mails passent par Resend et, si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse."
+        "text": "Résidence des données – Le site est hébergé en Suisse, chez Infomaniak. La base de données, l’accès et les photos sont en Suisse, sur Supabase. Pendant la bêta, les e-mails passent par Resend et la voix d’Echo, qui lit les réponses, les questions et les passages de la biographie quand vous choisissez de les écouter, est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse."
       },
       {
         "kind": "paragraph",
@@ -2537,7 +2537,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "L’écriture de l’assistant se fait en Suisse via les systèmes d’IA d’Infomaniak. Si vous utilisez la voix, la réponse parlée est produite par un service dans l’Union européenne (France). Vous pouvez ne pas utiliser la voix. Ce passage est temporaire et prend fin à la publication au public de la version 1 finale."
+        "text": "L’écriture de l’assistant se fait en Suisse via les systèmes d’IA d’Infomaniak. La voix d’Echo, qui lit les réponses, les questions et les passages de la biographie quand vous choisissez de les écouter, est produite par un service dans l’Union européenne (France), qui reçoit ce texte à cette fin. Vous pouvez ne pas utiliser la voix. Ce passage est temporaire et prend fin à la publication au public de la version 1 finale."
       },
       {
         "kind": "heading",
@@ -2661,7 +2661,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "La base de données, l’accès et les photos sont en Suisse, sur Supabase. Pendant la bêta, les e-mails passent par Resend et, si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse, chez Infomaniak. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse."
+        "text": "La base de données, l’accès et les photos sont en Suisse, sur Supabase. Pendant la bêta, les e-mails passent par Resend et la voix d’Echo, qui lit les réponses, les questions et les passages de la biographie quand vous choisissez de les écouter, est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse, chez Infomaniak. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse."
       },
       {
         "kind": "paragraph",
@@ -2815,7 +2815,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.6 – 24. Dezember 2026"
+        "text": "Version 1.7 – 24. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -3211,7 +3211,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "⚠️ Wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt; Sie können darauf verzichten. Das Schreiben des Assistenten bleibt in der Schweiz, bei Infomaniak. Die oben aufgeführten Übermittlungen in die Europäische Union sind vorübergehend: sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird."
+        "text": "⚠️ Die Stimme von Echo, die Antworten, Fragen und Stellen der Biografie vorliest, wenn Sie sie anhören möchten, wird in der Europäischen Union (Frankreich) erzeugt; Sie können darauf verzichten. Das Schreiben des Assistenten bleibt in der Schweiz, bei Infomaniak. Die oben aufgeführten Übermittlungen in die Europäische Union sind vorübergehend: sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird."
       },
       {
         "kind": "paragraph",
@@ -3247,7 +3247,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Datenresidenz – Die Website wird in der Schweiz gehostet, bei Infomaniak. Datenbank, Anmeldung und Fotos liegen in der Schweiz, bei Supabase. Während der Beta laufen E-Mails über Resend, und wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird."
+        "text": "Datenresidenz – Die Website wird in der Schweiz gehostet, bei Infomaniak. Datenbank, Anmeldung und Fotos liegen in der Schweiz, bei Supabase. Während der Beta laufen E-Mails über Resend, und die Stimme von Echo, die Antworten, Fragen und Stellen der Biografie vorliest, wenn Sie sie anhören möchten, wird in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird."
       },
       {
         "kind": "paragraph",
@@ -3471,7 +3471,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Das Schreiben des Assistenten läuft in der Schweiz über die KI-Systeme von Infomaniak. Wenn Sie die Stimme nutzen, wird die gesprochene Antwort von einem Dienst in der Europäischen Union (Frankreich) erzeugt. Sie können die Stimme auslassen. Dieser Weg ist vorübergehend und endet mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit."
+        "text": "Das Schreiben des Assistenten läuft in der Schweiz über die KI-Systeme von Infomaniak. Die Stimme von Echo, die Antworten, Fragen und Stellen der Biografie vorliest, wenn Sie sie anhören möchten, wird von einem Dienst in der Europäischen Union (Frankreich) erzeugt, der dafür diesen Text erhält. Sie können die Stimme auslassen. Dieser Weg ist vorübergehend und endet mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit."
       },
       {
         "kind": "heading",
@@ -3595,7 +3595,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Datenbank, Anmeldung und Fotos liegen in der Schweiz, bei Supabase. Während der Beta laufen E-Mails über Resend, und wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz, bei Infomaniak. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird."
+        "text": "Datenbank, Anmeldung und Fotos liegen in der Schweiz, bei Supabase. Während der Beta laufen E-Mails über Resend, und die Stimme von Echo, die Antworten, Fragen und Stellen der Biografie vorliest, wenn Sie sie anhören möchten, wird in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz, bei Infomaniak. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird."
       },
       {
         "kind": "paragraph",
@@ -3751,7 +3751,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.5 – 24 dicembre 2026"
+        "text": "Versione 1.6 – 24 dicembre 2026"
       },
       {
         "kind": "paragraph",
@@ -4015,7 +4015,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Il sito è ospitato in Svizzera, su Infomaniak. Database, accesso e foto stanno in Svizzera, su Supabase. Durante la beta le email passano da Resend e, se usi la voce, la risposta parlata è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera. Non vendiamo mai i tuoi dati a terzi."
+        "text": "Il sito è ospitato in Svizzera, su Infomaniak. Database, accesso e foto stanno in Svizzera, su Supabase. Durante la beta le email passano da Resend e la voce di Echo, che legge le risposte, le domande e i brani della biografia quando scegli di ascoltarli, è generata nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera. Non vendiamo mai i tuoi dati a terzi."
       },
       {
         "kind": "paragraph",
@@ -4247,7 +4247,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Funzionalità IA opzionali. La scrittura è elaborata in Svizzera tramite i sistemi IA di Infomaniak, su modelli open source. Se usi la voce, la risposta parlata è generata nell’Unione europea (Francia). Puoi non usare la voce. Questo passaggio è temporaneo e finisce con la pubblicazione al pubblico della versione 1 finale."
+        "text": "Funzionalità IA opzionali. La scrittura è elaborata in Svizzera tramite i sistemi IA di Infomaniak, su modelli open source. La voce di Echo, che legge le risposte, le domande e i brani della biografia quando scegli di ascoltarli, è generata nell’Unione europea (Francia). Puoi non usare la voce. Questo passaggio è temporaneo e finisce con la pubblicazione al pubblico della versione 1 finale."
       },
       {
         "kind": "paragraph",
@@ -4349,7 +4349,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.5 – 24 December 2026"
+        "text": "Version 1.6 – 24 December 2026"
       },
       {
         "kind": "paragraph",
@@ -4613,7 +4613,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "The site is hosted in Switzerland, on Infomaniak. The database, sign-in and photos are in Switzerland, on Supabase. During the beta, email goes through Resend, and if you use the voice the spoken reply is generated in the European Union (France). The assistant’s writing stays in Switzerland. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland. We never sell your data to third parties."
+        "text": "The site is hosted in Switzerland, on Infomaniak. The database, sign-in and photos are in Switzerland, on Supabase. During the beta, email goes through Resend, and Echo’s voice, which reads the replies, the questions and the passages of the biography when you choose to hear them, is generated in the European Union (France). The assistant’s writing stays in Switzerland. These steps outside Switzerland are temporary. They end when version 1 is published to the public, when everything will be in Switzerland. We never sell your data to third parties."
       },
       {
         "kind": "paragraph",
@@ -4845,7 +4845,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Optional AI features. Writing stays in Switzerland via Infomaniak, on open source models. If you use the voice, the spoken reply is generated in the European Union (France). You can leave the voice off. This step is temporary and ends when version 1 is published to the public."
+        "text": "Optional AI features. Writing stays in Switzerland via Infomaniak, on open source models. Echo’s voice, which reads the replies, the questions and the passages of the biography when you choose to hear them, is generated in the European Union (France). You can leave the voice off. This step is temporary and ends when version 1 is published to the public."
       },
       {
         "kind": "paragraph",
@@ -4947,7 +4947,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.5 – 24 décembre 2026"
+        "text": "Version 1.6 – 24 décembre 2026"
       },
       {
         "kind": "paragraph",
@@ -5211,7 +5211,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Le site est hébergé en Suisse, chez Infomaniak. La base de données, l’accès et les photos sont en Suisse, sur Supabase. Pendant la bêta, les e-mails passent par Resend et, si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse. Nous ne vendons jamais vos données à des tiers."
+        "text": "Le site est hébergé en Suisse, chez Infomaniak. La base de données, l’accès et les photos sont en Suisse, sur Supabase. Pendant la bêta, les e-mails passent par Resend et la voix d’Echo, qui lit les réponses, les questions et les passages de la biographie quand vous choisissez de les écouter, est produite dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse. Ces passages hors de Suisse sont temporaires. Ils prennent fin à la publication au public de la version 1 finale, quand tout sera en Suisse. Nous ne vendons jamais vos données à des tiers."
       },
       {
         "kind": "paragraph",
@@ -5443,7 +5443,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Fonctions d’IA facultatives. L’écriture reste en Suisse via Infomaniak, sur des modèles open source. Si vous utilisez la voix, la réponse parlée est produite dans l’Union européenne (France). Vous pouvez ne pas utiliser la voix. Ce passage est temporaire et prend fin à la publication au public de la version 1 finale."
+        "text": "Fonctions d’IA facultatives. L’écriture reste en Suisse via Infomaniak, sur des modèles open source. La voix d’Echo, qui lit les réponses, les questions et les passages de la biographie quand vous choisissez de les écouter, est produite dans l’Union européenne (France). Vous pouvez ne pas utiliser la voix. Ce passage est temporaire et prend fin à la publication au public de la version 1 finale."
       },
       {
         "kind": "paragraph",
@@ -5545,7 +5545,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.5 – 24. Dezember 2026"
+        "text": "Version 1.6 – 24. Dezember 2026"
       },
       {
         "kind": "paragraph",
@@ -5809,7 +5809,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Die Website wird in der Schweiz gehostet, bei Infomaniak. Datenbank, Anmeldung und Fotos liegen in der Schweiz, bei Supabase. Während der Beta laufen E-Mails über Resend, und wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird. Wir verkaufen Ihre Daten niemals an Dritte."
+        "text": "Die Website wird in der Schweiz gehostet, bei Infomaniak. Datenbank, Anmeldung und Fotos liegen in der Schweiz, bei Supabase. Während der Beta laufen E-Mails über Resend, und die Stimme von Echo, die Antworten, Fragen und Stellen der Biografie vorliest, wenn Sie sie anhören möchten, wird in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz. Diese Wege ausserhalb der Schweiz sind vorübergehend. Sie enden mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit, wenn alles in der Schweiz sein wird. Wir verkaufen Ihre Daten niemals an Dritte."
       },
       {
         "kind": "paragraph",
@@ -6041,7 +6041,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Optionale KI-Funktionen. Das Schreiben bleibt in der Schweiz über Infomaniak, auf Open-Source-Modellen. Wenn Sie die Stimme nutzen, wird die gesprochene Antwort in der Europäischen Union (Frankreich) erzeugt. Sie können die Stimme auslassen. Dieser Weg ist vorübergehend und endet mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit."
+        "text": "Optionale KI-Funktionen. Das Schreiben bleibt in der Schweiz über Infomaniak, auf Open-Source-Modellen. Die Stimme von Echo, die Antworten, Fragen und Stellen der Biografie vorliest, wenn Sie sie anhören möchten, wird in der Europäischen Union (Frankreich) erzeugt. Sie können die Stimme auslassen. Dieser Weg ist vorübergehend und endet mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit."
       },
       {
         "kind": "paragraph",
@@ -6145,7 +6145,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.5 – 24 dicembre 2026"
+        "text": "Versione 1.6 – 24 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -6217,7 +6217,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Se usi la voce, la risposta parlata è generata da un servizio nell’Unione europea (Francia). La scrittura dell’assistente resta in Svizzera. Non è un cookie. È temporaneo, fino alla pubblicazione al pubblico della versione 1 finale."
+        "text": "La voce di Echo, che legge le risposte, le domande e i brani della biografia quando scegli di ascoltarli, è generata da un servizio nell’Unione europea (Francia), che per farlo riceve quel testo. La scrittura dell’assistente resta in Svizzera. Non è un cookie. È temporaneo, fino alla pubblicazione al pubblico della versione 1 finale."
       },
       {
         "kind": "heading",
@@ -6383,7 +6383,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.5 – 24 December 2026"
+        "text": "Version 1.6 – 24 December 2026"
       },
       {
         "kind": "heading",
@@ -6455,7 +6455,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "If you use the voice, the spoken reply is generated by a service in the European Union (France). The assistant’s writing stays in Switzerland. This is not a cookie. It is temporary, until version 1 is published to the public."
+        "text": "Echo’s voice, which reads the replies, the questions and the passages of the biography when you choose to hear them, is generated by a service in the European Union (France), which receives that text to do so. The assistant’s writing stays in Switzerland. This is not a cookie. It is temporary, until version 1 is published to the public."
       },
       {
         "kind": "heading",
@@ -6621,7 +6621,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.5 – 24 décembre 2026"
+        "text": "Version 1.6 – 24 décembre 2026"
       },
       {
         "kind": "heading",
@@ -6693,7 +6693,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Si vous utilisez la voix, la réponse parlée est produite par un service dans l’Union européenne (France). L’écriture de l’assistant reste en Suisse. Ce n’est pas un cookie. C’est temporaire, jusqu’à la publication au public de la version 1 finale."
+        "text": "La voix d’Echo, qui lit les réponses, les questions et les passages de la biographie quand vous choisissez de les écouter, est produite par un service dans l’Union européenne (France), qui reçoit ce texte à cette fin. L’écriture de l’assistant reste en Suisse. Ce n’est pas un cookie. C’est temporaire, jusqu’à la publication au public de la version 1 finale."
       },
       {
         "kind": "heading",
@@ -6859,7 +6859,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.5 – 24. Dezember 2026"
+        "text": "Version 1.6 – 24. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -6931,7 +6931,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Wenn Sie die Stimme nutzen, wird die gesprochene Antwort von einem Dienst in der Europäischen Union (Frankreich) erzeugt. Das Schreiben des Assistenten bleibt in der Schweiz. Das ist kein Cookie. Es ist vorübergehend, bis die finale Version 1 für die Öffentlichkeit veröffentlicht wird."
+        "text": "Die Stimme von Echo, die Antworten, Fragen und Stellen der Biografie vorliest, wenn Sie sie anhören möchten, wird von einem Dienst in der Europäischen Union (Frankreich) erzeugt, der dafür diesen Text erhält. Das Schreiben des Assistenten bleibt in der Schweiz. Das ist kein Cookie. Es ist vorübergehend, bis die finale Version 1 für die Öffentlichkeit veröffentlicht wird."
       },
       {
         "kind": "heading",

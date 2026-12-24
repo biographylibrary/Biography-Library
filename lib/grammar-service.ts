@@ -30,21 +30,7 @@ function isValidGrammarSuggestion(original: string, suggestion: string): boolean
   return Boolean(o && s && o !== s);
 }
 
-/**
- * Controllo grammaticale su richiesta: POST /api/biography/{id}/grammar.
- * Il testo è nel corpo perché l'autore corregge anche testo non ancora salvato.
- * I messaggi di errore (tetto di token, testo troppo lungo) arrivano dal server
- * già nella lingua dell'autore.
- */
-export async function checkGrammar(
-  biographyId: string,
-  sectionTitle: string,
-  content: string,
-  language: string = 'en',
-  uiLanguage?: string,
-  /** Se c'è, si corregge solo ciò che l'autore ha chiesto a voce. */
-  instruction?: string
-): Promise<AiSuggestion[]> {
+async function postGrammar(biographyId: string, body: Record<string, unknown>): Promise<any> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
 
@@ -53,13 +39,7 @@ export async function checkGrammar(
     res = await fetchWithAgentAuth(`/api/biography/${encodeURIComponent(biographyId)}/grammar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sectionTitle,
-        content,
-        language,
-        ...(uiLanguage ? { uiLanguage } : {}),
-        ...(instruction ? { instruction } : {}),
-      }),
+      body: JSON.stringify(body),
       signal: controller.signal,
     });
   } catch (err) {
@@ -87,7 +67,28 @@ export async function checkGrammar(
     throw new Error(data.message || data.error || `AI request failed with status ${res.status}`);
   }
 
-  const result = await res.json();
+  return res.json();
+}
+
+/**
+ * Controllo grammaticale su richiesta: POST /api/biography/{id}/grammar.
+ * Il testo è nel corpo perché l'autore corregge anche testo non ancora salvato.
+ * I messaggi di errore (tetto di token, testo troppo lungo) arrivano dal server
+ * già nella lingua dell'autore.
+ */
+export async function checkGrammar(
+  biographyId: string,
+  sectionTitle: string,
+  content: string,
+  language: string = 'en',
+  uiLanguage?: string
+): Promise<AiSuggestion[]> {
+  const result = await postGrammar(biographyId, {
+    sectionTitle,
+    content,
+    language,
+    ...(uiLanguage ? { uiLanguage } : {}),
+  });
   const raw: unknown[] = Array.isArray(result.data) ? result.data : [];
   return raw
     .map((item: any, index: number) => ({
@@ -98,4 +99,21 @@ export async function checkGrammar(
       status: 'pending' as const,
     }))
     .filter((item) => isValidGrammarSuggestion(item.original, item.suggestion));
+}
+
+/** Il brano con ciò che l'autore ha chiesto a voce, o `null` se non c'è niente da cambiare. */
+export async function correctBySpeech(
+  biographyId: string,
+  context: string,
+  content: string,
+  instruction: string,
+  language: string
+): Promise<string | null> {
+  const result = await postGrammar(biographyId, {
+    sectionTitle: context,
+    content,
+    instruction,
+    language,
+  });
+  return typeof result.text === 'string' ? result.text : null;
 }

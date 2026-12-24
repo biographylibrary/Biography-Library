@@ -6,12 +6,9 @@ import { isPlatformStaffRole } from '@/lib/server/staff-roles';
 import type { UserRole } from '@/lib/auth-context';
 import { chat } from '@/lib/agents/infomaniak-client';
 import {
-  CORRECTION_MAX_CHARS,
-  CORRECTION_TEXT_MAX_CHARS,
   GRAMMAR_MAX_CHARS,
   GRAMMAR_MAX_RAW_CHARS,
   GRAMMAR_MODEL_PARAMS,
-  buildCorrectionPrompt,
   buildGrammarPrompt,
   parseSuggestionsLoose,
   suggestionsAboutText,
@@ -22,6 +19,14 @@ import {
   stripHtmlToPlain,
   type GrammarSuggestion,
 } from '@/lib/ai/grammar';
+import {
+  CORRECTION_MAX_CHARS,
+  CORRECTION_MAX_TOKENS,
+  CORRECTION_TEXT_MAX_CHARS,
+  buildCorrectionPrompt,
+  correctionModelChain,
+  readCorrection,
+} from '@/lib/ai/correction';
 import {
   GRAMMAR_DAILY_LIMIT,
   GRAMMAR_WEEKLY_LIMIT,
@@ -146,7 +151,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       { status: 413 }
     );
   if (rawContent.length > GRAMMAR_MAX_RAW_CHARS) return tooLong();
-  const plainContent = stripHtmlToPlain(rawContent);
+  // Una correzione a voce restituisce il brano intero: deve restare com'è scritto nel foglio.
+  const plainContent = instruction ? rawContent.trim() : stripHtmlToPlain(rawContent);
   if (plainContent.length > (instruction ? CORRECTION_TEXT_MAX_CHARS : GRAMMAR_MAX_CHARS)) return tooLong();
   if (!plainContent) {
     return NextResponse.json(
@@ -193,19 +199,21 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     : buildGrammarPrompt(sectionTitle, plainContent, language);
   let modelUsed = '';
   let parsed: GrammarSuggestion[] | null = null;
+  /** Brano corretto a voce: `null` = niente da cambiare, `undefined` = risposta illeggibile. */
+  let corrected: string | null | undefined;
   let aiFailed = false;
 
   // Una risposta illeggibile (troncata, con testo intorno) si ripete una volta sola: costa poco,
   // e all'autore evita un errore su un brano che il modello sa controllare.
-  for (let attempt = 0; attempt < 2 && parsed === null; attempt++) {
+  for (let attempt = 0; attempt < 2 && parsed === null && corrected === undefined; attempt++) {
     try {
       const result = await chat({
         messages: [
           { role: 'system', content: prompt.system },
           { role: 'user', content: prompt.user },
         ],
-        models: grammarModelChain(),
-        max_tokens: GRAMMAR_MODEL_PARAMS.max_tokens,
+        models: instruction ? correctionModelChain() : grammarModelChain(),
+        max_tokens: instruction ? CORRECTION_MAX_TOKENS : GRAMMAR_MODEL_PARAMS.max_tokens,
         temperature: GRAMMAR_MODEL_PARAMS.temperature,
         timeoutMs: GRAMMAR_MODEL_PARAMS.timeoutMs,
         retry: GRAMMAR_MODEL_PARAMS.retry,
@@ -213,7 +221,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         usage: { purpose: 'grammar', userId, biographyId },
       });
       modelUsed = result.modelUsed;
-      parsed = parseSuggestionsLoose(result.content);
+      if (instruction) corrected = readCorrection(result.content, plainContent, instruction);
+      else parsed = parseSuggestionsLoose(result.content);
     } catch (err) {
       console.error('[api/biography/grammar] AI error:', err);
       aiFailed = true;
@@ -223,6 +232,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       }
       break;
     }
+  }
+
+  if (corrected !== undefined) {
+    return NextResponse.json({ action: 'correction', text: corrected, model_used: modelUsed });
   }
 
   if (parsed === null) {

@@ -796,6 +796,9 @@ export interface Translations {
     changeTitle: string;
     fixError: string;
     fixAsk: string;
+      fixMore: string;
+      fixRemoved: string;
+      readFailed: string;
     addToAsk: string;
     retellAsk: string;
     fixWorking: string;
@@ -2918,7 +2921,10 @@ export const translations: Record<Language, Translations> = {
       change: 'Change this',
       changeTitle: 'What would you like to do?',
       fixError: 'Correct a mistake',
-      fixAsk: 'Tell me what is wrong and how it should be. For example: “It was Locarno, not Lugano”.',
+      fixAsk: 'Tell me what to change, even several things at once. For example: “It was Locarno, not Lugano”. Or say the sentence as it should be.',
+      fixMore: 'Correct something else',
+      fixRemoved: 'This part will be removed.',
+      readFailed: 'I cannot read aloud right now. Check the connection and try again.',
       addToAsk: 'Add whatever you like.',
       retellAsk: 'Tell it again, in your own way.',
       fixWorking: 'I’m preparing the correction',
@@ -5022,7 +5028,10 @@ export const translations: Record<Language, Translations> = {
       change: 'Cambia',
       changeTitle: 'Che cosa vuoi fare?',
       fixError: 'Correggi un errore',
-      fixAsk: 'Dimmi che cosa è sbagliato e com’è giusto. Per esempio: «Era Locarno, non Lugano».',
+      fixAsk: 'Dimmi che cosa cambiare, anche più cose insieme. Per esempio: «Era Locarno, non Lugano». Oppure di’ la frase come deve essere.',
+      fixMore: 'Correggo ancora',
+      fixRemoved: 'Questa parte viene tolta.',
+      readFailed: 'Non riesco a leggere ad alta voce. Controlla la connessione e riprova.',
       addToAsk: 'Aggiungi quello che vuoi.',
       retellAsk: 'Raccontalo di nuovo, a modo tuo.',
       fixWorking: 'Preparo la correzione',
@@ -7127,7 +7136,10 @@ export const translations: Record<Language, Translations> = {
       change: 'Modifier',
       changeTitle: 'Que voulez-vous faire ?',
       fixError: 'Corriger une erreur',
-      fixAsk: 'Dites-moi ce qui est faux et ce qui est juste. Par exemple : « C’était Locarno, pas Lugano ».',
+      fixAsk: 'Dites-moi ce qu’il faut changer, même plusieurs choses à la fois. Par exemple : « C’était Locarno, pas Lugano ». Ou dites la phrase comme elle doit être.',
+      fixMore: 'Corriger encore',
+      fixRemoved: 'Cette partie sera retirée.',
+      readFailed: 'Je n’arrive pas à lire à voix haute. Vérifiez la connexion et réessayez.',
       addToAsk: 'Ajoutez ce que vous voulez.',
       retellAsk: 'Racontez-le à nouveau, à votre façon.',
       fixWorking: 'Je prépare la correction',
@@ -9231,7 +9243,10 @@ export const translations: Record<Language, Translations> = {
       change: 'Ändern',
       changeTitle: 'Was möchten Sie tun?',
       fixError: 'Einen Fehler korrigieren',
-      fixAsk: 'Sagen Sie mir, was falsch ist und wie es richtig heisst. Zum Beispiel: «Es war Locarno, nicht Lugano».',
+      fixAsk: 'Sagen Sie mir, was ich ändern soll, auch mehrere Dinge auf einmal. Zum Beispiel: «Es war Locarno, nicht Lugano». Oder sagen Sie den Satz so, wie er sein soll.',
+      fixMore: 'Noch etwas korrigieren',
+      fixRemoved: 'Dieser Teil wird entfernt.',
+      readFailed: 'Ich kann gerade nicht vorlesen. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.',
       addToAsk: 'Fügen Sie hinzu, was Sie möchten.',
       retellAsk: 'Erzählen Sie es noch einmal, auf Ihre Art.',
       fixWorking: 'Ich bereite die Korrektur vor',

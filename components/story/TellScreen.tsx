@@ -1,15 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Loader2, Mic, Pause, Square, Volume2 } from 'lucide-react';
 import { EchoSavedRecordings } from '@/components/echo/EchoSavedRecordings';
 import { Logo } from '@/components/logo';
 import { formatEchoClock, ECHO_MAX_RECORDING_SECONDS } from '@/lib/echo/recording-limits';
 import { useVoiceRecorder, type EchoVoiceNotice } from '@/lib/echo/use-voice-recorder';
-import { CORRECTION_TEXT_MAX_CHARS, grammarLanguageForTag } from '@/lib/ai/grammar';
+import { CORRECTION_TEXT_MAX_CHARS } from '@/lib/ai/correction';
+import { grammarLanguageForTag } from '@/lib/ai/grammar';
 import { storedToPlainText } from '@/lib/archive-markdown';
-import { AiLimitError, checkGrammar } from '@/lib/grammar-service';
+import { AiLimitError, correctBySpeech } from '@/lib/grammar-service';
 import { memorialSubjectName } from '@/lib/biography-display';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { AUTHOR_TEXT_WRITABLE_STATUSES } from '@/lib/publication-state';
@@ -25,15 +26,14 @@ import {
   type PathPoint,
 } from '@/lib/story/path';
 import { QUESTIONS_PER_THEME } from '@/lib/story/questions';
-import { localVoice, readAloud } from '@/lib/story/read-aloud';
+import { canReadAloud, readAloud, stopReading } from '@/lib/story/read-aloud';
 import {
-  applyEdits,
   blockSource,
   readChapters,
   storyParagraphs,
+  textChanges,
   type Block,
   type Chapter,
-  type Edit,
 } from '@/lib/story/sheet';
 import {
   BlockChangedError,
@@ -101,10 +101,11 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   /** Titolo del capitolo in rilettura, `null` per tutta la biografia. */
   const [reading, setReading] = useState<string | null>(null);
   const [picked, setPicked] = useState<Block | null>(null);
-  const [fix, setFix] = useState<{ edits: Edit[]; text: string } | null>(null);
+  /** Il riquadro com'è dopo le correzioni dette finora, non ancora approvate. */
+  const [fix, setFix] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
-  const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null);
-  const [speaking, setSpeaking] = useState(false);
+  const [canRead, setCanRead] = useState(false);
+  const [speaking, setSpeaking] = useState<'no' | 'preparing' | 'yes'>('no');
   const [prefs, setPrefs] = useState<DisplayPrefs>({ size: 1, contrast: false });
   const backRef = useRef<Screen>('start');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -168,7 +169,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   useEffect(() => {
     setPrefs(readDisplayPrefs());
     void load();
-    return () => window.speechSynthesis?.cancel();
+    return stopReading;
   }, [load]);
 
   const changeDraft = useCallback(
@@ -180,8 +181,8 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   );
 
   const go = useCallback((next: Screen) => {
-    window.speechSynthesis?.cancel();
-    setSpeaking(false);
+    stopReading();
+    setSpeaking('no');
     setNotice(null);
     setScreen(next);
   }, []);
@@ -189,12 +190,11 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   // Le voci del dispositivo arrivano un attimo dopo la pagina.
   const textLanguage = speechLanguage ?? language;
   useEffect(() => {
-    const speech = window.speechSynthesis;
-    if (!speech) return;
-    const update = () => setVoice(localVoice(textLanguage));
+    const update = () => setCanRead(canReadAloud(textLanguage));
     update();
-    speech.addEventListener?.('voiceschanged', update);
-    return () => speech.removeEventListener?.('voiceschanged', update);
+    const speech = window.speechSynthesis;
+    speech?.addEventListener?.('voiceschanged', update);
+    return () => speech?.removeEventListener?.('voiceschanged', update);
   }, [textLanguage]);
 
   const openBook = async (title?: string | null) => {
@@ -218,25 +218,30 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
     }
   };
 
-  /** L'autore ha detto che cosa correggere: si preparano i cambiamenti, senza applicarli. */
+  /**
+   * L'autore ha detto che cosa correggere: si prepara il testo nuovo, senza salvarlo. Una
+   * seconda correzione parte da quella già proposta, così la parte riuscita non si perde.
+   */
   const prepareFix = async (block: Block, instruction: string) => {
     setThinking(true);
-    const source = blockSource(block);
+    const base = fix ?? blockSource(block);
+    const failed = (text: string) => {
+      go(fix === null ? 'change' : 'fix');
+      setNotice({ kind: 'error', text });
+    };
     try {
-      const found = await checkGrammar(
+      const text = await correctBySpeech(
         biographyId,
-        reading || copy.wholeBook,
-        source,
-        grammarLanguageForTag(speechLanguage) ?? language,
-        language,
-        instruction
+        [subject, block.story?.question || reading || copy.wholeBook].filter(Boolean).join(' · '),
+        base,
+        instruction,
+        grammarLanguageForTag(speechLanguage) ?? language
       );
-      const { text, applied } = applyEdits(source, found);
-      setFix({ edits: applied, text });
+      if (text === null && fix !== null) return failed(copy.fixNone);
+      setFix(text ?? base);
       go('fix');
     } catch (err) {
-      go('change');
-      setNotice({ kind: 'error', text: err instanceof AiLimitError ? copy.fixLimit : copy.fixFailed });
+      failed(err instanceof AiLimitError ? copy.fixLimit : copy.fixFailed);
     } finally {
       setThinking(false);
     }
@@ -301,8 +306,8 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   }, [view, point, reading, state]);
 
   const record = (purpose: Purpose = 'new') => {
-    window.speechSynthesis?.cancel();
-    setSpeaking(false);
+    stopReading();
+    setSpeaking('no');
     purposeRef.current = purpose;
     void recorder.start();
   };
@@ -361,13 +366,34 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
     }
   };
 
-  const listen = () => {
-    const speech = new SpeechSynthesisUtterance(question);
-    speech.lang = language;
-    speech.rate = 0.9;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(speech);
+  const read = (text: string, inLanguage: string) => {
+    if (speaking !== 'no') {
+      stopReading();
+      setSpeaking('no');
+      return;
+    }
+    setNotice(null);
+    setSpeaking('preparing');
+    void readAloud(text, inLanguage, {
+      onStart: () => setSpeaking('yes'),
+      onEnd: (heard) => {
+        setSpeaking('no');
+        if (!heard) setNotice({ kind: 'error', text: copy.readFailed });
+      },
+    });
   };
+  const readLabel = (label: string) => (
+    <>
+      {speaking === 'preparing' ? (
+        <Loader2 aria-hidden className="h-[1.2em] w-[1.2em] shrink-0 animate-spin" />
+      ) : speaking === 'yes' ? (
+        <Square aria-hidden className="h-[1.1em] w-[1.1em] shrink-0 fill-current" />
+      ) : (
+        <Volume2 aria-hidden className="h-[1.3em] w-[1.3em] shrink-0" />
+      )}
+      {speaking === 'no' ? label : copy.stopReading}
+    </>
+  );
 
   const leaveFix = () => {
     setFix(null);
@@ -403,8 +429,9 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
       {notice.text}
     </p>
   );
-  const plainText = (block: Block) =>
-    block.story ? block.story.body : storedToPlainText(blockSource(block)).trim();
+  const shownText = (block: Block, source: string | null) =>
+    block.story ? source ?? block.story.body : storedToPlainText(source ?? blockSource(block)).trim();
+  const plainText = (block: Block) => shownText(block, null);
   const words = 'whitespace-pre-line break-words rounded-2xl bg-card p-[0.8em] font-serif';
 
   const panel = (children: ReactNode, color = field) => (
@@ -501,6 +528,9 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                 ))}
               </div>
               <p className="text-[1.5em] tabular-nums">{formatEchoClock(elapsed ?? 0)}</p>
+              {purposeRef.current === 'fix' && picked && (
+                <div className={words}>{shownText(picked, fix)}</div>
+              )}
               <p>
                 {(elapsed ?? 0) > ECHO_MAX_RECORDING_SECONDS - 60 ? copy.almostOver : copy.takeYourTime}
               </p>
@@ -608,16 +638,13 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                 <h1 tabIndex={-1} className={title}>
                   {question}
                 </h1>
-                {typeof window !== 'undefined' && 'speechSynthesis' in window && (
-                  <button
-                    type="button"
-                    onClick={listen}
-                    className="flex min-h-12 items-center gap-[0.5em] self-start rounded-xl border-2 border-current px-[0.8em] py-[0.3em] text-left"
-                  >
-                    <Volume2 aria-hidden className="h-[1.3em] w-[1.3em] shrink-0" />
-                    {copy.listen}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => read(question, language)}
+                  className="flex min-h-12 items-center gap-[0.5em] self-start rounded-xl border-2 border-current px-[0.8em] py-[0.3em] text-left"
+                >
+                  {readLabel(copy.listen)}
+                </button>
                 {saved}
               </>
             )}
@@ -826,22 +853,9 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
           <>
             <div className="grid gap-4 px-4 pb-5 pt-2">
               {alert}
-              {voice && (
-                <button
-                  type="button"
-                  className={button}
-                  onClick={() => {
-                    if (speaking) window.speechSynthesis.cancel();
-                    else readAloud(spoken, voice, () => setSpeaking(false));
-                    setSpeaking(!speaking);
-                  }}
-                >
-                  {speaking ? (
-                    <Square aria-hidden className="h-[1.1em] w-[1.1em] fill-current" />
-                  ) : (
-                    <Volume2 aria-hidden className="h-[1.3em] w-[1.3em]" />
-                  )}
-                  {speaking ? copy.stopReading : copy.readAloud}
+              {canRead && (
+                <button type="button" className={button} onClick={() => read(spoken, textLanguage)}>
+                  {readLabel(copy.readAloud)}
                 </button>
               )}
               {shown.map((chapter, i) => (
@@ -932,32 +946,50 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
             )}
           </>
         );
-      case 'fix':
-        return fix?.edits.length ? (
+      case 'fix': {
+        if (!picked || fix === null) return null;
+        const changed = textChanges(plainText(picked), shownText(picked, fix));
+        return changed.length ? (
           <>
             {panel(
               <>
                 <h1 tabIndex={-1} className={title}>
                   {copy.fixTitle}
                 </h1>
-                {fix.edits.map((edit, i) => (
+                {changed.map((change, i) => (
                   <dl key={i} className="grid gap-1 rounded-2xl bg-card p-[0.8em]">
                     <dt className="text-[0.85em]">{copy.fixBefore}</dt>
-                    <dd className="font-serif">{edit.original}</dd>
+                    <dd className="font-serif">{change.before}</dd>
                     <dt className="pt-2 text-[0.85em]">{copy.fixAfter}</dt>
-                    <dd className="font-serif">{edit.suggestion}</dd>
+                    <dd className="font-serif">
+                      {change.after.length
+                        ? change.after.map(({ words: run, isNew }, n) => (
+                            <Fragment key={n}>
+                              {n > 0 && ' '}
+                              {isNew ? (
+                                <mark className="bg-transparent text-inherit underline decoration-[#8a3a4a] decoration-[0.12em] underline-offset-4 dark:decoration-[#e59aa9]">
+                                  {run}
+                                </mark>
+                              ) : (
+                                run
+                              )}
+                            </Fragment>
+                          ))
+                        : copy.fixRemoved}
+                    </dd>
                   </dl>
                 ))}
               </>
             )}
             {actions(
               <>
-                <button type="button" className={main} disabled={saving} onClick={() => void applyChange(fix.text)}>
+                <button type="button" className={main} disabled={saving} onClick={() => void applyChange(fix)}>
                   <Check aria-hidden className="h-[1.3em] w-[1.3em]" />
                   {copy.keep}
                 </button>
                 <button type="button" className={button} disabled={saving} onClick={() => record('fix')}>
-                  {copy.fixAgain}
+                  <Mic aria-hidden className="h-[1.3em] w-[1.3em]" />
+                  {copy.fixMore}
                 </button>
                 <button type="button" className={button} disabled={saving} onClick={leaveFix}>
                   {copy.fixLeave}
@@ -988,6 +1020,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
             )}
           </>
         );
+      }
       case 'remove':
         return (
           <>
@@ -1021,7 +1054,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
               <p>{copy.modeTitle}</p>
               <button
                 type="button"
-                className={cn(button, !prefs.contrast && 'bg-brand-greenLight dark:bg-[#34472d]')}
+                className={cn(button, !prefs.contrast && 'bg-brand-blue dark:bg-[#29414f]')}
                 onClick={() => router.push(`/biography/${biographyId}/edit`)}
               >
                 {copy.switchToExpert}

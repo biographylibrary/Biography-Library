@@ -27,7 +27,7 @@ vi.mock('@/lib/supabase', () => ({
 
 const keepStory = vi.fn();
 const changeBlock = vi.fn();
-const checkGrammar = vi.fn();
+const correctBySpeech = vi.fn();
 let saved: Array<{ id: string; question_key: string; question: string; body: string }> = [];
 let sheet = '';
 vi.mock('@/lib/story/stories', () => ({
@@ -39,7 +39,7 @@ vi.mock('@/lib/story/stories', () => ({
 }));
 vi.mock('@/lib/grammar-service', () => ({
   AiLimitError: class AiLimitError extends Error {},
-  checkGrammar: (...a: unknown[]) => checkGrammar(...a),
+  correctBySpeech: (...a: unknown[]) => correctBySpeech(...a),
 }));
 
 let say: (text: string) => void = () => {};
@@ -58,7 +58,7 @@ describe('schermata «Racconta»', () => {
     push.mockReset();
     keepStory.mockReset().mockResolvedValue(undefined);
     changeBlock.mockReset().mockResolvedValue(undefined);
-    checkGrammar.mockReset();
+    correctBySpeech.mockReset();
     saved = [];
     sheet = '';
     rows.biographies = { user_id: 'u', status: 'draft', is_frozen: false, translation_of: null };
@@ -160,19 +160,32 @@ describe('schermata «Racconta»', () => {
   });
 
   it('la correzione mostra prima e dopo, e cambia solo con «Va bene così»', async () => {
-    checkGrammar.mockResolvedValue([{ original: 'a Lugano', suggestion: 'a Locarno' }]);
+    correctBySpeech.mockResolvedValue('Sono nata a Locarno.');
     await openChange();
     fireEvent.click(screen.getByText(copy.fixError));
     act(() => say('Era Locarno, non Lugano'));
-    await screen.findByText('a Locarno');
-    expect(checkGrammar.mock.calls[0][5]).toBe('Era Locarno, non Lugano');
+    await screen.findByText('Locarno.');
+    expect(correctBySpeech.mock.calls[0][3]).toBe('Era Locarno, non Lugano');
     expect(changeBlock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText(copy.keep));
     await waitFor(() => expect(changeBlock.mock.calls[0]?.[2]).toBe('Sono nata a Locarno.'));
   });
 
+  it('«Correggo ancora» parte dal testo già corretto; se non capisce, la prima correzione resta', async () => {
+    correctBySpeech.mockResolvedValueOnce('Sono nata a Locarno.').mockResolvedValueOnce(null);
+    await openChange();
+    fireEvent.click(screen.getByText(copy.fixError));
+    act(() => say('Era Locarno'));
+    fireEvent.click(await screen.findByText(copy.fixMore));
+    act(() => say('Mah'));
+    await screen.findByText(copy.fixNone);
+    expect(correctBySpeech.mock.calls[1][2]).toBe('Sono nata a Locarno.');
+    fireEvent.click(screen.getByText(copy.keep));
+    await waitFor(() => expect(changeBlock.mock.calls[0]?.[2]).toBe('Sono nata a Locarno.'));
+  });
+
   it('se la correzione non è chiara lo dice e non cambia nulla', async () => {
-    checkGrammar.mockResolvedValue([]);
+    correctBySpeech.mockResolvedValue(null);
     await openChange();
     fireEvent.click(screen.getByText(copy.fixError));
     act(() => say('Mah'));

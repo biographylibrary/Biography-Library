@@ -4,7 +4,7 @@ Decisioni approvate il 24 dicembre 2026. Le fasi 0 e 1 sono scritte sul ramo `fe
 
 ## Principi
 
-Il racconto a voce è pensato prima di tutto per il telefono e per le persone anziane: pulsanti grandi, spiegazioni semplici, una cosa alla volta. La trascrizione usa solo Whisper su Infomaniak. Mistral resta soltanto per la voce di Echo.
+Il racconto a voce è pensato prima di tutto per il telefono e per le persone anziane: pulsanti grandi, spiegazioni semplici, una cosa alla volta. La trascrizione usa solo Whisper su Infomaniak. Mistral resta soltanto per la voce di Echo, che in «Racconta» legge anche le domande e la biografia.
 
 ## Fase 0: basi della trascrizione
 
@@ -26,7 +26,7 @@ La scelta tra «Racconta» (semplificata) e «Scrivi e racconta» (esperto) si f
 
 In «Racconta» la trascrizione fedele entra nel foglio dopo la rilettura, senza passare da una bozza di Echo: le sue risposte si fermano a circa 1500 parole, cioè una decina di minuti di parlato.
 
-I nove temi diventano capitoli e ogni racconto va nel suo. Si rilegge un capitolo alla volta o tutta la biografia, anche ad alta voce con le sole voci del dispositivo. Sotto ogni brano si può dire che cosa correggere, aggiungere, raccontare di nuovo o eliminare: Echo mostra il prima e il dopo e cambia solo con «Va bene così». Stile, ordine delle frasi e foto restano in «Scrivi e racconta».
+I nove temi diventano capitoli e ogni racconto va nel suo. Si rilegge un capitolo alla volta o tutta la biografia, anche ad alta voce con la voce di Echo (Mistral, Francia) nelle quattro lingue; le voci del dispositivo restano di riserva. Sotto ogni brano si può dire che cosa correggere, aggiungere, raccontare di nuovo o eliminare: Echo mostra il prima e il dopo e cambia solo con «Va bene così». Stile, ordine delle frasi e foto restano in «Scrivi e racconta».
 
 ## Fase 3: importazione dei file audio
 

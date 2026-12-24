@@ -2,6 +2,7 @@ import { escapeMarkdownBlockLine, storedToArchiveMarkdown, storedToPlainText } f
 import { translations } from '@/lib/i18n/translations';
 import { nfc } from '@/lib/nfc';
 import { THEMES } from '@/lib/story/path';
+import { splitSentences } from '@/lib/story/sentences';
 import type { Story } from '@/lib/story/stories';
 
 /**
@@ -142,39 +143,6 @@ export function replaceBlock(sheet: string, block: Block, source: string | null)
   return toSheet(list);
 }
 
-export interface Edit {
-  original: string;
-  suggestion: string;
-}
-
-/**
- * Applica le correzioni proposte. Una frase che compare più volte si cambia solo se c'è
- * una correzione per ciascuna: nel dubbio su quale sia, non si tocca nulla.
- */
-export function applyEdits(source: string, edits: Edit[]): { text: string; applied: Edit[] } {
-  const places: Array<{ at: number; edit: Edit }> = [];
-  for (const original of Array.from(new Set(edits.map((edit) => edit.original)))) {
-    if (!original) continue;
-    const same = edits.filter((edit) => edit.original === original);
-    const found: number[] = [];
-    for (let at = source.indexOf(original); at >= 0; at = source.indexOf(original, at + original.length))
-      found.push(at);
-    if (found.length === same.length) found.forEach((at, i) => places.push({ at, edit: same[i] }));
-  }
-  places.sort((a, b) => a.at - b.at);
-
-  let text = '';
-  let done = 0;
-  const applied: Edit[] = [];
-  for (const { at, edit } of places) {
-    if (at < done) continue;
-    text += source.slice(done, at) + edit.suggestion;
-    done = at + edit.original.length;
-    applied.push(edit);
-  }
-  return { text: text + source.slice(done), applied };
-}
-
 interface Hunk {
   start: number;
   removed: string[];
@@ -216,6 +184,35 @@ function changes(from: string[], to: string[]): Hunk[] {
     else open.added.push(b[j++]);
   }
   return hunks;
+}
+
+export interface TextChange {
+  before: string;
+  /** Le frasi nuove, con le parole cambiate riconoscibili. Vuoto se la parte è stata tolta. */
+  after: Array<{ words: string; isNew: boolean }>;
+}
+
+const sentences = (text: string) => splitSentences(text).map((sentence) => sentence.trim());
+
+/** Che cosa cambia tra due versioni di un brano, a frasi intere. */
+export function textChanges(before: string, after: string): TextChange[] {
+  return changes(sentences(before), sentences(after)).map(({ removed, added }) => {
+    const old = removed.join(' ').split(/\s+/).filter(Boolean);
+    const words = added.join(' ').split(/\s+/).filter(Boolean);
+    const isNew = new Array<boolean>(words.length).fill(false);
+    let shift = 0;
+    for (const hunk of changes(old, words)) {
+      isNew.fill(true, hunk.start + shift, hunk.start + shift + hunk.added.length);
+      shift += hunk.added.length - hunk.removed.length;
+    }
+    const runs: TextChange['after'] = [];
+    words.forEach((word, i) => {
+      const last = runs[runs.length - 1];
+      if (last && last.isNew === isNew[i]) last.words += ` ${word}`;
+      else runs.push({ words: word, isNew: isNew[i] });
+    });
+    return { before: removed.join(' '), after: runs };
+  });
 }
 
 /**
