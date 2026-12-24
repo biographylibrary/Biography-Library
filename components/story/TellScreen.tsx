@@ -1,0 +1,1098 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { Check, Loader2, Mic, Pause, Square, Volume2 } from 'lucide-react';
+import { EchoSavedRecordings } from '@/components/echo/EchoSavedRecordings';
+import { Logo } from '@/components/logo';
+import { formatEchoClock, ECHO_MAX_RECORDING_SECONDS } from '@/lib/echo/recording-limits';
+import { useVoiceRecorder, type EchoVoiceNotice } from '@/lib/echo/use-voice-recorder';
+import { CORRECTION_TEXT_MAX_CHARS, grammarLanguageForTag } from '@/lib/ai/grammar';
+import { storedToPlainText } from '@/lib/archive-markdown';
+import { AiLimitError, checkGrammar } from '@/lib/grammar-service';
+import { useTranslation } from '@/lib/i18n/i18n-context';
+import { AUTHOR_TEXT_WRITABLE_STATUSES } from '@/lib/publication-state';
+import { readDisplayPrefs, TEXT_SIZES, writeDisplayPrefs, type DisplayPrefs } from '@/lib/story/display-prefs';
+import { readStoryDraft, writeStoryDraft, type StoryDraft } from '@/lib/story/draft';
+import {
+  answeredIn,
+  nextInTheme,
+  questionKey,
+  questionText,
+  resumePoint,
+  THEMES,
+  type PathPoint,
+} from '@/lib/story/path';
+import { QUESTIONS_PER_THEME } from '@/lib/story/questions';
+import { localVoice, readAloud } from '@/lib/story/read-aloud';
+import {
+  applyEdits,
+  blockSource,
+  readChapters,
+  storyParagraphs,
+  type Block,
+  type Chapter,
+  type Edit,
+} from '@/lib/story/sheet';
+import {
+  BlockChangedError,
+  changeBlock,
+  fetchSheet,
+  fetchStories,
+  keepStory,
+  type Story,
+} from '@/lib/story/stories';
+import { supabase } from '@/lib/supabase';
+import { cn } from '@/lib/utils';
+import { useWorkInProgress } from '@/lib/work-in-progress';
+
+type Screen =
+  | 'start'
+  | 'ask'
+  | 'review'
+  | 'redo'
+  | 'saved'
+  | 'themeDone'
+  | 'topics'
+  | 'read'
+  | 'chapter'
+  | 'change'
+  | 'fix'
+  | 'remove'
+  | 'settings';
+
+/** A che cosa serve ciò che si sta per dire. */
+type Purpose = 'new' | 'more' | 'addTo' | 'retell' | 'fix';
+
+const FIELDS = [
+  'bg-brand-blue dark:bg-[#29414f]',
+  'bg-brand-greenLight dark:bg-[#34472d]',
+  'bg-brand-mustardLight dark:bg-[#4a4222]',
+];
+const PLAIN = 'bg-white dark:bg-black';
+
+interface TellScreenProps {
+  biographyId: string;
+  userId: string;
+  accessToken?: string;
+}
+
+/** Schermata semplice: una domanda alla volta, la voce, la rilettura. */
+export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps) {
+  const { t, language } = useTranslation();
+  const copy = t.tell;
+  const router = useRouter();
+
+  const [state, setState] = useState<'loading' | 'ready' | 'locked' | 'aiOff' | 'error'>('loading');
+  const [speechLanguage, setSpeechLanguage] = useState<string | null>(null);
+  const [stories, setStories] = useState<Story[]>([]);
+  const [screen, setScreen] = useState<Screen>('start');
+  const [point, setPoint] = useState<PathPoint>({ theme: 0, question: 0 });
+  const [draft, setDraft] = useState<StoryDraft | null>(null);
+  const [notice, setNotice] = useState<EchoVoiceNotice | null>(null);
+  const [elapsed, setElapsed] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [hasText, setHasText] = useState(false);
+  const [book, setBook] = useState<Chapter[]>([]);
+  /** Titolo del capitolo in rilettura, `null` per tutta la biografia. */
+  const [reading, setReading] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Block | null>(null);
+  const [fix, setFix] = useState<{ edits: Edit[]; text: string } | null>(null);
+  const [thinking, setThinking] = useState(false);
+  const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  const [prefs, setPrefs] = useState<DisplayPrefs>({ size: 1, contrast: false });
+  const backRef = useRef<Screen>('start');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const purposeRef = useRef<Purpose>('new');
+  const latestRef = useRef({ point, draft, language, picked });
+  latestRef.current = { point, draft, language, picked };
+
+  const sectionTitle = useCallback(
+    (key: string) => t.sectionTitles[key as keyof typeof t.sectionTitles] || key,
+    [t]
+  );
+
+  const load = useCallback(async () => {
+    setState('loading');
+    const [bio, profile] = await Promise.all([
+      supabase
+        .from('biographies')
+        .select('user_id, status, is_frozen, translation_of, biography_type, record_language_tag')
+        .eq('id', biographyId)
+        .maybeSingle(),
+      supabase.from('profiles').select('ai_features_enabled').eq('id', userId).maybeSingle(),
+    ]);
+    if (bio.error || profile.error) return setState('error');
+    const row = bio.data;
+    const writable = (AUTHOR_TEXT_WRITABLE_STATUSES as readonly string[]).includes(row?.status);
+    if (
+      !row ||
+      row.user_id !== userId ||
+      row.is_frozen ||
+      row.translation_of ||
+      row.biography_type === 'memorial' ||
+      !writable
+    ) {
+      return setState('locked');
+    }
+    if (!profile.data?.ai_features_enabled) return setState('aiOff');
+    try {
+      const [found, { sheet }] = await Promise.all([
+        fetchStories(biographyId),
+        fetchSheet(biographyId, sectionTitle),
+      ]);
+      setStories(found);
+      setHasText(readChapters(sheet, []).length > 0);
+      const resume = resumePoint(found);
+      if (resume) setPoint(resume);
+    } catch {
+      return setState('error');
+    }
+    setSpeechLanguage(row.record_language_tag);
+    const unfinished = readStoryDraft(userId, biographyId);
+    if (unfinished) {
+      setDraft(unfinished);
+      setScreen('review');
+    }
+    setState('ready');
+  }, [biographyId, sectionTitle, userId]);
+
+  useEffect(() => {
+    setPrefs(readDisplayPrefs());
+    void load();
+    return () => window.speechSynthesis?.cancel();
+  }, [load]);
+
+  const changeDraft = useCallback(
+    (next: StoryDraft | null) => {
+      setDraft(next);
+      writeStoryDraft(userId, biographyId, next);
+    },
+    [biographyId, userId]
+  );
+
+  const go = useCallback((next: Screen) => {
+    window.speechSynthesis?.cancel();
+    setSpeaking(false);
+    setNotice(null);
+    setScreen(next);
+  }, []);
+
+  // Le voci del dispositivo arrivano un attimo dopo la pagina.
+  const textLanguage = speechLanguage ?? language;
+  useEffect(() => {
+    const speech = window.speechSynthesis;
+    if (!speech) return;
+    const update = () => setVoice(localVoice(textLanguage));
+    update();
+    speech.addEventListener?.('voiceschanged', update);
+    return () => speech.removeEventListener?.('voiceschanged', update);
+  }, [textLanguage]);
+
+  const openBook = async (title?: string | null) => {
+    setSaving(true);
+    try {
+      const [found, { sheet }] = await Promise.all([
+        fetchStories(biographyId),
+        fetchSheet(biographyId, sectionTitle),
+      ]);
+      const chapters = readChapters(sheet, found);
+      setStories(found);
+      setBook(chapters);
+      setHasText(chapters.length > 0);
+      setPicked(null);
+      const exists = title === null || chapters.some((chapter) => chapter.title === title);
+      go(!chapters.length ? 'start' : title !== undefined && exists ? 'chapter' : 'read');
+    } catch {
+      setNotice({ kind: 'error', text: copy.loadFailed });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** L'autore ha detto che cosa correggere: si preparano i cambiamenti, senza applicarli. */
+  const prepareFix = async (block: Block, instruction: string) => {
+    setThinking(true);
+    const source = blockSource(block);
+    try {
+      const found = await checkGrammar(
+        biographyId,
+        reading || copy.wholeBook,
+        source,
+        grammarLanguageForTag(speechLanguage) ?? language,
+        language,
+        instruction
+      );
+      const { text, applied } = applyEdits(source, found);
+      setFix({ edits: applied, text });
+      go('fix');
+    } catch (err) {
+      go('change');
+      setNotice({ kind: 'error', text: err instanceof AiLimitError ? copy.fixLimit : copy.fixFailed });
+    } finally {
+      setThinking(false);
+    }
+  };
+  const prepareFixRef = useRef(prepareFix);
+  prepareFixRef.current = prepareFix;
+
+  const receive = useCallback(
+    (text: string, fromQuestion: boolean) => {
+      const { point: at, draft: previous, language: lang, picked: block } = latestRef.current;
+      const purpose = purposeRef.current;
+      purposeRef.current = 'new';
+      if (fromQuestion && block && purpose === 'fix') {
+        void prepareFixRef.current(block, text);
+        return;
+      }
+      if (previous && (purpose === 'more' || !fromQuestion)) {
+        changeDraft({ ...previous, body: `${previous.body}\n\n${text}` });
+      } else if (fromQuestion && block && (purpose === 'addTo' || purpose === 'retell')) {
+        const addition = block.story ? text : storyParagraphs(text).join('\n\n');
+        changeDraft({
+          id: crypto.randomUUID(),
+          question_key: block.story?.question_key ?? null,
+          question: block.story?.question ?? '',
+          body: purpose === 'addTo' ? `${blockSource(block)}\n\n${addition}` : text,
+          block,
+        });
+      } else {
+        changeDraft({
+          id: crypto.randomUUID(),
+          question_key: fromQuestion ? questionKey(at) : null,
+          question: fromQuestion ? questionText(at, lang) : '',
+          body: text,
+        });
+      }
+      setScreen('review');
+    },
+    [changeDraft]
+  );
+  const onTranscript = useCallback((text: string) => receive(text, true), [receive]);
+  // Un racconto ritrovato sul telefono: non si sa più a quale domanda rispondeva.
+  const onRecovered = useCallback((text: string) => receive(text, false), [receive]);
+
+  const recorder = useVoiceRecorder({
+    userId,
+    biographyId,
+    speechLanguage,
+    accessToken,
+    onTranscript,
+    onRecordingElapsed: setElapsed,
+    onNotice: setNotice,
+  });
+  const { phase, paused } = recorder;
+  useWorkInProgress(draft !== null || fix !== null || thinking || saving);
+
+  // A ogni cambio di schermata si riparte dall'alto e chi usa un lettore di schermo sente il titolo.
+  const view = phase !== 'idle' ? phase : thinking ? 'thinking' : screen;
+  useEffect(() => {
+    if (state !== 'ready') return;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    scrollRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+  }, [view, point, reading, state]);
+
+  const record = (purpose: Purpose = 'new') => {
+    window.speechSynthesis?.cancel();
+    setSpeaking(false);
+    purposeRef.current = purpose;
+    void recorder.start();
+  };
+
+  const askNext = (from: PathPoint, known = stories) => {
+    const next = nextInTheme(from, known);
+    if (next) setPoint(next);
+    go(next ? 'ask' : 'themeDone');
+  };
+
+  const keep = async () => {
+    if (!draft || saving) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      if (draft.block) {
+        await changeBlock(biographyId, draft.block, draft.body, sectionTitle);
+        changeDraft(null);
+        await openBook(reading);
+      } else {
+        await keepStory(biographyId, draft, sectionTitle, copy.otherChapter);
+        setStories((list) => [...list.filter((story) => story.id !== draft.id), draft]);
+        setHasText(true);
+        changeDraft(null);
+        go('saved');
+      }
+    } catch (err) {
+      if (err instanceof BlockChangedError) {
+        // Il vecchio riquadro non c'è più: le parole nuove restano e diventano un racconto a sé.
+        changeDraft({ ...draft, block: undefined });
+        setNotice({ kind: 'error', text: copy.textChangedDraft });
+      } else {
+        setNotice({ kind: 'error', text: copy.saveFailed });
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** Applica una correzione approvata, o elimina il riquadro con `null`. */
+  const applyChange = async (source: string | null) => {
+    if (!picked || saving) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      await changeBlock(biographyId, picked, source, sectionTitle);
+      setFix(null);
+      await openBook(reading);
+    } catch (err) {
+      setNotice({
+        kind: 'error',
+        text: err instanceof BlockChangedError ? copy.textChanged : copy.saveFailed,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const listen = () => {
+    const speech = new SpeechSynthesisUtterance(questionText(point, language));
+    speech.lang = language;
+    speech.rate = 0.9;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(speech);
+  };
+
+  const leaveFix = () => {
+    setFix(null);
+    go('chapter');
+  };
+
+  const changePrefs = (next: DisplayPrefs) => {
+    setPrefs(next);
+    writeDisplayPrefs(next);
+  };
+
+  const field = prefs.contrast ? PLAIN : FIELDS[point.theme % FIELDS.length];
+  const button = cn(
+    'flex min-h-[3.1em] w-full items-center justify-center gap-[0.55em] rounded-2xl border-2 px-[0.8em] py-[0.45em] text-center disabled:opacity-60',
+    prefs.contrast
+      ? 'border-black bg-white dark:border-white dark:bg-black'
+      : 'border-border bg-card'
+  );
+  const main = cn(
+    'sticky bottom-3 z-10 flex min-h-[3.1em] w-full items-center justify-center gap-[0.55em] rounded-2xl border-2 px-[0.8em] py-[0.45em] text-center text-[1.35em] text-white disabled:opacity-70',
+    prefs.contrast
+      ? 'border-black bg-[#6D1F30] dark:border-white'
+      : 'border-transparent bg-[#8a3a4a] dark:bg-[#a94c5f]'
+  );
+  const title = 'font-serif text-[1.65em] leading-tight focus:outline-none [text-wrap:balance]';
+
+  const alert = notice && (
+    <p
+      role="alert"
+      className="rounded-xl border-2 border-border bg-card p-[0.6em]"
+      data-testid="tell-notice"
+    >
+      {notice.text}
+    </p>
+  );
+  const plainText = (block: Block) =>
+    block.story ? block.story.body : storedToPlainText(blockSource(block)).trim();
+  const words = 'whitespace-pre-line break-words rounded-2xl bg-card p-[0.8em] font-serif';
+
+  const panel = (children: ReactNode, color = field) => (
+    <div className={cn('flex flex-[1_0_auto] flex-col justify-center gap-[0.7em] px-5 py-5', color)}>
+      {children}
+      {alert}
+    </div>
+  );
+  const actions = (children: ReactNode) => (
+    <div className="contents [&>*]:mx-4 [&>*]:mb-2.5 [&>*]:w-auto [&>*]:shrink-0 [&>*:first-child]:mt-3.5">
+      {children}
+    </div>
+  );
+
+  const saved = (
+    <EchoSavedRecordings
+      userId={userId}
+      biographyId={biographyId}
+      accessToken={accessToken}
+      speechLanguage={speechLanguage}
+      onTranscript={onRecovered}
+      onNotice={setNotice}
+    />
+  );
+  const retry = recorder.canRetry && (
+    <button type="button" className={button} onClick={recorder.retryFailed}>
+      {t.echo.voiceRetryTranscription}
+    </button>
+  );
+
+  const recordingHint = () => {
+    switch (purposeRef.current) {
+      case 'fix':
+        return copy.fixAsk;
+      case 'addTo':
+        return copy.addToAsk;
+      case 'retell':
+        return picked?.story?.question || copy.retellAsk;
+      case 'more':
+        return draft?.question || copy.addToAsk;
+      default:
+        return questionText(point, language);
+    }
+  };
+
+  const body = () => {
+    if (state !== 'ready') {
+      if (state === 'loading') {
+        return panel(<Loader2 className="mx-auto h-10 w-10 animate-spin" aria-label={t.common.loading} />);
+      }
+      const text = { locked: copy.locked, aiOff: copy.aiOff, error: copy.loadFailed }[state];
+      return (
+        <>
+          {panel(<h1 className={title}>{text}</h1>)}
+          {actions(
+            <>
+              {state === 'error' ? (
+                <button type="button" className={main} onClick={() => void load()}>
+                  {t.dashboard.tryAgain}
+                </button>
+              ) : state === 'aiOff' ? (
+                <button type="button" className={main} onClick={() => router.push('/settings')}>
+                  {t.echo.goToSettings}
+                </button>
+              ) : null}
+              <button type="button" className={button} onClick={() => router.push('/dashboard')}>
+                {copy.backHome}
+              </button>
+            </>
+          )}
+        </>
+      );
+    }
+
+    if (phase === 'recording') {
+      return (
+        <>
+          {panel(
+            <>
+              <p>{recordingHint()}</p>
+              <h1 tabIndex={-1} className={title}>
+                {paused ? copy.paused : copy.listening}
+              </h1>
+              <div aria-hidden className="flex h-14 items-center gap-1.5">
+                {[0.5, 0.8, 0.4, 1, 0.6, 0.9, 0.35, 0.75, 0.5].map((height, i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      'w-3 rounded-full bg-[#8a3a4a] dark:bg-[#e59aa9]',
+                      !paused && 'motion-safe:animate-pulse'
+                    )}
+                    style={{ height: `${paused ? 12 : height * 100}%`, animationDelay: `${i * 170}ms` }}
+                  />
+                ))}
+              </div>
+              <p className="text-[1.5em] tabular-nums">{formatEchoClock(elapsed ?? 0)}</p>
+              <p>
+                {(elapsed ?? 0) > ECHO_MAX_RECORDING_SECONDS - 60 ? copy.almostOver : copy.takeYourTime}
+              </p>
+            </>
+          )}
+          {actions(
+            <>
+              <button type="button" className={main} onClick={recorder.stop}>
+                <Check aria-hidden className="h-[1.3em] w-[1.3em]" />
+                {copy.finished}
+              </button>
+              <button type="button" className={button} onClick={recorder.togglePause}>
+                {paused ? (
+                  <Mic aria-hidden className="h-[1.3em] w-[1.3em]" />
+                ) : (
+                  <Pause aria-hidden className="h-[1.3em] w-[1.3em]" />
+                )}
+                {paused ? copy.resume : copy.pause}
+              </button>
+            </>
+          )}
+        </>
+      );
+    }
+
+    if (phase === 'transcribing') {
+      return panel(
+        <>
+          <h1 tabIndex={-1} className={title}>
+            {copy.writing}
+          </h1>
+          <p>{copy.writingDetail}</p>
+          <Loader2 aria-hidden className="h-10 w-10 animate-spin" />
+        </>
+      );
+    }
+
+    if (thinking) {
+      return panel(
+        <>
+          <h1 tabIndex={-1} className={title}>
+            {copy.fixWorking}
+          </h1>
+          <Loader2 aria-hidden className="h-10 w-10 animate-spin" />
+        </>
+      );
+    }
+
+    switch (screen) {
+      case 'start': {
+        const finished = resumePoint(stories) === null;
+        return (
+          <>
+            {panel(
+              <>
+                <h1 tabIndex={-1} className={title}>
+                  {finished
+                    ? copy.allDone
+                    : stories.length
+                      ? copy.resumeTitle.replace('{theme}', sectionTitle(THEMES[point.theme]))
+                      : copy.firstTitle}
+                </h1>
+                <p>{finished ? copy.allDoneDetail : stories.length ? copy.resumeDetail : copy.firstDetail}</p>
+                {saved}
+              </>
+            )}
+            {actions(
+              <>
+                {!finished && (
+                  <button type="button" className={main} onClick={() => go('ask')}>
+                    <Mic aria-hidden className="h-[1.3em] w-[1.3em]" />
+                    {stories.length ? copy.continue : copy.begin}
+                  </button>
+                )}
+                <button type="button" className={button} onClick={() => go('topics')}>
+                  {copy.chooseTopic}
+                </button>
+                {hasText && (
+                  <button type="button" className={button} disabled={saving} onClick={() => void openBook()}>
+                    {copy.readStories}
+                  </button>
+                )}
+              </>
+            )}
+          </>
+        );
+      }
+      case 'ask':
+        return (
+          <>
+            {panel(
+              <>
+                <p>{sectionTitle(THEMES[point.theme])}</p>
+                <h1 tabIndex={-1} className={title}>
+                  {questionText(point, language)}
+                </h1>
+                {typeof window !== 'undefined' && 'speechSynthesis' in window && (
+                  <button
+                    type="button"
+                    onClick={listen}
+                    className="flex min-h-12 items-center gap-[0.5em] self-start rounded-xl border-2 border-current px-[0.8em] py-[0.3em] text-left"
+                  >
+                    <Volume2 aria-hidden className="h-[1.3em] w-[1.3em] shrink-0" />
+                    {copy.listen}
+                  </button>
+                )}
+                {saved}
+              </>
+            )}
+            {actions(
+              <>
+                <button
+                  type="button"
+                  className={main}
+                  disabled={!recorder.supported || !accessToken}
+                  onClick={() => record()}
+                >
+                  <Mic aria-hidden className="h-[1.3em] w-[1.3em]" />
+                  {copy.tell}
+                </button>
+                {retry}
+                <button type="button" className={button} onClick={() => askNext(point)}>
+                  {copy.anotherQuestion}
+                </button>
+                <button type="button" className={button} onClick={() => go('topics')}>
+                  {copy.changeTopic}
+                </button>
+              </>
+            )}
+          </>
+        );
+      case 'review':
+        return (
+          <>
+            {panel(
+              <>
+                <h1 tabIndex={-1} className={title}>
+                  {copy.yourWords}
+                </h1>
+                <div className={words}>{draft?.body}</div>
+              </>
+            )}
+            {actions(
+              <>
+                <button type="button" className={main} disabled={saving} onClick={() => void keep()}>
+                  {saving ? (
+                    <Loader2 aria-hidden className="h-[1.3em] w-[1.3em] animate-spin" />
+                  ) : (
+                    <Check aria-hidden className="h-[1.3em] w-[1.3em]" />
+                  )}
+                  {copy.keep}
+                </button>
+                {retry}
+                <button type="button" className={button} disabled={saving} onClick={() => record('more')}>
+                  {copy.addMore}
+                </button>
+                <button type="button" className={button} disabled={saving} onClick={() => go('redo')}>
+                  {copy.tellAgain}
+                </button>
+              </>
+            )}
+          </>
+        );
+      case 'redo':
+        return (
+          <>
+            {panel(
+              <>
+                <h1 tabIndex={-1} className={title}>
+                  {copy.redoTitle}
+                </h1>
+                <p>{copy.redoDetail}</p>
+              </>
+            )}
+            {actions(
+              <>
+                <button type="button" className={main} onClick={() => go('review')}>
+                  {copy.redoNo}
+                </button>
+                <button
+                  type="button"
+                  className={button}
+                  onClick={() => {
+                    const again = draft?.block;
+                    changeDraft(null);
+                    if (again) void openBook(reading);
+                    else go('ask');
+                  }}
+                >
+                  {copy.redoYes}
+                </button>
+              </>
+            )}
+          </>
+        );
+      case 'saved':
+        return (
+          <>
+            {panel(
+              <>
+                <h1 tabIndex={-1} className={title}>
+                  {copy.thanks}
+                </h1>
+                <p>{copy.savedDetail}</p>
+              </>
+            )}
+            {actions(
+              <>
+                <button type="button" className={main} onClick={() => askNext(point)}>
+                  <Mic aria-hidden className="h-[1.3em] w-[1.3em]" />
+                  {copy.anotherQuestion}
+                </button>
+                <button type="button" className={button} onClick={() => router.push('/dashboard')}>
+                  {copy.enoughToday}
+                </button>
+              </>
+            )}
+          </>
+        );
+      case 'themeDone':
+        return (
+          <>
+            {panel(
+              <>
+                <h1 tabIndex={-1} className={title}>
+                  {copy.themeDone}
+                </h1>
+                <p>{copy.themeDoneDetail.replace('{theme}', sectionTitle(THEMES[point.theme]))}</p>
+              </>
+            )}
+            {actions(
+              <button type="button" className={main} onClick={() => go('topics')}>
+                {copy.chooseTopic}
+              </button>
+            )}
+          </>
+        );
+      case 'topics':
+        return (
+          <div className="grid gap-2.5 px-4 pb-5 pt-2">
+            <h1 tabIndex={-1} className={title}>
+              {copy.topicsTitle}
+            </h1>
+            {THEMES.map((key, theme) => (
+              <button
+                key={key}
+                type="button"
+                className={cn(
+                  button,
+                  'justify-between text-left',
+                  !prefs.contrast && FIELDS[theme % FIELDS.length]
+                )}
+                onClick={() => {
+                  setPoint({ theme, question: 0 });
+                  askNext({ theme, question: -1 });
+                }}
+              >
+                <span>{sectionTitle(key)}</span>
+                <span className="shrink-0 text-[0.8em]">
+                  {copy.progress
+                    .replace('{done}', String(answeredIn(theme, stories)))
+                    .replace('{total}', String(QUESTIONS_PER_THEME))}
+                </span>
+              </button>
+            ))}
+          </div>
+        );
+      case 'read':
+        return (
+          <div className="grid gap-2.5 px-4 pb-5 pt-2">
+            <h1 tabIndex={-1} className={title}>
+              {copy.readTitle}
+            </h1>
+            {alert}
+            <button
+              type="button"
+              className={cn(button, 'justify-start text-left')}
+              onClick={() => {
+                setReading(null);
+                go('chapter');
+              }}
+            >
+              {copy.wholeBook}
+            </button>
+            {book.map((chapter, i) => (
+              <button
+                key={`${i}-${chapter.title}`}
+                type="button"
+                className={cn(
+                  button,
+                  'justify-start text-left',
+                  !prefs.contrast && FIELDS[i % FIELDS.length]
+                )}
+                onClick={() => {
+                  setReading(chapter.title);
+                  go('chapter');
+                }}
+              >
+                {chapter.title || copy.openingText}
+              </button>
+            ))}
+          </div>
+        );
+      case 'chapter': {
+        const shown = reading === null ? book : book.filter((chapter) => chapter.title === reading);
+        const next =
+          reading === null ? undefined : book[book.findIndex((chapter) => chapter.title === reading) + 1];
+        const spoken = shown
+          .map((chapter) => [chapter.title, ...chapter.blocks.map(plainText)].filter(Boolean).join('.\n'))
+          .join('\n');
+        return (
+          <>
+            <div className="grid gap-4 px-4 pb-5 pt-2">
+              {alert}
+              {voice && (
+                <button
+                  type="button"
+                  className={button}
+                  onClick={() => {
+                    if (speaking) window.speechSynthesis.cancel();
+                    else readAloud(spoken, voice, () => setSpeaking(false));
+                    setSpeaking(!speaking);
+                  }}
+                >
+                  {speaking ? (
+                    <Square aria-hidden className="h-[1.1em] w-[1.1em] fill-current" />
+                  ) : (
+                    <Volume2 aria-hidden className="h-[1.3em] w-[1.3em]" />
+                  )}
+                  {speaking ? copy.stopReading : copy.readAloud}
+                </button>
+              )}
+              {shown.map((chapter, i) => (
+                <section key={`${i}-${chapter.title}`} className="grid gap-4">
+                  {i === 0 ? (
+                    <h1 tabIndex={-1} className={title}>
+                      {chapter.title || copy.openingText}
+                    </h1>
+                  ) : (
+                    <h2 className={title}>{chapter.title || copy.openingText}</h2>
+                  )}
+                  {chapter.blocks.map((block, n) => (
+                    <article key={block.story?.id ?? n} className="grid gap-2">
+                      {block.story?.question && <p className="text-[0.9em]">{block.story.question}</p>}
+                      <div className={words}>{plainText(block)}</div>
+                      <button
+                        type="button"
+                        className="min-h-12 justify-self-start px-1 underline underline-offset-4"
+                        onClick={() => {
+                          setPicked(block);
+                          go('change');
+                        }}
+                      >
+                        {copy.change}
+                      </button>
+                    </article>
+                  ))}
+                </section>
+              ))}
+            </div>
+            {actions(
+              <button
+                type="button"
+                className={main}
+                onClick={() => {
+                  if (next) setReading(next.title);
+                  go(next ? 'chapter' : 'start');
+                }}
+              >
+                {next ? copy.nextChapter : copy.done}
+              </button>
+            )}
+          </>
+        );
+      }
+      case 'change':
+        if (!picked) return null;
+        return (
+          <>
+            {panel(
+              <>
+                <h1 tabIndex={-1} className={title}>
+                  {copy.changeTitle}
+                </h1>
+                <div className={words}>{plainText(picked)}</div>
+              </>
+            )}
+            {actions(
+              <>
+                <button
+                  type="button"
+                  className={main}
+                  disabled={!recorder.supported || !accessToken}
+                  onClick={() => {
+                    if (blockSource(picked).length > CORRECTION_TEXT_MAX_CHARS) {
+                      setNotice({ kind: 'error', text: copy.fixTooLong });
+                    } else record('fix');
+                  }}
+                >
+                  <Mic aria-hidden className="h-[1.3em] w-[1.3em]" />
+                  {copy.fixError}
+                </button>
+                {retry}
+                <button type="button" className={button} onClick={() => record('addTo')}>
+                  {copy.addMore}
+                </button>
+                {picked.story && (
+                  <>
+                    <button type="button" className={button} onClick={() => record('retell')}>
+                      {copy.tellAgain}
+                    </button>
+                    <button type="button" className={button} onClick={() => go('remove')}>
+                      {copy.remove}
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+          </>
+        );
+      case 'fix':
+        return fix?.edits.length ? (
+          <>
+            {panel(
+              <>
+                <h1 tabIndex={-1} className={title}>
+                  {copy.fixTitle}
+                </h1>
+                {fix.edits.map((edit, i) => (
+                  <dl key={i} className="grid gap-1 rounded-2xl bg-card p-[0.8em]">
+                    <dt className="text-[0.85em]">{copy.fixBefore}</dt>
+                    <dd className="font-serif">{edit.original}</dd>
+                    <dt className="pt-2 text-[0.85em]">{copy.fixAfter}</dt>
+                    <dd className="font-serif">{edit.suggestion}</dd>
+                  </dl>
+                ))}
+              </>
+            )}
+            {actions(
+              <>
+                <button type="button" className={main} disabled={saving} onClick={() => void applyChange(fix.text)}>
+                  <Check aria-hidden className="h-[1.3em] w-[1.3em]" />
+                  {copy.keep}
+                </button>
+                <button type="button" className={button} disabled={saving} onClick={() => record('fix')}>
+                  {copy.fixAgain}
+                </button>
+                <button type="button" className={button} disabled={saving} onClick={leaveFix}>
+                  {copy.fixLeave}
+                </button>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            {panel(
+              <>
+                <h1 tabIndex={-1} className={title}>
+                  {copy.fixNone}
+                </h1>
+                <p>{copy.fixAsk}</p>
+              </>
+            )}
+            {actions(
+              <>
+                <button type="button" className={main} onClick={() => record('fix')}>
+                  <Mic aria-hidden className="h-[1.3em] w-[1.3em]" />
+                  {copy.fixAgain}
+                </button>
+                <button type="button" className={button} onClick={leaveFix}>
+                  {copy.fixLeave}
+                </button>
+              </>
+            )}
+          </>
+        );
+      case 'remove':
+        return (
+          <>
+            {panel(
+              <>
+                <h1 tabIndex={-1} className={title}>
+                  {copy.removeConfirm}
+                </h1>
+                {picked && <div className={words}>{plainText(picked)}</div>}
+              </>
+            )}
+            {actions(
+              <>
+                <button type="button" className={main} disabled={saving} onClick={() => go('change')}>
+                  {copy.removeNo}
+                </button>
+                <button type="button" className={button} disabled={saving} onClick={() => void applyChange(null)}>
+                  {copy.removeYes}
+                </button>
+              </>
+            )}
+          </>
+        );
+      case 'settings':
+        return (
+          <>
+            <div className="grid gap-2.5 px-4 pb-3 pt-2">
+              <h1 tabIndex={-1} className={title}>
+                {t.nav.settings}
+              </h1>
+              <p>{copy.modeTitle}</p>
+              <button
+                type="button"
+                className={cn(button, !prefs.contrast && 'bg-brand-greenLight dark:bg-[#34472d]')}
+                onClick={() => router.push(`/biography/${biographyId}/edit`)}
+              >
+                {copy.switchToExpert}
+              </button>
+              <p id="tell-size" className="pt-2">{copy.textSize}</p>
+              <div role="group" aria-labelledby="tell-size" className="grid gap-2.5">
+                {TEXT_SIZES.map((size, i) => (
+                  <button
+                    key={size}
+                    type="button"
+                    aria-pressed={prefs.size === size}
+                    className={cn(button, prefs.size === size && 'bg-foreground text-background dark:bg-foreground')}
+                    onClick={() => changePrefs({ ...prefs, size })}
+                  >
+                    {[copy.sizeLarge, copy.sizeLarger, copy.sizeLargest][i]}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-pressed={prefs.contrast}
+                className={cn(button, prefs.contrast && 'bg-foreground text-background dark:bg-foreground')}
+                onClick={() => changePrefs({ ...prefs, contrast: !prefs.contrast })}
+              >
+                {copy.contrast}
+              </button>
+            </div>
+            {actions(
+              <button type="button" className={main} onClick={() => go(backRef.current)}>
+                {copy.done}
+              </button>
+            )}
+          </>
+        );
+    }
+  };
+
+  const busy = phase !== 'idle' || thinking;
+  const goBack = () => {
+    const previous: Partial<Record<Screen, Screen>> = {
+      redo: 'review',
+      chapter: 'read',
+      change: 'chapter',
+      remove: 'change',
+    };
+    if (screen === 'fix') leaveFix();
+    else go(previous[screen] ?? 'start');
+  };
+  // Dalla rilettura si esce solo verso la Home: le parole restano e si ritrovano al ritorno.
+  const leaves = screen === 'start' || screen === 'review';
+  const topButton = cn(button, 'min-h-12 w-auto text-[0.85em]');
+  return (
+    <div
+      className={cn(
+        'h-full leading-snug text-brand-ink dark:text-brand-beigeLight',
+        prefs.contrast ? PLAIN : 'bg-background'
+      )}
+      style={{ fontSize: `${20 * prefs.size}px` }}
+    >
+      <div className="mx-auto flex h-full max-w-xl flex-col">
+        <div className="flex min-h-16 shrink-0 items-center justify-between gap-2 px-3 py-2">
+          {busy || state !== 'ready' || screen === 'settings' ? (
+            <Logo height={44} />
+          ) : (
+            <button
+              type="button"
+              className={topButton}
+              onClick={() => (leaves ? router.push('/dashboard') : goBack())}
+            >
+              {leaves ? t.nav.dashboard : copy.back}
+            </button>
+          )}
+          {!busy && state === 'ready' && screen !== 'settings' && (
+            <button
+              type="button"
+              className={topButton}
+              onClick={() => {
+                backRef.current = screen;
+                go('settings');
+              }}
+            >
+              {t.nav.settings}
+            </button>
+          )}
+        </div>
+        <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          {body()}
+        </div>
+      </div>
+    </div>
+  );
+}

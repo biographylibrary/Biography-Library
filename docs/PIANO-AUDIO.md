@@ -16,11 +16,15 @@ Scritta, da pubblicare. Prima dell'app va applicata la migrazione `2026122410000
 
 La registrazione si salva sul telefono mentre si parla e parte verso il server appena c'è rete. Si parla senza interruzioni fino a 60 minuti: l'app divide l'audio nelle pause, ogni 4-5 minuti, e a Echo arriva un unico racconto. L'accesso, preparato da un familiare o da chi assiste, dura 12 mesi e si rinnova a ogni uso, con un cookie impostato dal server. Servono un modo per scollegare un telefono perso e una conferma prima di pubblicare o cancellare. Su iPhone l'app va installata prima di accedere.
 
-## Fase 2: schermata «Racconta» e percorso di Echo
+## Fase 2: schermata «Racconta» e percorso di Echo (scritta, da pubblicare)
 
 Echo mostra una domanda alla volta, scritta in grande, con «Racconta», «Un'altra domanda» e «Ne parlo dopo». Il percorso parte dai nove temi di `BIOGRAPHY_SECTIONS`, con 6-8 domande ciascuno. Il punto raggiunto si salva nell'account e si riprende a ogni sessione.
 
-Serve anche un modo per mettere nel foglio la trascrizione fedele di un racconto lungo, senza passare da una bozza di Echo: le sue risposte si fermano a circa 1500 parole, cioè una decina di minuti di parlato.
+La scelta tra «Racconta» (semplificata) e «Scrivi e racconta» (esperto) si fa nella Home a ogni apertura. In «Racconta» si cambia da Impostazioni.
+
+In «Racconta» la trascrizione fedele entra nel foglio dopo la rilettura, senza passare da una bozza di Echo: le sue risposte si fermano a circa 1500 parole, cioè una decina di minuti di parlato.
+
+I nove temi diventano capitoli e ogni racconto va nel suo. Si rilegge un capitolo alla volta o tutta la biografia, anche ad alta voce con le sole voci del dispositivo. Sotto ogni brano si può dire che cosa correggere, aggiungere, raccontare di nuovo o eliminare: Echo mostra il prima e il dopo e cambia solo con «Va bene così». Stile, ordine delle frasi e foto restano in «Scrivi e racconta».
 
 ## Fase 3: importazione dei file audio
 

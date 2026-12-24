@@ -526,11 +526,13 @@ export function EchoChat({
       <div
         className={cn(
           'border-t border-border shrink-0 min-w-0',
-          flushChrome ? 'grid grid-cols-[auto_1fr] items-stretch gap-1.5 px-2 py-2' : 'flex items-end gap-2',
+          flushChrome ? 'flex flex-col-reverse gap-1.5 px-2 py-2 lg:grid lg:grid-cols-[auto_1fr] lg:items-stretch' : 'flex items-end gap-2',
           !flushChrome && (compact ? 'px-2 pt-2 mt-1' : 'px-2 pt-3 mt-2')
         )}
       >
-        <div className={cn(flushChrome ? 'flex flex-col gap-1' : 'contents')}>
+        <div className={cn(flushChrome
+                ? 'flex gap-2 lg:flex-col lg:gap-1 [&>*:last-child]:ml-auto lg:[&>*:last-child]:ml-0'
+                : 'contents')}>
           {voiceEnabled && (
             <EchoVoiceSession
               speechLanguage={speechLanguage}
@@ -542,7 +544,7 @@ export function EchoChat({
               onRecordingElapsed={handleRecordingElapsed}
               onNotice={setVoiceNotice}
               onOrbStateChange={reportOrbState}
-              className={flushChrome ? 'h-8 w-8' : 'h-11 w-11'}
+              className={flushChrome ? 'h-10 w-10 lg:h-8 lg:w-8' : 'h-11 w-11'}
             />
           )}
           {voiceEnabled && (
@@ -551,14 +553,14 @@ export function EchoChat({
                 <EchoStopSpeakingButton
                   onStopSpeaking={stopSpeaking}
                   compact={compact}
-                  className={cn(flushChrome ? 'h-8 w-8' : 'max-sm:hidden')}
+                  className={cn(flushChrome ? 'h-10 w-10 lg:h-8 lg:w-8' : 'max-sm:hidden')}
                 />
               )}
               <EchoVoiceOutputButton
                 voiceOutputEnabled={voiceOutputEnabled}
                 onToggleVoiceOutput={toggleVoiceOutput}
                 compact={compact}
-                className={flushChrome ? 'h-8 w-8' : undefined}
+                className={flushChrome ? 'h-10 w-10 lg:h-8 lg:w-8' : undefined}
               />
             </>
           )}
@@ -576,7 +578,7 @@ export function EchoChat({
                 onClick={grammarUnavailable ? undefined : onGrammarCheck}
                 className={cn(
                   'shrink-0 rounded-md',
-                  flushChrome ? 'h-8 w-8' : 'h-11 w-11'
+                  flushChrome ? 'h-10 w-10 lg:h-8 lg:w-8' : 'h-11 w-11'
                 )}
               >
                 {grammarLoading ? (
@@ -594,7 +596,7 @@ export function EchoChat({
             variant="ghost"
             className={cn(
               'group shrink-0 rounded-md border border-brand-ink',
-              flushChrome ? 'h-8 w-8' : 'h-11 w-11',
+              flushChrome ? 'h-10 w-10 lg:h-8 lg:w-8' : 'h-11 w-11',
               'bg-brand-blue text-brand-ink',
               'enabled:hover:bg-brand-ink enabled:hover:border-brand-ink enabled:hover:text-brand-paper',
               'enabled:active:bg-brand-ink/90 enabled:active:text-brand-paper',
@@ -626,7 +628,7 @@ export function EchoChat({
           style={{ ['--writing-size' as string]: `${fontSize}px`, lineHeight: 1.5 }}
           className={cn(
             'min-w-0 rounded-md border bg-background px-3 py-2 overflow-y-auto text-[length:var(--writing-size)] max-sm:!text-[length:calc(var(--writing-size)*0.85)]',
-            flushChrome ? 'h-full min-h-0 resize-none' : 'flex-1 resize-y min-h-14 max-h-40'
+            flushChrome ? 'h-11 min-h-0 resize-none lg:h-full' : 'flex-1 resize-y min-h-14 max-h-40'
           )}
           disabled={loading}
         />

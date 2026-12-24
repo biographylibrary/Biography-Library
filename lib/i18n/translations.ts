@@ -732,6 +732,93 @@ export interface Translations {
     failed: string;
     staffNotAllowed: string;
   };
+  tell: {
+    modeSimple: string;
+    modeSimpleDetail: string;
+    modeExpert: string;
+    modeExpertDetail: string;
+    modeTitle: string;
+    switchToExpert: string;
+    backHome: string;
+    back: string;
+    locked: string;
+    aiOff: string;
+    loadFailed: string;
+    saveFailed: string;
+    firstTitle: string;
+    firstDetail: string;
+    resumeTitle: string;
+    resumeDetail: string;
+    allDone: string;
+    allDoneDetail: string;
+    begin: string;
+    continue: string;
+    chooseTopic: string;
+    changeTopic: string;
+    readStories: string;
+    listen: string;
+    tell: string;
+    anotherQuestion: string;
+    listening: string;
+    paused: string;
+    takeYourTime: string;
+    almostOver: string;
+    finished: string;
+    pause: string;
+    resume: string;
+    writing: string;
+    writingDetail: string;
+    yourWords: string;
+    keep: string;
+    addMore: string;
+    tellAgain: string;
+    redoTitle: string;
+    redoDetail: string;
+    redoNo: string;
+    redoYes: string;
+    thanks: string;
+    savedDetail: string;
+    enoughToday: string;
+    themeDone: string;
+    themeDoneDetail: string;
+    topicsTitle: string;
+    progress: string;
+    otherChapter: string;
+    openingText: string;
+    readTitle: string;
+    wholeBook: string;
+    nextChapter: string;
+    readAloud: string;
+    stopReading: string;
+    change: string;
+    changeTitle: string;
+    fixError: string;
+    fixAsk: string;
+    addToAsk: string;
+    retellAsk: string;
+    fixWorking: string;
+    fixTitle: string;
+    fixBefore: string;
+    fixAfter: string;
+    fixAgain: string;
+    fixLeave: string;
+    fixNone: string;
+    fixFailed: string;
+    fixLimit: string;
+    fixTooLong: string;
+    textChanged: string;
+    textChangedDraft: string;
+    remove: string;
+    removeConfirm: string;
+    removeNo: string;
+    removeYes: string;
+    textSize: string;
+    sizeLarge: string;
+    sizeLarger: string;
+    sizeLargest: string;
+    contrast: string;
+    done: string;
+  };
   appVersion: {
     title: string;
     ready: string;
@@ -1790,6 +1877,10 @@ export interface Translations {
     openEcho: string;
     closeEcho: string;
     assistantBar: string;
+    panelEnlarge: string;
+    panelReduce: string;
+    panelOpen: string;
+    panelClose: string;
     aiToolsMenu: string;
     changePath: string;
     changePathTitle: string;
@@ -2023,7 +2114,7 @@ export const translations: Record<Language, Translations> = {
       demoBiographies: 'Demo biographies',
       myBiography: 'My biography',
       workspace: 'Workspace',
-      dashboard: 'Dashboard',
+      dashboard: 'Home',
       biography: 'Biography',
       settings: 'Settings',
       logout: 'Logout',
@@ -2092,7 +2183,7 @@ export const translations: Record<Language, Translations> = {
       verifyEmailChecking: 'Checking...',
       verifyEmailAlreadyConfirmed: 'I\'ve already confirmed, sign me in',
       verifyEmailConfirmedTitle: 'Email confirmed!',
-      verifyEmailConfirmedDetail: 'Your account has been verified. Redirecting to dashboard...',
+      verifyEmailConfirmedDetail: 'Your account has been verified. Redirecting to Home...',
       verifyEmailFailedTitle: 'Verification failed',
       verifyEmailFailedDetail: 'The confirmation link has expired or has already been used. Please request a new one.',
       verifyEmailResendSuccessInline: 'Email sent! Check your inbox.',
@@ -2104,7 +2195,7 @@ export const translations: Record<Language, Translations> = {
       resendCooldown: 'Resend in {seconds}s',
       resendNewConfirmEmail: 'Send new confirmation email',
       emailNotVerified: 'Email not verified',
-      emailNotVerifiedDetail: 'Please verify your email address to access the dashboard.',
+      emailNotVerifiedDetail: 'Please verify your email address to access Home.',
       mustAcceptTerms: 'Required — you must accept the terms to continue',
       accountSuspended:
         'Your account has been suspended. If you think this is a mistake, reply to the email you received.',
@@ -2244,7 +2335,7 @@ export const translations: Record<Language, Translations> = {
       enterTitle: 'Please enter a title',
       failedToCreate: 'Failed to create biography',
       notFound: 'Biography not found.',
-      returnToDashboard: 'Return to Dashboard',
+      returnToDashboard: 'Return to Home',
       startWritingButton: 'Start Writing',
       titleLabel: 'Title',
       privacyLabel: 'Privacy',
@@ -2757,6 +2848,93 @@ export const translations: Record<Language, Translations> = {
       signOutEverywhereDescription: 'Useful if you have lost a phone. You will need the password to come back.',
       failed: 'That did not work. Check the connection and try again.',
       staffNotAllowed: 'Not available for staff accounts.',
+    },
+    tell: {
+      modeSimple: 'Tell',
+      modeSimpleDetail: 'Simplified mode',
+      modeExpert: 'Write and tell',
+      modeExpertDetail: 'Expert mode',
+      modeTitle: 'Mode',
+      switchToExpert: 'Switch to “Write and tell”',
+      backHome: 'Back to Home',
+      back: 'Back',
+      locked: 'This story cannot be changed right now. Someone who helps you can check it in “Write and tell”.',
+      aiOff: 'To use your voice, turn on the AI features in Settings.',
+      loadFailed: 'I cannot open your stories. The connection may be missing.',
+      saveFailed: 'It was not saved. Check the connection and try again: your words are still here.',
+      firstTitle: 'Shall we start with your childhood?',
+      firstDetail: 'I ask one question at a time. You answer aloud, and I write your words down.',
+      resumeTitle: 'Last time you were telling me about: {theme}',
+      resumeDetail: 'Shall we carry on from there?',
+      allDone: 'You have answered everything.',
+      allDoneDetail: 'Thank you. You can read your stories again whenever you like.',
+      begin: 'Let’s begin',
+      continue: 'Let’s carry on',
+      chooseTopic: 'Choose a topic',
+      changeTopic: 'Change topic',
+      readStories: 'Read your biography',
+      listen: 'Listen to the question',
+      tell: 'Tell',
+      anotherQuestion: 'Another question',
+      listening: 'I’m listening',
+      paused: 'Paused',
+      takeYourTime: 'Take your time. Your voice is saved on this device.',
+      almostOver: 'We are nearly at the hour. You can finish and carry on with a new story.',
+      finished: 'I’ve finished',
+      pause: 'Pause',
+      resume: 'Carry on',
+      writing: 'I’m writing down your words',
+      writingDetail: 'It takes a moment. Your story is safe.',
+      yourWords: 'Here are your words',
+      keep: 'That’s fine',
+      addMore: 'Add more',
+      tellAgain: 'Tell it again',
+      redoTitle: 'Do you want to delete this and start again?',
+      redoDetail: 'The words you see now will be lost.',
+      redoNo: 'No, keep them',
+      redoYes: 'Yes, start again',
+      thanks: 'Thank you.',
+      savedDetail: 'Your story is now in your biography.',
+      enoughToday: 'That’s enough for today',
+      themeDone: 'You have answered everything here.',
+      themeDoneDetail: 'The questions on “{theme}” are finished. Shall we choose another topic?',
+      topicsTitle: 'What shall we talk about?',
+      progress: '{done} of {total}',
+      otherChapter: 'More stories',
+      openingText: 'Opening',
+      readTitle: 'What would you like to read?',
+      wholeBook: 'The whole biography',
+      nextChapter: 'Next chapter',
+      readAloud: 'Read it to me',
+      stopReading: 'Stop',
+      change: 'Change this',
+      changeTitle: 'What would you like to do?',
+      fixError: 'Correct a mistake',
+      fixAsk: 'Tell me what is wrong and how it should be. For example: “It was Locarno, not Lugano”.',
+      addToAsk: 'Add whatever you like.',
+      retellAsk: 'Tell it again, in your own way.',
+      fixWorking: 'I’m preparing the correction',
+      fixTitle: 'Shall I change it like this?',
+      fixBefore: 'Before',
+      fixAfter: 'After',
+      fixAgain: 'Say it again',
+      fixLeave: 'Leave it as it was',
+      fixNone: 'I did not understand what to correct.',
+      fixFailed: 'The correction did not work. Please try again.',
+      fixLimit: 'Corrections for this period are used up. Please try again tomorrow.',
+      fixTooLong: 'This text is too long to correct by voice. Someone who helps you can do it in “Write and tell”.',
+      textChanged: 'This text has changed in the meantime. Go back and open the chapter again.',
+      textChangedDraft: 'The text has changed in the meantime. If you choose “That’s fine”, your words are added as a new story.',
+      remove: 'Delete this story',
+      removeConfirm: 'Delete this story from the biography?',
+      removeNo: 'No, keep it',
+      removeYes: 'Yes, delete',
+      textSize: 'Letter size',
+      sizeLarge: 'Large',
+      sizeLarger: 'Larger',
+      sizeLargest: 'Largest',
+      contrast: 'Stronger contrast',
+      done: 'Done',
     },
     appVersion: {
       title: 'App version',
@@ -3702,7 +3880,7 @@ export const translations: Record<Language, Translations> = {
       title: 'Something went wrong',
       description: 'An unexpected error occurred. Your work has been saved automatically.',
       tryAgain: 'Try again',
-      goToDashboard: 'Go to Dashboard',
+      goToDashboard: 'Go to Home',
     },
     settings: {
       biographyType: {
@@ -3861,6 +4039,10 @@ export const translations: Record<Language, Translations> = {
       errorNotAvailableForEdition: 'Echo is not available on a translation edition.',
       openEcho: 'Ask Echo',
       assistantBar: 'Echo — your writing assistant',
+      panelEnlarge: 'Enlarge',
+      panelReduce: 'Reduce',
+      panelOpen: 'Open Echo',
+      panelClose: 'Close Echo',
       closeEcho: 'Close',
       aiToolsMenu: 'AI tools',
       changePath: 'Change writing path',
@@ -4028,7 +4210,7 @@ export const translations: Record<Language, Translations> = {
       demoBiographies: 'Biografie demo',
       myBiography: 'La mia biografia',
       workspace: 'Workspace',
-      dashboard: 'Dashboard',
+      dashboard: 'Home',
       biography: 'Biografia',
       settings: 'Impostazioni',
       logout: 'Esci',
@@ -4097,7 +4279,7 @@ export const translations: Record<Language, Translations> = {
       verifyEmailChecking: 'Verifica in corso...',
       verifyEmailAlreadyConfirmed: 'Ho già confermato, accedi',
       verifyEmailConfirmedTitle: 'Email confermata!',
-      verifyEmailConfirmedDetail: 'Il tuo account è stato verificato. Reindirizzamento alla dashboard...',
+      verifyEmailConfirmedDetail: 'Il tuo account è stato verificato. Ti portiamo alla Home...',
       verifyEmailFailedTitle: 'Verifica non riuscita',
       verifyEmailFailedDetail: 'Il link di conferma è scaduto o è già stato utilizzato. Richiedine uno nuovo.',
       verifyEmailResendSuccessInline: 'Email inviata! Controlla la casella di posta.',
@@ -4109,7 +4291,7 @@ export const translations: Record<Language, Translations> = {
       resendCooldown: 'Reinvia tra {seconds}s',
       resendNewConfirmEmail: 'Invia nuova email di conferma',
       emailNotVerified: 'Email non verificata',
-      emailNotVerifiedDetail: 'Per favore verifica il tuo indirizzo email per accedere alla dashboard.',
+      emailNotVerifiedDetail: 'Per favore verifica il tuo indirizzo email per accedere alla Home.',
       mustAcceptTerms: 'Obbligatorio — devi accettare i termini per continuare',
       accountSuspended:
         'Il tuo account è stato sospeso. Se pensi sia un errore, rispondi all’email che hai ricevuto.',
@@ -4249,7 +4431,7 @@ export const translations: Record<Language, Translations> = {
       enterTitle: 'Inserisci un titolo',
       failedToCreate: 'Impossibile creare la biografia',
       notFound: 'Biografia non trovata.',
-      returnToDashboard: 'Torna alla Dashboard',
+      returnToDashboard: 'Torna alla Home',
       startWritingButton: 'Inizia a Scrivere',
       titleLabel: 'Titolo',
       privacyLabel: 'Privacy',
@@ -4764,6 +4946,93 @@ export const translations: Record<Language, Translations> = {
       signOutEverywhereDescription: 'Utile se hai perso un telefono. Per rientrare servirà la password.',
       failed: 'Non è riuscito. Controlla la connessione e riprova.',
       staffNotAllowed: 'Non disponibile per gli account dello staff.',
+    },
+    tell: {
+      modeSimple: 'Racconta',
+      modeSimpleDetail: 'Modalità semplificata',
+      modeExpert: 'Scrivi e racconta',
+      modeExpertDetail: 'Modalità esperto',
+      modeTitle: 'Modalità',
+      switchToExpert: 'Passa a «Scrivi e racconta»',
+      backHome: 'Torna alla Home',
+      back: 'Indietro',
+      locked: 'Ora questa storia non si può modificare. Chi ti aiuta può controllarla in «Scrivi e racconta».',
+      aiOff: 'Per usare la voce, accendi le funzioni IA nelle Impostazioni.',
+      loadFailed: 'Non riesco ad aprire i tuoi racconti. Forse manca la connessione.',
+      saveFailed: 'Non è stato salvato. Controlla la connessione e riprova: le tue parole sono ancora qui.',
+      firstTitle: 'Cominciamo dalla tua infanzia?',
+      firstDetail: 'Ti faccio una domanda alla volta. Tu rispondi a voce, e io scrivo le tue parole.',
+      resumeTitle: 'L’ultima volta mi parlavi di: {theme}',
+      resumeDetail: 'Riprendiamo da lì?',
+      allDone: 'Hai risposto a tutte le domande.',
+      allDoneDetail: 'Grazie. Puoi rileggere i tuoi racconti quando vuoi.',
+      begin: 'Cominciamo',
+      continue: 'Continuiamo',
+      chooseTopic: 'Scegli un argomento',
+      changeTopic: 'Cambia argomento',
+      readStories: 'Rileggi la biografia',
+      listen: 'Ascolta la domanda',
+      tell: 'Racconta',
+      anotherQuestion: 'Un’altra domanda',
+      listening: 'Ti ascolto',
+      paused: 'In pausa',
+      takeYourTime: 'Parla con calma. La tua voce si salva su questo dispositivo.',
+      almostOver: 'Siamo quasi a un’ora. Puoi finire e continuare con un nuovo racconto.',
+      finished: 'Ho finito',
+      pause: 'Pausa',
+      resume: 'Riprendi',
+      writing: 'Sto scrivendo le tue parole',
+      writingDetail: 'Ci vuole un momento. Il racconto è al sicuro.',
+      yourWords: 'Ecco le tue parole',
+      keep: 'Va bene così',
+      addMore: 'Aggiungo altro',
+      tellAgain: 'Lo racconto di nuovo',
+      redoTitle: 'Vuoi cancellare e ricominciare?',
+      redoDetail: 'Le parole che vedi adesso andranno perse.',
+      redoNo: 'No, tienile',
+      redoYes: 'Sì, ricomincio',
+      thanks: 'Grazie.',
+      savedDetail: 'Il tuo racconto è nella biografia.',
+      enoughToday: 'Per oggi basta',
+      themeDone: 'Qui hai risposto a tutto.',
+      themeDoneDetail: 'Le domande su «{theme}» sono finite. Scegliamo un altro argomento?',
+      topicsTitle: 'Di che cosa parliamo?',
+      progress: '{done} di {total}',
+      otherChapter: 'Altri racconti',
+      openingText: 'Inizio',
+      readTitle: 'Che cosa vuoi rileggere?',
+      wholeBook: 'Tutta la biografia',
+      nextChapter: 'Capitolo successivo',
+      readAloud: 'Leggi ad alta voce',
+      stopReading: 'Ferma',
+      change: 'Cambia',
+      changeTitle: 'Che cosa vuoi fare?',
+      fixError: 'Correggi un errore',
+      fixAsk: 'Dimmi che cosa è sbagliato e com’è giusto. Per esempio: «Era Locarno, non Lugano».',
+      addToAsk: 'Aggiungi quello che vuoi.',
+      retellAsk: 'Raccontalo di nuovo, a modo tuo.',
+      fixWorking: 'Preparo la correzione',
+      fixTitle: 'Cambio così?',
+      fixBefore: 'Prima',
+      fixAfter: 'Dopo',
+      fixAgain: 'Lo dico di nuovo',
+      fixLeave: 'Lascia com’era',
+      fixNone: 'Non ho capito che cosa correggere.',
+      fixFailed: 'La correzione non è riuscita. Riprova.',
+      fixLimit: 'Le correzioni disponibili sono finite. Riprova domani.',
+      fixTooLong: 'Questo testo è troppo lungo per correggerlo a voce. Chi ti aiuta può farlo in «Scrivi e racconta».',
+      textChanged: 'Questo testo è cambiato nel frattempo. Torna indietro e riapri il capitolo.',
+      textChangedDraft: 'Il testo è cambiato nel frattempo. Se scegli «Va bene così», le tue parole si aggiungono come nuovo racconto.',
+      remove: 'Elimina questo racconto',
+      removeConfirm: 'Vuoi eliminare questo racconto dalla biografia?',
+      removeNo: 'No, tienilo',
+      removeYes: 'Sì, elimina',
+      textSize: 'Grandezza delle lettere',
+      sizeLarge: 'Grande',
+      sizeLarger: 'Più grande',
+      sizeLargest: 'Grandissima',
+      contrast: 'Contrasto più forte',
+      done: 'Fatto',
     },
     appVersion: {
       title: 'Versione dell’app',
@@ -5709,7 +5978,7 @@ export const translations: Record<Language, Translations> = {
       title: 'Qualcosa è andato storto',
       description: 'Si è verificato un errore imprevisto. Il tuo lavoro è stato salvato automaticamente.',
       tryAgain: 'Riprova',
-      goToDashboard: 'Vai alla Dashboard',
+      goToDashboard: 'Vai alla Home',
     },
     settings: {
       biographyType: {
@@ -5868,6 +6137,10 @@ export const translations: Record<Language, Translations> = {
       errorNotAvailableForEdition: 'Echo non è disponibile su un’edizione in traduzione.',
       openEcho: 'Chiedi a Echo',
       assistantBar: 'Echo - il tuo assistente alla scrittura',
+      panelEnlarge: 'Ingrandisci',
+      panelReduce: 'Riduci',
+      panelOpen: 'Apri Echo',
+      panelClose: 'Chiudi Echo',
       closeEcho: 'Chiudi',
       aiToolsMenu: 'Strumenti AI',
       changePath: 'Cambia percorso',
@@ -6035,7 +6308,7 @@ export const translations: Record<Language, Translations> = {
       demoBiographies: 'Biographies démo',
       myBiography: 'Ma biographie',
       workspace: 'Workspace',
-      dashboard: 'Tableau de bord',
+      dashboard: 'Accueil',
       biography: 'Biographie',
       settings: 'Param\u00e8tres',
       logout: 'D\u00e9connexion',
@@ -6104,7 +6377,7 @@ export const translations: Record<Language, Translations> = {
       verifyEmailChecking: 'V\u00e9rification en cours...',
       verifyEmailAlreadyConfirmed: 'J\'ai d\u00e9j\u00e0 confirm\u00e9, connectez-moi',
       verifyEmailConfirmedTitle: 'Email confirm\u00e9\u00a0!',
-      verifyEmailConfirmedDetail: 'Votre compte a \u00e9t\u00e9 v\u00e9rifi\u00e9. Redirection vers le tableau de bord...',
+      verifyEmailConfirmedDetail: 'Votre compte a \u00e9t\u00e9 v\u00e9rifi\u00e9. Redirection vers l’accueil...',
       verifyEmailFailedTitle: 'Echec de la v\u00e9rification',
       verifyEmailFailedDetail: 'Le lien de confirmation a expir\u00e9 ou a d\u00e9j\u00e0 \u00e9t\u00e9 utilis\u00e9. Veuillez en demander un nouveau.',
       verifyEmailResendSuccessInline: 'Email envoy\u00e9\u00a0! V\u00e9rifiez votre bo\u00eete de r\u00e9ception.',
@@ -6116,7 +6389,7 @@ export const translations: Record<Language, Translations> = {
       resendCooldown: 'Renvoyer dans {seconds}s',
       resendNewConfirmEmail: 'Envoyer un nouvel email de confirmation',
       emailNotVerified: 'Email non v\u00e9rifi\u00e9',
-      emailNotVerifiedDetail: 'Veuillez v\u00e9rifier votre adresse email pour acc\u00e9der au tableau de bord.',
+      emailNotVerifiedDetail: 'Veuillez v\u00e9rifier votre adresse email pour acc\u00e9der à l’accueil.',
       mustAcceptTerms: 'Obligatoire \u2014 vous devez accepter les conditions pour continuer',
       accountSuspended:
         'Votre compte a \u00e9t\u00e9 suspendu. Si vous pensez qu\u2019il s\u2019agit d\u2019une erreur, r\u00e9pondez \u00e0 l\u2019e-mail re\u00e7u.',
@@ -6256,7 +6529,7 @@ export const translations: Record<Language, Translations> = {
       enterTitle: 'Veuillez entrer un titre',
       failedToCreate: 'Impossible de cr\u00e9er la biographie',
       notFound: 'Biographie introuvable.',
-      returnToDashboard: 'Retour au Tableau de bord',
+      returnToDashboard: 'Retour à l’accueil',
       startWritingButton: 'Commencer \u00e0 \u00c9crire',
       titleLabel: 'Titre',
       privacyLabel: 'Confidentialité',
@@ -6772,6 +7045,93 @@ export const translations: Record<Language, Translations> = {
       signOutEverywhereDescription: 'Utile si vous avez perdu un téléphone. Le mot de passe sera nécessaire pour revenir.',
       failed: 'Cela n’a pas fonctionné. Vérifiez la connexion et réessayez.',
       staffNotAllowed: 'Non disponible pour les comptes de l’équipe.',
+    },
+    tell: {
+      modeSimple: 'Raconter',
+      modeSimpleDetail: 'Mode simplifié',
+      modeExpert: 'Écrire et raconter',
+      modeExpertDetail: 'Mode expert',
+      modeTitle: 'Mode',
+      switchToExpert: 'Passer à « Écrire et raconter »',
+      backHome: 'Retour à l’accueil',
+      back: 'Retour',
+      locked: 'Cette histoire ne peut pas être modifiée pour le moment. La personne qui vous aide peut la vérifier dans « Écrire et raconter ».',
+      aiOff: 'Pour utiliser votre voix, activez les fonctions d’IA dans les Paramètres.',
+      loadFailed: 'Impossible d’ouvrir vos récits. La connexion manque peut-être.',
+      saveFailed: 'Le récit n’a pas été enregistré. Vérifiez la connexion et réessayez : vos mots sont toujours là.',
+      firstTitle: 'Commençons par votre enfance ?',
+      firstDetail: 'Je pose une question à la fois. Vous répondez à voix haute et j’écris vos mots.',
+      resumeTitle: 'La dernière fois, vous me parliez de : {theme}',
+      resumeDetail: 'On reprend à partir de là ?',
+      allDone: 'Vous avez répondu à toutes les questions.',
+      allDoneDetail: 'Merci. Vous pouvez relire vos récits quand vous voulez.',
+      begin: 'Commençons',
+      continue: 'Continuons',
+      chooseTopic: 'Choisir un sujet',
+      changeTopic: 'Changer de sujet',
+      readStories: 'Relire la biographie',
+      listen: 'Écouter la question',
+      tell: 'Raconter',
+      anotherQuestion: 'Une autre question',
+      listening: 'Je vous écoute',
+      paused: 'En pause',
+      takeYourTime: 'Prenez votre temps. Votre voix est enregistrée sur cet appareil.',
+      almostOver: 'Nous arrivons à une heure. Vous pouvez terminer et continuer avec un nouveau récit.',
+      finished: 'J’ai terminé',
+      pause: 'Pause',
+      resume: 'Reprendre',
+      writing: 'J’écris vos mots',
+      writingDetail: 'Un petit instant. Votre récit est en sécurité.',
+      yourWords: 'Voici vos mots',
+      keep: 'C’est bien ainsi',
+      addMore: 'Ajouter quelque chose',
+      tellAgain: 'Le raconter à nouveau',
+      redoTitle: 'Voulez-vous effacer et recommencer ?',
+      redoDetail: 'Les mots que vous voyez maintenant seront perdus.',
+      redoNo: 'Non, les garder',
+      redoYes: 'Oui, recommencer',
+      thanks: 'Merci.',
+      savedDetail: 'Votre récit est dans votre biographie.',
+      enoughToday: 'C’est assez pour aujourd’hui',
+      themeDone: 'Vous avez répondu à tout ici.',
+      themeDoneDetail: 'Les questions sur « {theme} » sont terminées. Choisissons un autre sujet ?',
+      topicsTitle: 'De quoi parlons-nous ?',
+      progress: '{done} sur {total}',
+      otherChapter: 'Autres récits',
+      openingText: 'Début',
+      readTitle: 'Que voulez-vous relire ?',
+      wholeBook: 'Toute la biographie',
+      nextChapter: 'Chapitre suivant',
+      readAloud: 'Lire à voix haute',
+      stopReading: 'Arrêter',
+      change: 'Modifier',
+      changeTitle: 'Que voulez-vous faire ?',
+      fixError: 'Corriger une erreur',
+      fixAsk: 'Dites-moi ce qui est faux et ce qui est juste. Par exemple : « C’était Locarno, pas Lugano ».',
+      addToAsk: 'Ajoutez ce que vous voulez.',
+      retellAsk: 'Racontez-le à nouveau, à votre façon.',
+      fixWorking: 'Je prépare la correction',
+      fixTitle: 'Je change ainsi ?',
+      fixBefore: 'Avant',
+      fixAfter: 'Après',
+      fixAgain: 'Je le redis',
+      fixLeave: 'Laisser comme avant',
+      fixNone: 'Je n’ai pas compris ce qu’il faut corriger.',
+      fixFailed: 'La correction n’a pas fonctionné. Réessayez.',
+      fixLimit: 'Les corrections disponibles sont épuisées. Réessayez demain.',
+      fixTooLong: 'Ce texte est trop long pour être corrigé à la voix. La personne qui vous aide peut le faire dans « Écrire et raconter ».',
+      textChanged: 'Ce texte a changé entre-temps. Revenez en arrière et rouvrez le chapitre.',
+      textChangedDraft: 'Le texte a changé entre-temps. Si vous choisissez « C’est bien ainsi », vos mots s’ajoutent comme nouveau récit.',
+      remove: 'Supprimer ce récit',
+      removeConfirm: 'Supprimer ce récit de la biographie ?',
+      removeNo: 'Non, le garder',
+      removeYes: 'Oui, supprimer',
+      textSize: 'Taille des lettres',
+      sizeLarge: 'Grande',
+      sizeLarger: 'Plus grande',
+      sizeLargest: 'Très grande',
+      contrast: 'Contraste plus fort',
+      done: 'Terminé',
     },
     appVersion: {
       title: 'Version de l’application',
@@ -7717,7 +8077,7 @@ export const translations: Record<Language, Translations> = {
       title: 'Une erreur s\'est produite',
       description: 'Une erreur inattendue s\'est produite. Votre travail a été sauvegardé automatiquement.',
       tryAgain: 'Réessayer',
-      goToDashboard: 'Aller au tableau de bord',
+      goToDashboard: 'Aller à l’accueil',
     },
     settings: {
       biographyType: {
@@ -7876,6 +8236,10 @@ export const translations: Record<Language, Translations> = {
       errorNotAvailableForEdition: 'Echo n’est pas disponible sur une édition traduite.',
       openEcho: 'Demander à Echo',
       assistantBar: 'Echo — votre assistant à l’écriture',
+      panelEnlarge: 'Agrandir',
+      panelReduce: 'Réduire',
+      panelOpen: 'Ouvrir Echo',
+      panelClose: 'Fermer Echo',
       closeEcho: 'Fermer',
       aiToolsMenu: 'Outils IA',
       changePath: 'Changer de parcours',
@@ -8043,7 +8407,7 @@ export const translations: Record<Language, Translations> = {
       demoBiographies: 'Demo-Biografien',
       myBiography: 'Meine Biografie',
       workspace: 'Workspace',
-      dashboard: 'Dashboard',
+      dashboard: 'Home',
       biography: 'Biografie',
       settings: 'Einstellungen',
       logout: 'Abmelden',
@@ -8112,7 +8476,7 @@ export const translations: Record<Language, Translations> = {
       verifyEmailChecking: 'Wird \u00fcberpr\u00fcft...',
       verifyEmailAlreadyConfirmed: 'Ich habe bereits best\u00e4tigt, anmelden',
       verifyEmailConfirmedTitle: 'E-Mail best\u00e4tigt!',
-      verifyEmailConfirmedDetail: 'Ihr Konto wurde verifiziert. Weiterleitung zum Dashboard...',
+      verifyEmailConfirmedDetail: 'Ihr Konto wurde verifiziert. Weiterleitung zu Home...',
       verifyEmailFailedTitle: 'Best\u00e4tigung fehlgeschlagen',
       verifyEmailFailedDetail: 'Der Best\u00e4tigungslink ist abgelaufen oder wurde bereits verwendet. Bitte fordern Sie einen neuen an.',
       verifyEmailResendSuccessInline: 'E-Mail gesendet! \u00dcberpr\u00fcfen Sie Ihren Posteingang.',
@@ -8124,7 +8488,7 @@ export const translations: Record<Language, Translations> = {
       resendCooldown: 'Erneut senden in {seconds}s',
       resendNewConfirmEmail: 'Neue Best\u00e4tigungs-E-Mail senden',
       emailNotVerified: 'E-Mail nicht best\u00e4tigt',
-      emailNotVerifiedDetail: 'Bitte best\u00e4tigen Sie Ihre E-Mail-Adresse, um auf das Dashboard zuzugreifen.',
+      emailNotVerifiedDetail: 'Bitte best\u00e4tigen Sie Ihre E-Mail-Adresse, um auf Home zuzugreifen.',
       mustAcceptTerms: 'Erforderlich \u2014 Sie m\u00fcssen die Bedingungen akzeptieren, um fortzufahren',
       accountSuspended:
         'Ihr Konto wurde gesperrt. Wenn Sie glauben, dass dies ein Fehler ist, antworten Sie auf die erhaltene E-Mail.',
@@ -8264,7 +8628,7 @@ export const translations: Record<Language, Translations> = {
       enterTitle: 'Bitte geben Sie einen Titel ein',
       failedToCreate: 'Biografie konnte nicht erstellt werden',
       notFound: 'Biografie nicht gefunden.',
-      returnToDashboard: 'Zur\u00fcck zum Dashboard',
+      returnToDashboard: 'Zurück zu Home',
       startWritingButton: 'Mit dem Schreiben beginnen',
       titleLabel: 'Titel',
       privacyLabel: 'Datenschutz',
@@ -8779,6 +9143,93 @@ export const translations: Record<Language, Translations> = {
       signOutEverywhereDescription: 'Hilfreich, wenn Sie ein Telefon verloren haben. Zum Anmelden brauchen Sie wieder das Passwort.',
       failed: 'Das hat nicht geklappt. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
       staffNotAllowed: 'Für Team-Konten nicht verfügbar.',
+    },
+    tell: {
+      modeSimple: 'Erzählen',
+      modeSimpleDetail: 'Vereinfachter Modus',
+      modeExpert: 'Schreiben und erzählen',
+      modeExpertDetail: 'Expertenmodus',
+      modeTitle: 'Modus',
+      switchToExpert: 'Zu «Schreiben und erzählen» wechseln',
+      backHome: 'Zurück zu Home',
+      back: 'Zurück',
+      locked: 'Diese Geschichte kann im Moment nicht geändert werden. Wer Ihnen hilft, kann sie in «Schreiben und erzählen» prüfen.',
+      aiOff: 'Um Ihre Stimme zu verwenden, schalten Sie die KI-Funktionen in den Einstellungen ein.',
+      loadFailed: 'Ihre Geschichten lassen sich nicht öffnen. Vielleicht fehlt die Verbindung.',
+      saveFailed: 'Nicht gespeichert. Prüfen Sie die Verbindung und versuchen Sie es erneut: Ihre Worte sind noch da.',
+      firstTitle: 'Beginnen wir mit Ihrer Kindheit?',
+      firstDetail: 'Ich stelle eine Frage nach der anderen. Sie antworten laut, und ich schreibe Ihre Worte auf.',
+      resumeTitle: 'Letztes Mal erzählten Sie mir von: {theme}',
+      resumeDetail: 'Machen wir dort weiter?',
+      allDone: 'Sie haben alle Fragen beantwortet.',
+      allDoneDetail: 'Danke. Sie können Ihre Geschichten jederzeit wieder lesen.',
+      begin: 'Beginnen wir',
+      continue: 'Weiter',
+      chooseTopic: 'Thema wählen',
+      changeTopic: 'Thema wechseln',
+      readStories: 'Biografie lesen',
+      listen: 'Frage anhören',
+      tell: 'Erzählen',
+      anotherQuestion: 'Eine andere Frage',
+      listening: 'Ich höre zu',
+      paused: 'Pause',
+      takeYourTime: 'Lassen Sie sich Zeit. Ihre Stimme wird auf diesem Gerät gespeichert.',
+      almostOver: 'Fast eine Stunde ist vorbei. Sie können aufhören und mit einer neuen Geschichte weitermachen.',
+      finished: 'Ich bin fertig',
+      pause: 'Pause',
+      resume: 'Fortsetzen',
+      writing: 'Ich schreibe Ihre Worte auf',
+      writingDetail: 'Einen Moment. Ihre Geschichte ist sicher.',
+      yourWords: 'Hier sind Ihre Worte',
+      keep: 'Gut so',
+      addMore: 'Etwas hinzufügen',
+      tellAgain: 'Noch einmal erzählen',
+      redoTitle: 'Möchten Sie löschen und neu beginnen?',
+      redoDetail: 'Die Worte, die Sie jetzt sehen, gehen verloren.',
+      redoNo: 'Nein, behalten',
+      redoYes: 'Ja, neu beginnen',
+      thanks: 'Danke.',
+      savedDetail: 'Ihre Geschichte steht nun in Ihrer Biografie.',
+      enoughToday: 'Genug für heute',
+      themeDone: 'Hier haben Sie alles beantwortet.',
+      themeDoneDetail: 'Die Fragen zu «{theme}» sind fertig. Wählen wir ein anderes Thema?',
+      topicsTitle: 'Worüber sprechen wir?',
+      progress: '{done} von {total}',
+      otherChapter: 'Weitere Geschichten',
+      openingText: 'Anfang',
+      readTitle: 'Was möchten Sie lesen?',
+      wholeBook: 'Die ganze Biografie',
+      nextChapter: 'Nächstes Kapitel',
+      readAloud: 'Vorlesen',
+      stopReading: 'Anhalten',
+      change: 'Ändern',
+      changeTitle: 'Was möchten Sie tun?',
+      fixError: 'Einen Fehler korrigieren',
+      fixAsk: 'Sagen Sie mir, was falsch ist und wie es richtig heisst. Zum Beispiel: «Es war Locarno, nicht Lugano».',
+      addToAsk: 'Fügen Sie hinzu, was Sie möchten.',
+      retellAsk: 'Erzählen Sie es noch einmal, auf Ihre Art.',
+      fixWorking: 'Ich bereite die Korrektur vor',
+      fixTitle: 'Soll ich es so ändern?',
+      fixBefore: 'Vorher',
+      fixAfter: 'Nachher',
+      fixAgain: 'Noch einmal sagen',
+      fixLeave: 'So lassen, wie es war',
+      fixNone: 'Ich habe nicht verstanden, was ich korrigieren soll.',
+      fixFailed: 'Die Korrektur hat nicht geklappt. Versuchen Sie es erneut.',
+      fixLimit: 'Die verfügbaren Korrekturen sind aufgebraucht. Versuchen Sie es morgen wieder.',
+      fixTooLong: 'Dieser Text ist zu lang, um ihn mit der Stimme zu korrigieren. Wer Ihnen hilft, kann es in «Schreiben und erzählen» tun.',
+      textChanged: 'Dieser Text hat sich inzwischen geändert. Gehen Sie zurück und öffnen Sie das Kapitel erneut.',
+      textChangedDraft: 'Der Text hat sich inzwischen geändert. Wenn Sie «Gut so» wählen, werden Ihre Worte als neue Geschichte hinzugefügt.',
+      remove: 'Diese Geschichte löschen',
+      removeConfirm: 'Diese Geschichte aus der Biografie löschen?',
+      removeNo: 'Nein, behalten',
+      removeYes: 'Ja, löschen',
+      textSize: 'Schriftgrösse',
+      sizeLarge: 'Gross',
+      sizeLarger: 'Grösser',
+      sizeLargest: 'Sehr gross',
+      contrast: 'Stärkerer Kontrast',
+      done: 'Fertig',
     },
     appVersion: {
       title: 'App-Version',
@@ -9724,7 +10175,7 @@ export const translations: Record<Language, Translations> = {
       title: 'Etwas ist schiefgelaufen',
       description: 'Ein unerwarteter Fehler ist aufgetreten. Ihre Arbeit wurde automatisch gespeichert.',
       tryAgain: 'Erneut versuchen',
-      goToDashboard: 'Zum Dashboard',
+      goToDashboard: 'Zu Home',
     },
     settings: {
       biographyType: {
@@ -9883,6 +10334,10 @@ export const translations: Record<Language, Translations> = {
       errorNotAvailableForEdition: 'Echo ist in einer Übersetzungsausgabe nicht verfügbar.',
       openEcho: 'Echo fragen',
       assistantBar: 'Echo — dein Schreibassistent',
+      panelEnlarge: 'Vergrössern',
+      panelReduce: 'Verkleinern',
+      panelOpen: 'Echo öffnen',
+      panelClose: 'Echo schliessen',
       closeEcho: 'Schließen',
       aiToolsMenu: 'KI-Werkzeuge',
       changePath: 'Schreibweg wechseln',

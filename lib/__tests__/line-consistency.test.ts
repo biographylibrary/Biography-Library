@@ -67,6 +67,10 @@ const ALLOWED_TINTED: ReadonlyArray<{ fileSuffix: string; classFragment: string 
  */
 const ALLOWED_BORDER_THICK: ReadonlyArray<{ fileSuffix: string; reason: string }> = [
   {
+    fileSuffix: 'components/story/TellScreen.tsx',
+    reason: 'schermata semplice: contorni ben visibili per chi vede poco',
+  },
+  {
     fileSuffix: 'components/onboarding/OnboardingGateProvider.tsx',
     reason: 'cerchio di caricamento (spinner)',
   },

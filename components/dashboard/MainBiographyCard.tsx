@@ -14,13 +14,13 @@ import {
 import { Lock, Users, Globe, Clock, CircleAlert as AlertCircle, Calendar as CalendarIcon, Trophy, Star, PartyPopper, BookOpen, Trash2, StickyNote, SquareCheck as CheckSquare, ChevronRight } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { useTranslation } from '@/lib/i18n/i18n-context';
-import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { BIOGRAPHY_SECTIONS, type BiographyContent, lastBiographyEditorModeStorageKey } from '@/lib/editor-constants';
 import { isAuthorTextEditableStatus } from '@/lib/publication-state';
 import { getSectionTitle } from '@/lib/section-titles';
 import type { Biography } from '@/lib/biographies';
 import { GlobalNotesPanel } from '@/components/editor/GlobalNotesPanel';
+import { ModeChoice } from '@/components/dashboard/ModeChoice';
 import { ChapterCooldownBanner } from '@/components/dashboard/ChapterCooldownBanner';
 import { format, isPast, isToday } from 'date-fns';
 import { it, de, fr, enUS } from 'date-fns/locale';
@@ -60,7 +60,6 @@ interface ConversationCheckpoint {
 
 export function MainBiographyCard({ biography, userName, userId, onDeleteClick, onCreateClick }: MainBiographyCardProps) {
   const { t, language } = useTranslation();
-  const router = useRouter();
   const [globalNotes, setGlobalNotes] = useState<GlobalNote[]>([]);
   const [globalTodos, setGlobalTodos] = useState<GlobalTodo[]>([]);
   const [pendingConversation, setPendingConversation] = useState<ConversationCheckpoint | null>(null);
@@ -354,13 +353,14 @@ export function MainBiographyCard({ biography, userName, userId, onDeleteClick, 
               <ChapterCooldownBanner biography={biography} />
             </div>
           )}
-          <Button
-            onClick={() => router.push(`/biography/${biography.id}/edit`)}
-            className="w-full min-h-12 text-base gap-2"
-          >
-            <BookOpen className="h-5 w-5" />
-            {t.dashboard.continueWriting}
-          </Button>
+          <ModeChoice
+            biographyId={biography.id}
+            canTell={
+              isAuthorTextEditableStatus(biography.status) &&
+              !biography.is_frozen &&
+              biography.biography_type !== 'memorial'
+            }
+          />
         </div>
       </div>
     </div>

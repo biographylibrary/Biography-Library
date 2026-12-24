@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { OPEN_ECHO_PANEL_EVENT } from '@/lib/onboarding/tour-mobile';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { isMobileEditorLayout, OPEN_ECHO_PANEL_EVENT } from '@/lib/onboarding/tour-mobile';
 import { EchoChat } from './EchoChat';
+import { EchoPanelBar, type EchoPanelSize } from './EchoPanelBar';
 import { EchoAiDisabledNotice } from './EchoAiDisabledNotice';
 import { EditorPeek } from './EditorPeek';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -69,6 +69,7 @@ export function GuidedSectionWorkspace({
 }: GuidedSectionWorkspaceProps) {
   const { t } = useTranslation();
   const [echoOpen, setEchoOpen] = useState(true);
+  const [echoSize, setEchoSize] = useState<EchoPanelSize>('half');
 
   useEffect(() => {
     if (!showEcho) return;
@@ -83,15 +84,13 @@ export function GuidedSectionWorkspace({
     activeSection;
 
   const echoBar = (
-    <button
-      type="button"
-      className="h-8 shrink-0 w-full flex items-center justify-between gap-2 px-3 bg-black text-white text-sm"
-      aria-expanded={echoOpen}
-      onClick={() => setEchoOpen((open) => !open)}
-    >
-      <span className="truncate text-left">{t.echo.assistantBar}</span>
-      {echoOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronUp className="h-4 w-4 shrink-0" />}
-    </button>
+    <EchoPanelBar
+      title={t.echo.assistantBar}
+      open={echoOpen}
+      size={echoSize}
+      onOpenChange={setEchoOpen}
+      onSizeChange={setEchoSize}
+    />
   );
 
   return (
@@ -147,6 +146,11 @@ export function GuidedSectionWorkspace({
       <div
         data-tour-id="edit-section-btn"
         className="flex-1 min-h-0 overflow-hidden"
+        onClick={(e) => {
+          // Sul telefono, chi tocca il testo per scrivere ha bisogno di tutto lo spazio.
+          const writing = (e.target as HTMLElement).closest('[contenteditable="true"]');
+          if (writing && isMobileEditorLayout()) setEchoOpen(false);
+        }}
       >
         <EditorPeek
           text={sectionText}
@@ -171,8 +175,14 @@ export function GuidedSectionWorkspace({
             'shrink-0 flex flex-col',
             echoOpen &&
               aiEnabled !== null &&
+              echoSize === 'half' &&
               'h-[min(42vh,340px)] min-h-[220px] lg:h-[min(52vh,640px)] lg:min-h-[360px]'
           )}
+          style={
+            echoOpen && aiEnabled !== null && echoSize !== 'half'
+              ? { height: echoSize === 'full' ? '100%' : echoSize, maxHeight: '100%' }
+              : undefined
+          }
         >
           {echoBar}
           {aiEnabled === true ? (

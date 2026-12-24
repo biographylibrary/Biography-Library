@@ -6,6 +6,14 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### Audio, phase 2: «Tell» (2026-12-24)
+
+- **Two modes on Home** — the dashboard is now called «Home» and offers «Tell» (simplified) or «Write and tell» (expert) at every opening.
+- **`/biography/[id]/tell`** — one question at a time, large controls, pause, reading back before anything is saved. 63 questions in four languages (`lib/story/questions.ts`); the position is derived from the saved stories. Letter size and contrast are per device.
+- **Told stories are not overwritten** — table `biography_stories` and counter `biographies.stories_rev`. The editor saves only if the counter is the one it knows, otherwise it merges the remote changes paragraph by paragraph (`mergeSheets`) and retries. Migration `20261225100000_biography_stories.sql`, **to be applied before deploying the app**.
+- **Chapters, reading and spoken corrections** — each story goes into the chapter of its topic (`lib/story/sheet.ts`). The author reads one chapter or the whole biography, aloud only with voices installed on the device. A spoken correction uses the grammar route with `instruction`; the replacements are shown before and after and applied only on approval.
+- **Resizable Echo panel** — drag or tap the black bar, or use its buttons. On phones Echo closes when the sheet is tapped, and the message field takes the full width.
+
 ### App version and update notice (2026-12-24)
 
 - **Settings show the version in use** — UTC build time («2026.12.24-0041», set by `next.config.js`), compared with the server through `GET /api/version`.
