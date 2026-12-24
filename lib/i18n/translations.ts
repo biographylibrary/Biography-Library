@@ -732,6 +732,15 @@ export interface Translations {
     failed: string;
     staffNotAllowed: string;
   };
+  appVersion: {
+    title: string;
+    ready: string;
+    update: string;
+    later: string;
+    latest: string;
+    checking: string;
+    unknown: string;
+  };
   supportPage: {
     title: string;
     lead: string;
@@ -2749,6 +2758,15 @@ export const translations: Record<Language, Translations> = {
       failed: 'That did not work. Check the connection and try again.',
       staffNotAllowed: 'Not available for staff accounts.',
     },
+    appVersion: {
+      title: 'App version',
+      ready: 'A new version is ready.',
+      update: 'Update',
+      later: 'Later',
+      latest: 'You have the latest version.',
+      checking: 'Checking…',
+      unknown: 'Cannot check now: you may be offline.',
+    },
     supportPage: {
       title: 'Support Biography Library',
       lead: 'Biography Library is a Swiss non-profit association. We want to save the memories of as many people as possible.',
@@ -4746,6 +4764,15 @@ export const translations: Record<Language, Translations> = {
       signOutEverywhereDescription: 'Utile se hai perso un telefono. Per rientrare servirà la password.',
       failed: 'Non è riuscito. Controlla la connessione e riprova.',
       staffNotAllowed: 'Non disponibile per gli account dello staff.',
+    },
+    appVersion: {
+      title: 'Versione dell’app',
+      ready: 'È pronta una versione nuova.',
+      update: 'Aggiorna',
+      later: 'Più tardi',
+      latest: 'Hai la versione più recente.',
+      checking: 'Controllo in corso…',
+      unknown: 'Ora non si può controllare: forse manca la connessione.',
     },
     supportPage: {
       title: 'Sostieni Biography Library',
@@ -6746,6 +6773,15 @@ export const translations: Record<Language, Translations> = {
       failed: 'Cela n’a pas fonctionné. Vérifiez la connexion et réessayez.',
       staffNotAllowed: 'Non disponible pour les comptes de l’équipe.',
     },
+    appVersion: {
+      title: 'Version de l’application',
+      ready: 'Une nouvelle version est prête.',
+      update: 'Mettre à jour',
+      later: 'Plus tard',
+      latest: 'Vous avez la dernière version.',
+      checking: 'Vérification en cours…',
+      unknown: 'Vérification impossible pour le moment : la connexion manque peut-être.',
+    },
     supportPage: {
       title: 'Soutenir Biography Library',
       lead: 'Biography Library est une association suisse à but non lucratif. Nous voulons sauver la mémoire du plus grand nombre de personnes possible.',
@@ -8743,6 +8779,15 @@ export const translations: Record<Language, Translations> = {
       signOutEverywhereDescription: 'Hilfreich, wenn Sie ein Telefon verloren haben. Zum Anmelden brauchen Sie wieder das Passwort.',
       failed: 'Das hat nicht geklappt. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
       staffNotAllowed: 'Für Team-Konten nicht verfügbar.',
+    },
+    appVersion: {
+      title: 'App-Version',
+      ready: 'Eine neue Version ist bereit.',
+      update: 'Aktualisieren',
+      later: 'Später',
+      latest: 'Sie haben die neueste Version.',
+      checking: 'Wird geprüft …',
+      unknown: 'Prüfung derzeit nicht möglich: Vielleicht fehlt die Verbindung.',
     },
     supportPage: {
       title: 'Biography Library unterstützen',

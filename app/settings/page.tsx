@@ -25,6 +25,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { patchOnboarding } from '@/lib/onboarding/onboarding-client';
+import { AppVersion } from '@/components/settings/AppVersion';
 import { TrustedDevices } from '@/components/settings/TrustedDevices';
 import { deleteAllRecordings } from '@/lib/echo/recording-store';
 import { useOnboardingGate } from '@/components/onboarding/OnboardingGateProvider';
@@ -330,6 +331,11 @@ export default function SettingsPage() {
               />
             </div>
           </div>
+        </section>
+
+        <section className="space-y-2">
+          <SectionHeading>{t.appVersion.title}</SectionHeading>
+          <AppVersion />
         </section>
       </div>
     </main>

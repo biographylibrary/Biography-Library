@@ -6,6 +6,11 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### App version and update notice (2026-12-24)
+
+- **Settings show the version in use** — UTC build time («2026.12.24-0041», set by `next.config.js`), compared with the server through `GET /api/version`.
+- **«A new version is ready. Update»** — shown when the open app has fallen behind. It never reloads by itself and waits while `useWorkInProgress` reports a recording, an unsent message or unsaved text.
+
 ### Audio, phase 1 (2026-12-24)
 
 - **Recordings are saved on the device while speaking** — one chunk per second in IndexedDB (`lib/echo/recording-store.ts`). An interrupted or failed recording reappears above the Echo composer and resumes when the network returns. Deleted on success, after 30 days, or with the account.

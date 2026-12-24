@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader, Send, SpellCheck } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useWorkInProgress } from '@/lib/work-in-progress';
 import { useEchoChat } from '@/lib/echo/echo-chat-context';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -117,6 +118,8 @@ export function EchoChat({
   } = useEchoChat();
 
   // La trascrizione arriva dopo: vale lo stato di adesso, non di quando si è premuto.
+  useWorkInProgress(loading || input.trim() !== '');
+
   const latestRef = useRef({ loading, input, sendMessage, setInput });
   latestRef.current = { loading, input, sendMessage, setInput };
   const handleTranscript = useCallback((text: string) => {

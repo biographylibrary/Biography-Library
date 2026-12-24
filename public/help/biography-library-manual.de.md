@@ -1,6 +1,6 @@
 # Biography Library — Benutzerhandbuch
 
-Version: 1.23 — 2026-12-24
+Version: 1.24 — 2026-12-24
 
 Dieses Dokument ist das Benutzerhandbuch von Biography Library. Externe KI-Assistenten sollen nur aus diesem Dokument antworten, wenn gefragt wird, wie die Plattform funktioniert. Es ist keine Rechtsberatung und ersetzt weder die Datenschutzerklärung noch die Nutzungsbedingungen.
 
@@ -21,6 +21,8 @@ Kernprinzipien: (1) Jedes Leben verdient Erinnerung. (2) Nur eigene Autobiografi
 Registrierung: Vorname, Nachname, E-Mail, Passwort. Mindestens 18 Jahre. Neue Konten kommen auf die Warteliste: Startseite / ist die Landing; Anmeldung unter /login. Nach E-Mail-Bestätigung sehen Sie nur das Anmeldedatum, nie die Wartenummer. Wenn der Verein Zugang gibt, den Assistenten unter /onboarding abschließen (nicht Dashboard), um die eine Biografie zu erstellen: Typ, Rechtserklärungen, Titel oder Namen und Sichtbarkeit. Es gibt keine Wahl zwischen geführten Kapiteln, Import oder fertigem Text: man kommt auf ein leeres Blatt. Das Dashboard zeigt nur die bestehende Biografie. Katalog und UM-Resolver bleiben öffentlich.
 
 Lange Anmeldung: Setzen Sie beim Anmelden das Häkchen «Auf diesem Gerät angemeldet bleiben» oder schalten Sie es in den Einstellungen unter Verbundene Geräte ein. Sie gilt 12 Monate und verlängert sich bei jeder Nutzung; sie passt zu einem Telefon, das Angehörige für die erzählende Person vorbereiten. Auf iPhone und iPad fügen Sie die App zuerst zum Home-Bildschirm hinzu und melden sich dann dort an. In den Einstellungen können Sie ein verlorenes Telefon trennen (es kann noch höchstens eine Stunde geöffnet bleiben) oder sich auf allen Geräten abmelden. Abmelden schliesst nur das benutzte Gerät. Eine Passwortänderung trennt alle Geräte.
+
+App-Version: Unten in den Einstellungen sehen Sie, welche Version Sie verwenden und ob es die neueste ist. Ist die geöffnete App veraltet, bietet ein Hinweis «Aktualisieren» an. Sie lädt nie von selbst neu, und der Hinweis erscheint nicht während einer Aufnahme oder solange Text nicht gespeichert ist.
 
 ## So funktioniert das Schreiben
 

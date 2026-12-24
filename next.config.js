@@ -10,10 +10,18 @@ const withPWA = require('next-pwa')({
   buildExcludes: [/middleware-manifest\.json$/],
 });
 
+// Versione dell'app: l'ora UTC della compilazione («2026.12.24-0041»). Passa per process.env
+// perché Next compila server e browser in processi figli che rileggono questo file: ereditandola
+// hanno tutti lo stesso valore.
+process.env.APP_BUILD_VERSION ??= new Date()
+  .toISOString()
+  .replace(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}).*$/, '$1.$2.$3-$4$5');
+
 const { buildSecurityHeaders } = require('./lib/security-headers');
 
 const nextConfig = {
   output: 'standalone',
+  env: { APP_BUILD_VERSION: process.env.APP_BUILD_VERSION },
   poweredByHeader: false,
   eslint: {
     ignoreDuringBuilds: true,

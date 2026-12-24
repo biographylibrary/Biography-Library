@@ -97,6 +97,7 @@ import { canAuthorWriteText, isBiographyPublicationStatus, isReviewOrScreeningLo
 import { generateBiographyPDF, checkBiographyPdfReadiness, checkPdfPreflight, getPdfReadinessMessage } from '@/lib/pdf-export';
 import { AdvancedExportDialog } from '@/components/export/AdvancedExportDialog';
 import { PermanenceDialog } from '@/components/editor/PermanenceDialog';
+import { useWorkInProgress } from '@/lib/work-in-progress';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { LICENSE_BY_NC_SA_4, type ContentLicenseUri } from '@/lib/rights';
 import { storedToArchiveMarkdown } from '@/lib/archive-markdown';
@@ -238,6 +239,7 @@ export default function BiographyEditorPage() {
     BIOGRAPHY_SECTIONS[0].key
   );
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
+  useWorkInProgress(saveStatus !== 'saved');
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
 
   useEffect(() => {

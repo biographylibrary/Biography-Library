@@ -2,7 +2,7 @@
 
 export const HELP_KB_FR = `# Biography Library — Platform Knowledge Base
 
-Version: 1.23 — 2026-12-24
+Version: 1.24 — 2026-12-24
 
 ## account_and_biography_model
 
@@ -21,6 +21,8 @@ Principes clés : (1) Chaque vie mérite d'être mémorisée. (2) Seulement votr
 Inscription : prénom, nom, e-mail, mot de passe. 18 ans minimum. Les nouveaux comptes rejoignent une liste d’attente : l’accueil / est la landing ; la connexion est sur /login. Après confirmation de l’e-mail, seule la date d’inscription s’affiche, jamais le numéro de file. Quand l’association accorde l’accès, complétez l’assistant sur /onboarding (pas le tableau de bord) pour créer votre unique biographie : type, déclarations légales, titre ou noms et visibilité. On ne choisit plus entre chapitres guidés, import ou texte déjà prêt : on arrive sur une page vide. Le tableau de bord affiche seulement la biographie existante. Catalogue et résolveur UM restent publics.
 
 Connexion longue : cochez « Rester connecté sur cet appareil » en vous connectant, ou activez-la dans Paramètres, Appareils connectés. Elle dure 12 mois et se renouvelle à chaque utilisation ; elle convient à un téléphone préparé par un proche pour la personne qui raconte. Sur iPhone et iPad, ajoutez d’abord l’app à l’écran d’accueil, puis connectez-vous depuis celle-ci. Dans les Paramètres, vous pouvez déconnecter un téléphone perdu (il peut rester ouvert une heure au maximum) ou vous déconnecter de tous les appareils. Se déconnecter ne ferme que l’appareil utilisé. Changer le mot de passe déconnecte tous les appareils.
+
+Version de l’application : en bas des Paramètres, vous voyez quelle version vous utilisez et si c’est la dernière. Si l’application ouverte est restée en arrière, un avis propose « Mettre à jour ». Elle ne se recharge jamais seule et l’avis n’apparaît pas pendant un enregistrement ni tant qu’un texte n’est pas sauvegardé.
 
 Non disponible pour les comptes de l’équipe.
 
