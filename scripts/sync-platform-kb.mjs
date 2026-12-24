@@ -270,7 +270,7 @@ function buildLlmsTxt(meta) {
   const lines = [
     '# Biography Library',
     '',
-    '> Permanent, open-source, non-profit digital archive for autobiographies and memorial biographies. App and AI writing in Switzerland; database still in Ireland during the beta.',
+    '> Permanent, open-source, non-profit digital archive for autobiographies and memorial biographies. App, database and AI writing in Switzerland.',
     '',
     `User manuals, version ${meta.version} (${meta.date}):`,
   ];

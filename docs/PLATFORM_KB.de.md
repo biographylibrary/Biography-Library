@@ -1,6 +1,6 @@
 # Biography Library — Plattform-Wissensbasis
 
-Version: 1.22 — 2026-12-24
+Version: 1.23 — 2026-12-24
 
 <!-- internal -->
 Sprache dieser Übersetzung: Deutsch. An docs/PLATFORM_KB.md (EN) ausrichten. Nach jeder Änderung: npm run kb:sync.
@@ -14,7 +14,7 @@ Jedes Konto verwaltet genau eine Biografie: Autobiografie oder Gedenkbuch (unwid
 ## platform_intro
 <!-- public-title: Was Biography Library ist -->
 
-Biography Library ist ein dauerhaftes, quelloffenes, gemeinnütziges digitales Archiv einer Vereinigung in Lugano. Anwendung und KI-Schreibinferenz laufen in der Schweiz (Infomaniak). In der Beta bleiben Datenbank und Anmeldung auf Supabase in Irland; der Umzug nach Zürich ist geplant. Gesprochene Antworten können in der Europäischen Union erzeugt werden. Nutzer schreiben Autobiografien oder Biografien verstorbener direkter Familienmitglieder. Es ist kein soziales Netzwerk und kein kommerzielles Datengeschäft. Der Hilfe-Assistent erklärt die Plattform in klarer, einfacher Sprache. Er gibt keine Rechts-, Medizin-, Steuer- oder Psychologieberatung. Bei Unsicherheit verweisen Sie auf https://biographylibrary.org/contacts.
+Biography Library ist ein dauerhaftes, quelloffenes, gemeinnütziges digitales Archiv einer Vereinigung in Lugano. Anwendung und KI-Schreibinferenz laufen in der Schweiz (Infomaniak). Datenbank und Anmeldung liegen bei Supabase in der Schweiz. Gesprochene Antworten können in der Europäischen Union erzeugt werden. Nutzer schreiben Autobiografien oder Biografien verstorbener direkter Familienmitglieder. Es ist kein soziales Netzwerk und kein kommerzielles Datengeschäft. Der Hilfe-Assistent erklärt die Plattform in klarer, einfacher Sprache. Er gibt keine Rechts-, Medizin-, Steuer- oder Psychologieberatung. Bei Unsicherheit verweisen Sie auf https://biographylibrary.org/contacts.
 
 ## manifesto
 <!-- public-title: Prinzipien -->

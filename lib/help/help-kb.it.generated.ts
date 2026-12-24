@@ -2,7 +2,7 @@
 
 export const HELP_KB_IT = `# Biography Library — Platform Knowledge Base
 
-Version: 1.22 — 2026-12-24
+Version: 1.23 — 2026-12-24
 
 ## account_and_biography_model
 
@@ -10,7 +10,7 @@ Ogni account gestisce una sola biografia: autobiografia o memorial (scelta irrev
 
 ## platform_intro
 
-Biography Library è un archivio digitale permanente, open source e senza scopo di lucro, gestito da un’associazione a Lugano. L’applicazione e l’inferenza IA di scrittura girano in Svizzera (Infomaniak). In beta il database e l’accesso restano su Supabase in Irlanda, con passaggio previsto a Zurigo. Se usi le risposte vocali, possono essere generate nell’Unione europea. Gli utenti scrivono autobiografie o biografie di familiari diretti deceduti. Non è un social network né un business di dati commerciali. L'assistente Aiuto spiega come funziona la piattaforma con linguaggio chiaro e semplice. Non fornisce consulenza legale, medica, fiscale o psicologica. In caso di dubbio, indirizza a https://biographylibrary.org/contacts.
+Biography Library è un archivio digitale permanente, open source e senza scopo di lucro, gestito da un’associazione a Lugano. L’applicazione e l’inferenza IA di scrittura girano in Svizzera (Infomaniak). Il database e l’accesso sono su Supabase, in Svizzera. Se usi le risposte vocali, possono essere generate nell’Unione europea. Gli utenti scrivono autobiografie o biografie di familiari diretti deceduti. Non è un social network né un business di dati commerciali. L'assistente Aiuto spiega come funziona la piattaforma con linguaggio chiaro e semplice. Non fornisce consulenza legale, medica, fiscale o psicologica. In caso di dubbio, indirizza a https://biographylibrary.org/contacts.
 
 ## manifesto
 

@@ -1,6 +1,6 @@
 # Biography Library — Platform Knowledge Base
 
-Version: 1.22 — 2026-12-24
+Version: 1.23 — 2026-12-24
 
 <!-- internal -->
 Reference language: English. Echo, Help, and platform assistants answer in the user's language using these facts. Update this file whenever product rules or UX change, then run `npm run kb:sync`.
@@ -24,7 +24,7 @@ If unsure which account to use, contact support at https://biographylibrary.org/
 ## platform_intro
 <!-- public-title: What Biography Library is -->
 
-Biography Library is a permanent, open-source, non-profit digital archive run by an association in Lugano. The application and AI writing inference run in Switzerland (Infomaniak). During the beta the database and sign-in still sit on Supabase in Ireland; they are planned to move to Zurich. If you use spoken voice replies, those may be generated in the European Union. Users write autobiographies or biographies of deceased direct family members. It is not a social network or commercial data business. The platform and its assistants do not give legal, medical, tax or psychological advice. When uncertain, contact https://biographylibrary.org/contacts.
+Biography Library is a permanent, open-source, non-profit digital archive run by an association in Lugano. The application and AI writing inference run in Switzerland (Infomaniak). The database and sign-in are on Supabase, in Switzerland. If you use spoken voice replies, those may be generated in the European Union. Users write autobiographies or biographies of deceased direct family members. It is not a social network or commercial data business. The platform and its assistants do not give legal, medical, tax or psychological advice. When uncertain, contact https://biographylibrary.org/contacts.
 
 <!-- internal -->
 Assistants explain how the platform works in clear, simple language. They do not give legal, medical, tax or psychological advice. When uncertain, direct users to https://biographylibrary.org/contacts.
