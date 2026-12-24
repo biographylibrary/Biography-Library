@@ -1,0 +1,83 @@
+import type { Language } from '@/lib/i18n/translations';
+
+/**
+ * Novità importanti, mostrate nella Home a chi aveva già un account. L'informativa e i
+ * Termini promettono un avviso a ogni modifica sostanziale: si aggiunge qui, in cima,
+ * nella stessa richiesta di modifica che la introduce.
+ */
+export interface News {
+  /** Momento della pubblicazione (UTC). Chi si iscrive dopo non vede l'avviso. */
+  at: string;
+  text: Record<Language, { title: string; body: string[] }>;
+}
+
+export const NEWS: readonly News[] = [
+  {
+    at: '2026-12-24T20:00:00Z',
+    text: {
+      it: {
+        title: 'Ora puoi raccontare a voce, una domanda alla volta',
+        body: [
+          '«Racconta» ti fa una domanda alla volta, scritta in grande. Rispondi a voce, rileggi e decidi tu se tenere il racconto.',
+          'I racconti si ordinano in capitoli, e puoi correggerli a voce.',
+          '«Scrivi e racconta» resta la modalità completa. Per allargare la finestra di Echo, tocca la barra nera.',
+          '«Racconta» appare qui finché la biografia si può modificare. Per i memorial ha domande dedicate a chi racconta la vita di un’altra persona.',
+        ],
+      },
+      en: {
+        title: 'You can now tell your story aloud, one question at a time',
+        body: [
+          '“Tell” asks you one question at a time, in large letters. Answer aloud, read it back and decide whether to keep the story.',
+          'Your stories are arranged into chapters, and you can correct them by voice.',
+          '“Write and tell” is still the complete mode. To make the Echo window larger, tap the black bar.',
+          '“Tell” appears here for as long as the biography can be edited. Memorials have their own questions, for those telling another person’s life.',
+        ],
+      },
+      fr: {
+        title: 'Vous pouvez désormais raconter à voix haute, une question à la fois',
+        body: [
+          '« Raconter » vous pose une question à la fois, écrite en grand. Répondez à voix haute, relisez et décidez si vous gardez le récit.',
+          'Les récits se rangent en chapitres, et vous pouvez les corriger à la voix.',
+          '« Écrire et raconter » reste le mode complet. Pour agrandir la fenêtre d’Echo, touchez la barre noire.',
+          '« Raconter » apparaît ici tant que la biographie peut être modifiée. Pour les mémoriaux, les questions s’adressent à ceux qui racontent la vie d’une autre personne.',
+        ],
+      },
+      de: {
+        title: 'Jetzt können Sie mit der Stimme erzählen, eine Frage nach der anderen',
+        body: [
+          '«Erzählen» stellt Ihnen eine Frage nach der anderen, gross geschrieben. Antworten Sie mit der Stimme, lesen Sie nach und entscheiden Sie, ob Sie die Geschichte behalten.',
+          'Die Geschichten werden in Kapitel geordnet, und Sie können sie mit der Stimme korrigieren.',
+          '«Schreiben und erzählen» bleibt der vollständige Modus. Um das Fenster von Echo zu vergrössern, tippen Sie auf den schwarzen Balken.',
+          '«Erzählen» erscheint hier, solange die Biografie bearbeitet werden kann. Für Gedenkbücher gibt es eigene Fragen für alle, die vom Leben eines anderen Menschen erzählen.',
+        ],
+      },
+    },
+  },
+];
+
+const seenKey = (userId: string) => `bl_news_seen_${userId}`;
+
+/** Le novità uscite dopo l'iscrizione e non ancora chiuse su questo dispositivo, dalla più recente. */
+export function unseenNews(
+  userId: string,
+  registeredAt: string,
+  news: readonly News[] = NEWS
+): News[] {
+  let seen = 0;
+  try {
+    seen = Date.parse(localStorage.getItem(seenKey(userId)) ?? '') || 0;
+  } catch {
+    /* memoria bloccata: l'avviso ricompare, meglio che non vederlo mai */
+  }
+  const since = Math.max(Date.parse(registeredAt) || 0, seen);
+  return news.filter((item) => Date.parse(item.at) > since);
+}
+
+export function markNewsSeen(userId: string, news: readonly News[]): void {
+  const latest = Math.max(...news.map((item) => Date.parse(item.at)));
+  try {
+    localStorage.setItem(seenKey(userId), new Date(latest).toISOString());
+  } catch {
+    /* come sopra */
+  }
+}

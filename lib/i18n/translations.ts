@@ -747,6 +747,8 @@ export interface Translations {
     saveFailed: string;
     firstTitle: string;
     firstDetail: string;
+    memorialFirstTitle: string;
+    memorialFirstDetail: string;
     resumeTitle: string;
     resumeDetail: string;
     allDone: string;
@@ -818,6 +820,10 @@ export interface Translations {
     sizeLargest: string;
     contrast: string;
     done: string;
+  };
+  whatsNew: {
+    title: string;
+    close: string;
   };
   appVersion: {
     title: string;
@@ -2864,6 +2870,8 @@ export const translations: Record<Language, Translations> = {
       saveFailed: 'It was not saved. Check the connection and try again: your words are still here.',
       firstTitle: 'Shall we start with your childhood?',
       firstDetail: 'I ask one question at a time. You answer aloud, and I write your words down.',
+      memorialFirstTitle: 'Shall we start with their childhood?',
+      memorialFirstDetail: 'I ask one question at a time. Tell me aloud what you know or remember, and I write down your words. If you do not know something, choose another question.',
       resumeTitle: 'Last time you were telling me about: {theme}',
       resumeDetail: 'Shall we carry on from there?',
       allDone: 'You have answered everything.',
@@ -2935,6 +2943,10 @@ export const translations: Record<Language, Translations> = {
       sizeLargest: 'Largest',
       contrast: 'Stronger contrast',
       done: 'Done',
+    },
+    whatsNew: {
+      title: 'What’s new',
+      close: 'Got it',
     },
     appVersion: {
       title: 'App version',
@@ -4962,6 +4974,8 @@ export const translations: Record<Language, Translations> = {
       saveFailed: 'Non è stato salvato. Controlla la connessione e riprova: le tue parole sono ancora qui.',
       firstTitle: 'Cominciamo dalla tua infanzia?',
       firstDetail: 'Ti faccio una domanda alla volta. Tu rispondi a voce, e io scrivo le tue parole.',
+      memorialFirstTitle: 'Cominciamo dalla sua infanzia?',
+      memorialFirstDetail: 'Ti faccio una domanda alla volta. Racconta a voce quello che sai o ricordi, e io scrivo le tue parole. Se una cosa non la sai, scegli un’altra domanda.',
       resumeTitle: 'L’ultima volta mi parlavi di: {theme}',
       resumeDetail: 'Riprendiamo da lì?',
       allDone: 'Hai risposto a tutte le domande.',
@@ -5033,6 +5047,10 @@ export const translations: Record<Language, Translations> = {
       sizeLargest: 'Grandissima',
       contrast: 'Contrasto più forte',
       done: 'Fatto',
+    },
+    whatsNew: {
+      title: 'Novità',
+      close: 'Ho capito',
     },
     appVersion: {
       title: 'Versione dell’app',
@@ -7061,6 +7079,8 @@ export const translations: Record<Language, Translations> = {
       saveFailed: 'Le récit n’a pas été enregistré. Vérifiez la connexion et réessayez : vos mots sont toujours là.',
       firstTitle: 'Commençons par votre enfance ?',
       firstDetail: 'Je pose une question à la fois. Vous répondez à voix haute et j’écris vos mots.',
+      memorialFirstTitle: 'Commençons par son enfance ?',
+      memorialFirstDetail: 'Je vous pose une question à la fois. Racontez à voix haute ce que vous savez ou ce dont vous vous souvenez, et j’écris vos mots. Si vous ne savez pas, choisissez une autre question.',
       resumeTitle: 'La dernière fois, vous me parliez de : {theme}',
       resumeDetail: 'On reprend à partir de là ?',
       allDone: 'Vous avez répondu à toutes les questions.',
@@ -7132,6 +7152,10 @@ export const translations: Record<Language, Translations> = {
       sizeLargest: 'Très grande',
       contrast: 'Contraste plus fort',
       done: 'Terminé',
+    },
+    whatsNew: {
+      title: 'Nouveautés',
+      close: 'J’ai compris',
     },
     appVersion: {
       title: 'Version de l’application',
@@ -9159,6 +9183,8 @@ export const translations: Record<Language, Translations> = {
       saveFailed: 'Nicht gespeichert. Prüfen Sie die Verbindung und versuchen Sie es erneut: Ihre Worte sind noch da.',
       firstTitle: 'Beginnen wir mit Ihrer Kindheit?',
       firstDetail: 'Ich stelle eine Frage nach der anderen. Sie antworten laut, und ich schreibe Ihre Worte auf.',
+      memorialFirstTitle: 'Beginnen wir mit der Kindheit dieses Menschen?',
+      memorialFirstDetail: 'Ich stelle eine Frage nach der anderen. Erzählen Sie, was Sie wissen oder woran Sie sich erinnern, und ich schreibe Ihre Worte auf. Wenn Sie etwas nicht wissen, wählen Sie eine andere Frage.',
       resumeTitle: 'Letztes Mal erzählten Sie mir von: {theme}',
       resumeDetail: 'Machen wir dort weiter?',
       allDone: 'Sie haben alle Fragen beantwortet.',
@@ -9230,6 +9256,10 @@ export const translations: Record<Language, Translations> = {
       sizeLargest: 'Sehr gross',
       contrast: 'Stärkerer Kontrast',
       done: 'Fertig',
+    },
+    whatsNew: {
+      title: 'Neuigkeiten',
+      close: 'Verstanden',
     },
     appVersion: {
       title: 'App-Version',

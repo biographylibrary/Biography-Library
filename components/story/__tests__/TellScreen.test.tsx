@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { TellScreen } from '@/components/story/TellScreen';
 import { translations } from '@/lib/i18n/translations';
 import { BlockChangedError } from '@/lib/story/stories';
+import { MEMORIAL_QUESTIONS } from '@/lib/story/memorial-questions';
 import { STORY_QUESTIONS } from '@/lib/story/questions';
 
 const copy = translations.it.tell;
@@ -80,6 +81,21 @@ describe('schermata «Racconta»', () => {
     });
     fireEvent.click(screen.getByText(copy.anotherQuestion));
     screen.getByText(STORY_QUESTIONS.it.childhood[1]);
+  });
+
+  it('in un memorial chiede dell’altra persona, con il suo nome e la stessa chiave', async () => {
+    Object.assign(rows.biographies as object, { biography_type: 'memorial', subject_name: 'Anna Bianchi' });
+    open();
+    await screen.findByText(copy.memorialFirstTitle);
+    screen.getByText('Anna Bianchi');
+    fireEvent.click(screen.getByText(copy.begin));
+    act(() => say('È nata a Locarno.'));
+    fireEvent.click(screen.getByText(copy.keep));
+    await screen.findByText(copy.thanks);
+    expect(keepStory.mock.calls[0][1]).toMatchObject({
+      question_key: 'childhood-1',
+      question: MEMORIAL_QUESTIONS.it.childhood[0],
+    });
   });
 
   it('se il salvataggio fallisce le parole restano, anche riaprendo', async () => {

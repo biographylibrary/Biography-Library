@@ -30,6 +30,14 @@ Se una chiave è letta in modo indiretto, cioè il suo nome è una stringa in un
 
 L'elenco `ignore` in `knip.jsonc` contiene un arretrato di file già orfani al 20 settembre 2026, congelato perché il controllo funzioni da subito sui file nuovi. Non è un'assoluzione: quando sistemi uno di quei file, togli la sua riga. Non aggiungere righe nuove a quell'elenco per far passare la CI, perché è esattamente il comportamento che il controllo esiste per impedire.
 
+## Avviso delle novità
+
+L'informativa privacy e i Termini promettono un avviso agli utenti a ogni modifica sostanziale delle caratteristiche dell'app, del trattamento dei dati o dei testi legali. L'avviso appare nella Home e nasce da `lib/whats-new.ts`.
+
+Quando una modifica è sostanziale, aggiungi in cima all'elenco `NEWS` una voce nelle quattro lingue, **nella stessa richiesta di modifica**: che cosa cambia per chi usa l'app, in frasi semplici, senza termini tecnici. È sostanziale una funzione nuova o tolta, un percorso abituale che cambia, un nuovo uso dei dati o un nuovo fornitore. Non lo sono correzioni di difetti e ritocchi grafici: troppi avvisi e nessuno li legge più.
+
+Il campo `at` è il momento previsto della pubblicazione. Nel riepilogo di' sempre all'utente se hai aggiunto l'avviso o perché non serve. Se la modifica tocca l'informativa in modo sostanziale, l'avviso da solo non basta: i testi promettono anche un'accettazione esplicita.
+
 ## Specifica dell'identificativo UM
 
 `docs/UM-IDENTIFIER-SPEC.md` è una specifica pubblica e depositata, non documentazione interna. I vettori di prova della sezione 7 sono vincolanti: se un test fallisce, l'errore è nel codice e va corretto lì, mai adattando il vettore atteso. Il formato, l'alfabeto e l'algoritmo di controllo non si modificano, e gli identificativi già emessi non si rigenerano.

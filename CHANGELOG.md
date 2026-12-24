@@ -6,6 +6,11 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### What's new notice (2026-12-24)
+
+- **Home explains important changes** — entries live in `lib/whats-new.ts` (four languages, newest first). Shown to accounts created before the change, until closed on that device. First entry: «Tell».
+- **«Tell» for memorials** — 63 questions of their own (`lib/story/memorial-questions.ts`) for those telling another person's life; same keys, chapters and corrections.
+
 ### Audio, phase 2: «Tell» (2026-12-24)
 
 - **Two modes on Home** — the dashboard is now called «Home» and offers «Tell» (simplified) or «Write and tell» (expert) at every opening.

@@ -20,6 +20,8 @@ La registrazione si salva sul telefono mentre si parla e parte verso il server a
 
 Echo mostra una domanda alla volta, scritta in grande, con «Racconta», «Un'altra domanda» e «Ne parlo dopo». Il percorso parte dai nove temi di `BIOGRAPHY_SECTIONS`, con 6-8 domande ciascuno. Il punto raggiunto si salva nell'account e si riprende a ogni sessione.
 
+I memorial hanno domande proprie (`lib/story/memorial-questions.ts`), con le stesse chiavi e gli stessi capitoli.
+
 La scelta tra «Racconta» (semplificata) e «Scrivi e racconta» (esperto) si fa nella Home a ogni apertura. In «Racconta» si cambia da Impostazioni.
 
 In «Racconta» la trascrizione fedele entra nel foglio dopo la rilettura, senza passare da una bozza di Echo: le sue risposte si fermano a circa 1500 parole, cioè una decina di minuti di parlato.
