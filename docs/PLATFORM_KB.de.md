@@ -1,6 +1,6 @@
 # Biography Library — Plattform-Wissensbasis
 
-Version: 1.20 — 2026-10-28
+Version: 1.22 — 2026-12-24
 
 <!-- internal -->
 Sprache dieser Übersetzung: Deutsch. An docs/PLATFORM_KB.md (EN) ausrichten. Nach jeder Änderung: npm run kb:sync.
@@ -26,6 +26,12 @@ Kernprinzipien: (1) Jedes Leben verdient Erinnerung. (2) Nur eigene Autobiografi
 
 Registrierung: Vorname, Nachname, E-Mail, Passwort. Mindestens 18 Jahre. Neue Konten kommen auf die Warteliste: Startseite / ist die Landing; Anmeldung unter /login. Nach E-Mail-Bestätigung sehen Sie nur das Anmeldedatum, nie die Wartenummer. Wenn der Verein Zugang gibt, den Assistenten unter /onboarding abschließen (nicht Dashboard), um die eine Biografie zu erstellen: Typ, Rechtserklärungen, Titel oder Namen und Sichtbarkeit. Es gibt keine Wahl zwischen geführten Kapiteln, Import oder fertigem Text: man kommt auf ein leeres Blatt. Das Dashboard zeigt nur die bestehende Biografie. Katalog und UM-Resolver bleiben öffentlich.
 
+Lange Anmeldung: Setzen Sie beim Anmelden das Häkchen «Auf diesem Gerät angemeldet bleiben» oder schalten Sie es in den Einstellungen unter Verbundene Geräte ein. Sie gilt 12 Monate und verlängert sich bei jeder Nutzung; sie passt zu einem Telefon, das Angehörige für die erzählende Person vorbereiten. Auf iPhone und iPad fügen Sie die App zuerst zum Home-Bildschirm hinzu und melden sich dann dort an. In den Einstellungen können Sie ein verlorenes Telefon trennen (es kann noch höchstens eine Stunde geöffnet bleiben) oder sich auf allen Geräten abmelden. Abmelden schliesst nur das benutzte Gerät. Eine Passwortänderung trennt alle Geräte.
+
+<!-- internal -->
+Für Team-Konten nicht verfügbar.
+<!-- /internal -->
+
 ## writing_modes
 <!-- public-title: So funktioniert das Schreiben -->
 
@@ -41,7 +47,7 @@ Die Grammatikprüfung liegt im Echo-Bereich unter der Seite (neben den Mikrofon-
 ## conversation_mode
 <!-- public-title: Echo unter der Seite -->
 
-Es gibt keinen separaten Konversationsmodus. Die Biografie ist eine einzige Seite und immer bearbeitbar. Echo steht darunter: schwarzer Streifen «Echo — dein Schreibassistent», standardmäßig offen. Schließen blendet Chat, Feld und Symbole aus. Ein Entwurf kommt nur auf die Seite, wenn Sie ihn annehmen. Der Chat wird nicht kopiert. Ältere Gespräche bleiben und öffnen sich über Frühere Gespräche. Es gibt keine schwebende Schaltfläche. Stimme: Das Mikrofon nimmt bis zu 5 Minuten am Stück auf. Während der Aufnahme zeigt ein roter REC-Streifen die vergangene und die verbleibende Zeit, und die Schaltfläche wird zu einem Stopp-Quadrat. 30 Sekunden vor dem Ende erscheint eine Warnung; am Limit endet die Aufnahme und wird von selbst in Text umgewandelt. Schlägt die Umwandlung fehl, sendet eine Schaltfläche zum erneuten Versuch dieselbe Aufnahme noch einmal. Die Antworten von Echo werden nicht vorgelesen, solange Sie die Stimme nicht mit der Lautsprecher-Schaltfläche einschalten; die Wahl wird in diesem Browser gemerkt, und ein weiterer Klick schaltet sie wieder aus.
+Es gibt keinen separaten Konversationsmodus. Die Biografie ist eine einzige Seite und immer bearbeitbar. Echo steht darunter: schwarzer Streifen «Echo — dein Schreibassistent», standardmäßig offen. Schließen blendet Chat, Feld und Symbole aus. Ein Entwurf kommt nur auf die Seite, wenn Sie ihn annehmen. Der Chat wird nicht kopiert. Ältere Gespräche bleiben und öffnen sich über Frühere Gespräche. Es gibt keine schwebende Schaltfläche. Stimme: Sie können bis zu 60 Minuten am Stück ohne Unterbrechung sprechen. Die App wandelt die Erzählung nach und nach in Text um, während Sie sprechen, und Echo erhält sie als Ganzes, wenn Sie aufhören. Während der Aufnahme zeigt ein roter REC-Streifen die vergangene Zeit, und die Schaltfläche wird zu einem Stopp-Quadrat. 30 Sekunden vor dem Ende erscheint eine Warnung; am Limit endet die Aufnahme und wird von selbst in Text umgewandelt. Schlägt die Umwandlung fehl, sendet eine Schaltfläche zum erneuten Versuch nur die fehlenden Teile noch einmal. Während Sie sprechen, wird die Aufnahme auch auf Ihrem Gerät gespeichert. Schliesst sich die App oder fehlt die Verbindung, erscheint Ihre Erzählung wieder über dem Nachrichtenfeld, mit Schaltflächen zum Umwandeln in Text oder zum Löschen; ist die App offen, wenn die Verbindung zurückkehrt, geht es von selbst weiter. Die Kopie wird gelöscht, sobald der Text da ist, oder nach 30 Tagen. Lassen Sie beim Sprechen die App offen und den Bildschirm eingeschaltet. Sprechen Sie in der Sprache des Textes, die unter Werkzeuge, Sprache des Textes eingestellt ist: Die Sprache der Oberfläche spielt keine Rolle. In 24 Stunden können Sie etwa 4 Stunden Erzählung oder 60 kurze Nachrichten aufnehmen. Die Antworten von Echo werden nicht vorgelesen, solange Sie die Stimme nicht mit der Lautsprecher-Schaltfläche einschalten; die Wahl wird in diesem Browser gemerkt, und ein weiterer Klick schaltet sie wieder aus.
 
 ## editor_interface
 <!-- public-title: Der Editor -->

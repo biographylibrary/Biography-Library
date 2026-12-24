@@ -6,6 +6,28 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### Audio, phase 1 (2026-12-24)
+
+- **Recordings are saved on the device while speaking** — one chunk per second in IndexedDB (`lib/echo/recording-store.ts`). An interrupted or failed recording reappears above the Echo composer and resumes when the network returns. Deleted on success, after 30 days, or with the account.
+- **No more 5-minute stop** — up to 60 minutes per recording. The audio is split at pauses every 4 to 5 minutes, transcribed while the author keeps talking, and reaches Echo as one story. The countdown is gone, except in the last 30 seconds.
+- **A transcript is not lost if Echo cannot be reached** — it goes back into the message field.
+- **Screen stays on while recording** where the browser allows it.
+- **Transcripts arriving while Echo is answering are no longer lost** — they wait in the message field.
+- **Long sign-in** — opt-in «Stay signed in on this device»: 12 months, renewed on use, HttpOnly cookie, list of connected devices in Settings. Migration `20261224100000_trusted_devices.sql`, **to be applied before deploying the app**. Not available to staff.
+- **Signing out is now local** — it used to end every session of the account, which would have disconnected the narrator's phone. «Sign out on all devices» is in Settings.
+- **`/support-us`** — placeholder page for donations and membership, linked in the footer.
+
+### Fixes (2026-12-24)
+
+- **Last onboarding step no longer loops** — with a biography already in place (intro restarted, or creation completed halfway) «Create and start the tour» opens that biography instead of bouncing between dashboard and onboarding.
+- **App messages are visible** — the `sonner` toaster was never mounted, so confirmations and errors in the editor, Settings, dashboard and onboarding were silent.
+
+### Audio, phase 0 (2026-12-23)
+
+- **Transcripts no longer reach the logs** — the `audio-transcription` Edge Function logs only status, size and error names. Redeploy the function for this to take effect.
+- **Spoken language follows the text, not the interface** — Whisper receives the biography's language; unknown languages are detected.
+- **Transcription limits** — 10 per minute and 60 per 24 hours per author, with a clear message in four languages; the recording is kept for retry.
+
 ### Editions — archive and life facts (2026-10-13)
 
 - **Life facts on edition exports** — events and relations come from the original; standard labels follow the edition language (`lib/edition-life-facts.ts`). The calendar label (e.g. gregoriano → Gregorian) follows the edition language too.

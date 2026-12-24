@@ -18,6 +18,7 @@ const WAITLIST_STAY_EXACT = new Set([
   '/verify-email',
   '/credits',
   '/um-identifier',
+  '/support-us',
   '/biographies',
 ]);
 

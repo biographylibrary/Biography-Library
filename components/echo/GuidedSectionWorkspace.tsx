@@ -22,6 +22,8 @@ interface GuidedSectionWorkspaceProps {
   onEditorFontSizeChange?: (size: number) => void;
   onOpenLanguage?: () => void;
   textLanguageName?: string;
+  /** Lingua del testo (BCP 47): è quella che Echo si aspetta di sentire. */
+  textLanguageTag?: string | null;
   isPublished?: boolean;
   /**
    * Preferenza IA del profilo. `null` = ancora in lettura (né riquadro né chat).
@@ -51,6 +53,7 @@ export function GuidedSectionWorkspace({
   onEditorFontSizeChange,
   onOpenLanguage,
   textLanguageName,
+  textLanguageTag = null,
   isPublished,
   aiEnabled,
   aiUsageRefresh,
@@ -181,6 +184,7 @@ export function GuidedSectionWorkspace({
               onGrammarCheck={isPublished ? undefined : onGrammarCheck}
               grammarLoading={aiLoading}
               grammarUnavailable={grammarUnavailable}
+              speechLanguage={textLanguageTag}
             />
           ) : aiEnabled === false && echoOpen ? (
             <div className="flex-1 min-h-0 overflow-auto p-3" data-testid="echo-ai-disabled-body">

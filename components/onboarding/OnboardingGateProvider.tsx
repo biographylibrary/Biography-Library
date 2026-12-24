@@ -26,6 +26,7 @@ const PUBLIC_PREFIXES = [
   '/cookie-policy',
   '/biographies',
   '/um-identifier',
+  '/support-us',
   '/',
 ];
 

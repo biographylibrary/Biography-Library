@@ -1,7 +1,7 @@
 # Proposte testi legali
 
 **Data:** 15 ottobre 2026  
-**Stato:** voci da 1 a 11 approvate da Claudio e inserite in `lib/legal/site-legal.ts` (19 ottobre 2026).
+**Stato:** voci da 1 a 11 approvate da Claudio e inserite in `lib/legal/site-legal.ts` (19 ottobre 2026). Voci da 12 a 14 **da approvare** (24 dicembre 2026).
 
 ## Elenco voci
 
@@ -16,6 +16,10 @@
 9. Condizioni di servizio — affermazione sul controllo prima della pubblicazione (allineare alla realtà dello screening a pezzi)
 10. Condizioni di servizio — «certificazione W3C Verifiable Credentials» (non presente oggi; se riappare, sostituire con identificativo UM)
 11. Condizioni di servizio — limiti IA: «mensili» nei Terms vs 40 al giorno e 200 a settimana nel codice
+
+12. Cookie §3.1 bis — accesso lungo, due cookie facoltativi (**da approvare**)
+13. Cookie §3.2 e Privacy §3.3 — copia della voce sul dispositivo (**da approvare**)
+14. Privacy — Supabase è a Zurigo (**da approvare**)
 
 **Trovate in più (segnalate, senza proposta di correzione in questa bozza):** retention «AI suggestions» solo fino a delete biografia vs purge Echo alla pubblicazione; Privacy §18 IT «non trasferiamo fuori dalla Svizzera» in tensione con altri paragrafi sul beta/UE.
 
@@ -179,6 +183,58 @@ Posizione: nuova riga **dopo** «AI suggestions».
 **Testo proposto EN:** Fair-use limits for optional AI writing tools are 40 requests per UTC day and 200 per UTC week (Monday–Sunday), unless staff settings say otherwise. There is no separate monthly cap in the product.
 
 **Testo proposto IT:** I limiti di uso equo degli strumenti IA di scrittura opzionali sono 40 richieste al giorno UTC e 200 a settimana UTC (lunedì–domenica), salvo impostazioni dello staff. Nel prodotto non c’è un tetto mensile separato.
+
+---
+
+## 12. Cookie §3.1 e nuova §3.1 bis: accesso lungo
+
+**Stato:** da approvare (24 dicembre 2026). Va pubblicata insieme all'app: la §7 promette che ogni nuovo cookie tecnico è descritto prima di essere usato.
+
+**Dove sta oggi:** Informativa sui cookie, §3.1 «Sessione di accesso». Cita solo il cookie `sb-…-auth-token`.
+
+**Cosa manca vs codice:** due cookie facoltativi, attivi solo con «Resta collegato su questo dispositivo» (`lib/trusted-device-constants.ts`, tabella `trusted_devices`).
+
+**Testo proposto IT:** Accesso lungo (facoltativo). Se scegli «Resta collegato su questo dispositivo», usiamo due cookie tecnici: bl_device, che contiene un codice casuale e serve a riaprire la sessione senza password, e bl_device_on, che segnala soltanto che l'accesso lungo è attivo. Durano 12 mesi e si rinnovano a ogni uso. Sui nostri sistemi conserviamo un'impronta del codice, il tipo di dispositivo e le date di collegamento e di ultimo uso. Puoi scollegare ogni dispositivo dalle Impostazioni; si scollegano tutti anche se cambi la password. Senza la tua scelta questi cookie non vengono creati.
+
+**Testo proposto EN:** Long sign-in (optional). If you choose “Stay signed in on this device”, we use two technical cookies: bl_device, which holds a random code used to reopen your session without a password, and bl_device_on, which only signals that long sign-in is active. They last 12 months and are renewed each time they are used. On our systems we keep a fingerprint of the code, the type of device, and the dates of connection and last use. You can disconnect any device in Settings; changing your password also disconnects them all. Unless you choose this option, these cookies are not created.
+
+**Testo proposto FR:** Connexion prolongée (facultative). Si vous choisissez de rester connecté sur cet appareil, nous utilisons deux cookies techniques : bl_device, qui contient un code aléatoire permettant de rouvrir la session sans mot de passe, et bl_device_on, qui signale seulement que la connexion prolongée est active. Ils durent 12 mois et se renouvellent à chaque utilisation. Dans nos systèmes, nous conservons une empreinte du code, le type d'appareil et les dates de connexion et de dernière utilisation. Vous pouvez déconnecter chaque appareil dans les Paramètres ; changer de mot de passe les déconnecte tous. Sans votre choix, ces cookies ne sont pas créés.
+
+**Testo proposto DE:** Lange Anmeldung (freiwillig). Wenn Sie auf diesem Gerät angemeldet bleiben möchten, verwenden wir zwei technische Cookies: bl_device enthält einen zufälligen Code, mit dem die Sitzung ohne Passwort wieder geöffnet wird; bl_device_on zeigt nur an, dass die lange Anmeldung aktiv ist. Sie gelten 12 Monate und werden bei jeder Nutzung erneuert. In unseren Systemen speichern wir einen Fingerabdruck des Codes, den Gerätetyp sowie das Datum der Verbindung und der letzten Nutzung. Sie können jedes Gerät in den Einstellungen trennen; eine Passwortänderung trennt alle. Ohne Ihre Wahl werden diese Cookies nicht angelegt.
+
+---
+
+## 13. Cookie §3.2 e Privacy §3.3: copia della voce sul dispositivo
+
+**Stato:** da approvare (24 dicembre 2026). Da pubblicare insieme all'app.
+
+**Dove sta oggi:** Cookie §3.2 elenca le preferenze salvate nel browser, ma non la voce. Privacy §3.3 dice solo «Registrazioni vocali».
+
+**Cosa manca vs codice:** la registrazione si salva sul dispositivo mentre si parla (`lib/echo/recording-store.ts`). La funzione di trascrizione non salva l'audio nel nostro archivio.
+
+**Da verificare prima di approvare:** per quanto tempo Infomaniak conserva l'audio e il testo ricevuti. Il codice non lo dice, quindi il testo proposto non fa promesse al riguardo.
+
+**Testo proposto IT:** Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Non salviamo l'audio nel nostro archivio. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi.
+
+**Testo proposto EN:** Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. We do not store the audio in our archive. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it.
+
+**Testo proposto FR:** Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Nous ne conservons pas l'audio dans nos archives. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder.
+
+**Testo proposto DE:** Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wir speichern den Ton nicht in unserem Archiv. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen.
+
+---
+
+## 14. Privacy: Supabase è a Zurigo, non più nell'Unione europea
+
+**Stato:** da approvare (24 dicembre 2026). Correzione indipendente dall'audio.
+
+**Dove sta oggi:** tabella dei fornitori («Supabase Inc. – Unione Europea (temporaneo, fase beta)»), paragrafo «Residenza dei dati», riepilogo beta. Anche la guida pubblica dice ancora «Irlanda» (`docs/PLATFORM_KB*.md`).
+
+**Cosa è falso vs realtà:** il progetto di produzione è nella regione `eu-central-2`, cioè Zurigo (verificato il 24 dicembre 2026). Restano fuori dalla Svizzera le email (Resend) e la voce parlata di Echo (Francia).
+
+**Testo proposto IT (residenza dei dati):** Residenza dei dati – Il sito è ospitato in Svizzera, su Infomaniak. Database, accesso e foto sono a Zurigo, su Supabase. Durante la beta le email passano da Resend e, se usi la voce, la risposta parlata è generata nell'Unione europea (Francia). La scrittura dell'assistente resta in Svizzera. Questi passaggi fuori dalla Svizzera sono temporanei e finiscono con la pubblicazione al pubblico della versione 1 finale, quando tutto sarà in Svizzera.
+
+**Nota per l'approvazione:** Supabase Inc. è una società statunitense. I dati stanno a Zurigo, ma conviene che chi vi segue sul piano legale valuti se dirlo in modo esplicito. Le versioni EN, FR e DE si preparano dopo l'approvazione dell'italiano.
 
 ---
 

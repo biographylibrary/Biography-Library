@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   echoTtsModel,
   echoVoiceIdForLanguage,
-  echoWhisperLanguage,
   isEchoTtsConfigured,
+  whisperLanguageForTag,
 } from '@/lib/echo/voice-config';
 
 const ENV_KEYS = [
@@ -32,15 +32,17 @@ describe('voice-config', () => {
     expect(echoTtsModel()).toBe('custom-model');
   });
 
-  it('maps supported app languages to whisper codes', () => {
-    expect(echoWhisperLanguage('it-IT')).toBe('it');
-    expect(echoWhisperLanguage('fr')).toBe('fr');
-    expect(echoWhisperLanguage('de-DE')).toBe('de');
-    expect(echoWhisperLanguage('en-US')).toBe('en');
+  it('riduce la lingua del testo al codice di Whisper, anche oltre le quattro dell\'interfaccia', () => {
+    expect(whisperLanguageForTag('it-IT')).toBe('it');
+    expect(whisperLanguageForTag('de-CH')).toBe('de');
+    expect(whisperLanguageForTag('es')).toBe('es');
+    expect(whisperLanguageForTag('nb')).toBe('no');
   });
 
-  it('falls back whisper language to English for unsupported locales', () => {
-    expect(echoWhisperLanguage('es-ES')).toBe('en');
+  it('non indica nessuna lingua quando è ignota o Whisper non la conosce', () => {
+    for (const tag of [null, undefined, '', 'nap', 'gsw', 'rm']) {
+      expect(whisperLanguageForTag(tag)).toBeNull();
+    }
   });
 
   it('uses default voice when per-language env vars are missing', () => {

@@ -30,6 +30,10 @@ export function Footer() {
               onClick={() => setHelpOpen(true)}
             />
             <span>•</span>
+            <Link href="/support-us" className="hover:text-foreground transition-colors">
+              {t.footer.supportUs}
+            </Link>
+            <span>•</span>
             <Link href="/terms-of-service" className="hover:text-foreground transition-colors">
               {t.footer.termsOfService}
             </Link>

@@ -1,9 +1,16 @@
-import { echoWhisperLanguage } from '@/lib/echo/voice-config';
+import { whisperLanguageForTag } from '@/lib/echo/voice-config';
 
 export class EchoTranscriptionError extends Error {
   constructor(
     message: string,
-    readonly code: 'unauthorized' | 'network' | 'empty' | 'server' | 'too_large'
+    readonly code:
+      | 'unauthorized'
+      | 'network'
+      | 'empty'
+      | 'server'
+      | 'too_large'
+      | 'limit_burst'
+      | 'limit_daily'
   ) {
     super(message);
     this.name = 'EchoTranscriptionError';
@@ -22,7 +29,8 @@ function audioExtension(mimeType: string): string {
  */
 export async function transcribeAudioWithWhisper(
   blob: Blob,
-  appLanguage: string,
+  /** Lingua del testo della biografia (BCP 47), non quella dell'interfaccia. */
+  speechLanguage: string | null | undefined,
   accessToken: string
 ): Promise<string> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -33,7 +41,8 @@ export async function transcribeAudioWithWhisper(
 
   const form = new FormData();
   form.append('file', blob, `recording.${audioExtension(blob.type)}`);
-  form.append('language', echoWhisperLanguage(appLanguage));
+  const whisperLanguage = whisperLanguageForTag(speechLanguage);
+  if (whisperLanguage) form.append('language', whisperLanguage);
 
   let res: Response;
   try {
@@ -59,6 +68,13 @@ export async function transcribeAudioWithWhisper(
 
   if (res.status === 413) {
     throw new EchoTranscriptionError('Recording too large', 'too_large');
+  }
+
+  if (res.status === 429) {
+    throw new EchoTranscriptionError(
+      'Transcription limit reached',
+      json?.error === 'transcription_limit_daily' ? 'limit_daily' : 'limit_burst'
+    );
   }
 
   if (!res.ok || !json) {

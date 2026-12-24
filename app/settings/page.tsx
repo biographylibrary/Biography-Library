@@ -25,6 +25,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { patchOnboarding } from '@/lib/onboarding/onboarding-client';
+import { TrustedDevices } from '@/components/settings/TrustedDevices';
+import { deleteAllRecordings } from '@/lib/echo/recording-store';
 import { useOnboardingGate } from '@/components/onboarding/OnboardingGateProvider';
 import {
   interpretAiFeaturesToggleResponse,
@@ -171,6 +173,7 @@ export default function SettingsPage() {
     try {
       const { error } = await supabase.rpc('delete_user');
       if (error) throw error;
+      await deleteAllRecordings(user.id).catch(() => {});
       await signOut({ redirectToLogin: true });
     } catch {
       toast.error(t.toast.error);
@@ -286,6 +289,11 @@ export default function SettingsPage() {
         </section>
 
         <Separator />
+
+        <section className="space-y-2">
+          <SectionHeading>{t.trustedDevices.title}</SectionHeading>
+          <TrustedDevices />
+        </section>
 
         <section className="space-y-2">
           <SectionHeading>{t.accountSettings.account}</SectionHeading>

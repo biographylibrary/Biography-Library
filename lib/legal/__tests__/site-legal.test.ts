@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { RECORDING_KEEP_DAYS } from '@/lib/echo/recording-store';
+import {
+  TRUSTED_DEVICE_COOKIE,
+  TRUSTED_DEVICE_MARKER_COOKIE,
+} from '@/lib/trusted-device-constants';
 import { siteLegal } from '@/lib/legal/site-legal';
 
 const titles = {
@@ -153,6 +158,20 @@ describe('site legal pages', () => {
       const retentionBlocks = blocks.slice(idx16 + 1, idx17);
       expect(retentionBlocks.length, `privacy.${lang} §16 blocchi`).toBe(18);
       expect(retentionBlocks.every((b) => b.kind === 'paragraph')).toBe(true);
+    }
+  });
+
+  it('cookie: ogni cookie dell’accesso lungo e la copia della voce sono descritti nelle 4 lingue', () => {
+    for (const lang of LANGUAGES) {
+      const text = fullText('cookies', lang);
+      expect(text).toContain(TRUSTED_DEVICE_COOKIE);
+      expect(text).toContain(TRUSTED_DEVICE_MARKER_COOKIE);
+      expect(text).toMatch(/12 (mesi|months|mois|Monate)/);
+      for (const doc of ['privacy', 'cookies'] as const) {
+        expect(fullText(doc, lang)).toMatch(
+          new RegExp(`${RECORDING_KEEP_DAYS} (giorni|days|jours|Tagen)[^.]*(biografia|biography|biographie|Biografie)`)
+        );
+      }
     }
   });
 });

@@ -176,9 +176,16 @@ export function OnboardingWizard() {
     setSubmitting(true);
     try {
       const { data: existing } = await fetchBiographies(user.id);
-      if ((existing?.length ?? 0) > 0) {
-        toast.error(t.dashboard.oneBiographyLimit);
-        router.push('/dashboard');
+      const current = existing?.[0];
+      if (current) {
+        // Guida rifatta, o creazione riuscita a metà: si prosegue con la biografia che c'è.
+        // Il pannello rimanderebbe qui, perché la guida non risulta conclusa.
+        const { error: patchError } = await patchOnboarding({ action: 'complete_wizard' });
+        if (patchError) throw new Error(patchError);
+        setLicenseDialogOpen(false);
+        toast.info(t.dashboard.oneBiographyLimit);
+        router.push(`/biography/${current.id}/edit?tour=1`);
+        void refreshOnboarding();
         return;
       }
 

@@ -61,7 +61,13 @@ grant execute on function auth.uid(), auth.role() to public;
 create table auth.users (
   id uuid primary key,
   email text,
+  encrypted_password text,
   raw_user_meta_data jsonb
+);
+
+create table auth.sessions (
+  id uuid primary key,
+  user_id uuid references auth.users (id) on delete cascade
 );
 
 create table public.profiles (
@@ -501,6 +507,7 @@ export async function createTestDb(
     '20261013140000_archive_reason_edition_published.sql',
     '20261015160000_profiles_ai_features_server_owned.sql',
     '20261021120000_site_settings_maintenance.sql',
+    '20261224100000_trusted_devices.sql',
   ];
   const files = all.filter((file) => !options.skip?.includes(file) && (!options.only || options.only.includes(file)));
   // La seconda migrazione legge translation_of, aggiunta dalla prima. Chi usa only o skip

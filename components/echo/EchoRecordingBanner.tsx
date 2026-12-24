@@ -3,7 +3,6 @@
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { cn } from '@/lib/utils';
 import {
-  ECHO_MAX_RECORDING_SECONDS,
   echoRecordingRemainingSeconds,
   echoRecordingWarningActive,
   formatEchoClock,
@@ -14,12 +13,14 @@ interface EchoRecordingBannerProps {
   className?: string;
 }
 
-/** Striscia rossa «REC» con cronometro: dice senza dubbi che il microfono è acceso. */
+/**
+ * Striscia rossa «REC» con cronometro: dice senza dubbi che il microfono è acceso.
+ * Nessun conto alla rovescia, tranne negli ultimi secondi del tetto di sicurezza.
+ */
 export function EchoRecordingBanner({ elapsedSeconds, className }: EchoRecordingBannerProps) {
   const { t } = useTranslation();
   const remaining = echoRecordingRemainingSeconds(elapsedSeconds);
   const warning = echoRecordingWarningActive(elapsedSeconds);
-  const progress = Math.min(100, (elapsedSeconds / ECHO_MAX_RECORDING_SECONDS) * 100);
 
   return (
     <div
@@ -42,21 +43,12 @@ export function EchoRecordingBanner({ elapsedSeconds, className }: EchoRecording
             {formatEchoClock(elapsedSeconds)}
           </span>
         </div>
-        <span
-          className={cn('text-xs tabular-nums shrink-0', warning && 'animate-pulse')}
-          data-testid="echo-recording-remaining"
-        >
-          {t.echo.recordingRemaining.replace('{time}', formatEchoClock(remaining))}
-        </span>
       </div>
       {warning && (
         <p className="bg-black/25 px-3 py-1 text-xs" data-testid="echo-recording-warning">
           {t.echo.recordingLimitWarning.replace('{seconds}', String(remaining))}
         </p>
       )}
-      <div className="h-1 bg-black/25" aria-hidden>
-        <div className="h-full bg-destructive-foreground/80" style={{ width: `${progress}%` }} />
-      </div>
     </div>
   );
 }

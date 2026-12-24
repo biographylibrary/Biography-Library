@@ -1,11 +1,20 @@
-/** Durata massima di una registrazione vocale: allo scadere si ferma e si invia da sola. */
-export const ECHO_MAX_RECORDING_SECONDS = 5 * 60;
+/** Tetto di sicurezza, per il telefono dimenticato acceso: allo scadere si ferma e si invia. */
+export const ECHO_MAX_RECORDING_SECONDS = 60 * 60;
+
+/**
+ * Chi parla non se ne accorge, ma l'audio si divide in parti che la trascrizione
+ * regge: da 4 minuti in poi alla prima pausa, a 5 minuti in ogni caso.
+ */
+export const ECHO_PART_SPLIT_FROM_SECONDS = 4 * 60;
+export const ECHO_PART_MAX_SECONDS = 5 * 60;
+/** Una coda più corta di così, dopo un taglio, non contiene parole e Whisper la rifiuta. */
+export const ECHO_PART_MIN_SECONDS = 0.5;
 
 /** Da quanti secondi dalla fine compare l'avviso. */
 export const ECHO_RECORDING_WARNING_SECONDS = 30;
 
 /**
- * Bitrate di registrazione: 32 kbit/s bastano per il parlato e tengono 5 minuti
+ * Bitrate di registrazione: 32 kbit/s bastano per il parlato e tengono una parte
  * attorno a 1,2 MB (il predefinito di Chrome, 128 kbit/s, ne farebbe 4,8).
  */
 export const ECHO_RECORDING_BITS_PER_SECOND = 32_000;
@@ -27,6 +36,13 @@ export function echoRecordingLimitReached(elapsedSeconds: number): boolean {
 export function echoRecordingWarningActive(elapsedSeconds: number): boolean {
   const remaining = echoRecordingRemainingSeconds(elapsedSeconds);
   return remaining > 0 && remaining <= ECHO_RECORDING_WARNING_SECONDS;
+}
+
+/** Vero se conviene chiudere la parte in corso e aprirne un'altra. */
+export function echoPartShouldSplit(partSeconds: number, isPause: boolean): boolean {
+  return (
+    partSeconds >= ECHO_PART_MAX_SECONDS || (isPause && partSeconds >= ECHO_PART_SPLIT_FROM_SECONDS)
+  );
 }
 
 /** m:ss, per il cronometro. */

@@ -52,6 +52,7 @@ The project uses **Next.js 13 App Router**. Pages are React Server Components by
 | `/dashboard` | User's biography list |
 | `/biography/[id]/edit` | Full editor — server shell hands off to client component tree |
 | `/biography/[id]/view` | Public reader; validates share token for link-only biographies. Server `layout.tsx` sets `alternates` (canonical + hreflang) via anon client; client page owns the body. |
+| `/support-us` | Placeholder for donations and membership |
 | `/biographies` | Public catalogue: one card per work (original), language filter/search across editions |
 | `/admin/review` | Human moderation queue (reviewer role+) |
 | `/admin/moderation` | Report management |
@@ -75,6 +76,8 @@ A singleton `createClient()` is shared across the entire app. The anon key is th
 ### Authentication (`lib/auth-context.tsx`)
 
 `AuthProvider` wraps the entire app and exposes `useAuth()`. On mount it calls `onAuthStateChange` and loads the user's profile row (role, font size preference). Sessions are persisted in localStorage and auto-refreshed. The AI client proactively refreshes tokens 300 seconds before expiry to avoid mid-request 401s.
+
+**Long sign-in** (opt-in, not for staff): `POST /api/auth/device` stores a random token in the HttpOnly cookie `bl_device` (12 months, `Path=/api/auth/device`) and only its SHA-256 in `trusted_devices`; `bl_device_on` is a readable marker without secrets. When localStorage is empty and the marker is present, `AuthProvider` calls `/api/auth/device/restore`, which mints a session through `generateLink` + `verifyOtp` (no email is sent). Revoking a device also deletes its row in `auth.sessions` via `end_user_session`; an access token already issued stays valid until it expires. A trigger on `auth.users` drops all devices when the password changes. `signOut()` is local; `signOut({ everywhere: true })` is global.
 
 Roles stored in `profiles.role`: `user` → `reviewer` → `admin` → `super_admin`. Role escalation is logged in `role_change_log`.
 
@@ -201,7 +204,13 @@ Limits kept from the old Edge Function, unchanged: 5 per minute, 40 per UTC day,
 
 ### Audio transcription
 
-`VoiceRecorder` captures audio in the browser, sends the blob to the `audio-transcription` Edge Function with the user's JWT, and receives a transcript string that is inserted at the cursor position in the editor.
+`EchoVoiceSession` captures audio in the browser, sends it to the `audio-transcription` Edge Function with the user's JWT, and sends the resulting transcript to Echo as one chat message. If Echo cannot be reached, the transcript goes back into the message field.
+
+- **Long recordings**: up to 60 minutes. The audio is split into parts, each with its own `MediaRecorder` so that it opens on its own: at the first pause after 4 minutes, at 5 minutes in any case (`recording-limits.ts`, `pause-detector.ts`). Closed parts are transcribed while the author keeps talking; `transcribe-parts.ts` joins the texts in order. Texts are saved with the local copy, so a retry sends only the missing parts.
+- **Local copy**: `lib/echo/recording-store.ts` writes one chunk per second to IndexedDB, scoped by user and biography. `busyUntil` keeps a second tab from picking up a live recording. `EchoSavedRecordings` offers what was left behind and retries on the `online` event. The copy is deleted when the transcript arrives, after 30 days, or with the account. Without IndexedDB, recording still works in memory.
+- **Language**: the hint given to Whisper is the biography's `record_language_tag`, never the UI language (`whisperLanguageForTag`). Unknown or unsupported languages send no hint and Whisper detects the language.
+- **Limits**: 10 requests per minute and 60 successful transcriptions per rolling 24 hours, counted on `ai_token_usage` (`supabase/functions/audio-transcription/rules.ts`). Staff are exempt. Over the limit: 429. The check fails open.
+- **Logs**: transcripts, provider response bodies and `batch_id` are never logged nor returned in errors.
 
 ---
 

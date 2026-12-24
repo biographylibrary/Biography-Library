@@ -2471,6 +2471,7 @@ export default function BiographyEditorPage() {
                   biographyId={id}
                   activeSection="freeflow"
                   documentMode
+                  textLanguageTag={recordLanguageTag}
                   showEcho={!translationOf}
                   sectionText={contentFreeflow}
                   onSectionTextChange={handleFreeflowChange}

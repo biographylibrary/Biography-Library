@@ -11,16 +11,15 @@ vi.mock('@/lib/i18n/i18n-context', () => ({
 describe('EchoRecordingBanner', () => {
   afterEach(() => cleanup());
 
-  it('mostra REC, cronometro e tempo rimasto', () => {
+  it('mostra REC e cronometro, senza conto alla rovescia', () => {
     render(<EchoRecordingBanner elapsedSeconds={65} />);
     expect(screen.getByText('REC')).toBeTruthy();
     expect(screen.getByTestId('echo-recording-elapsed').textContent).toBe('1:05');
-    expect(screen.getByTestId('echo-recording-remaining').textContent).toBe('Restano 3:55');
     expect(screen.queryByTestId('echo-recording-warning')).toBeNull();
   });
 
   it('negli ultimi 30 secondi mostra l’avviso con i secondi rimasti', () => {
-    render(<EchoRecordingBanner elapsedSeconds={280} />);
+    render(<EchoRecordingBanner elapsedSeconds={3580} />);
     expect(screen.getByTestId('echo-recording-warning').textContent).toContain('20 secondi');
   });
 });
