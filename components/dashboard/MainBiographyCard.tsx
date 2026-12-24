@@ -355,11 +355,7 @@ export function MainBiographyCard({ biography, userName, userId, onDeleteClick, 
           )}
           <ModeChoice
             biographyId={biography.id}
-            canTell={
-              isAuthorTextEditableStatus(biography.status) &&
-              !biography.is_frozen &&
-              biography.biography_type !== 'memorial'
-            }
+            canTell={isAuthorTextEditableStatus(biography.status) && !biography.is_frozen}
           />
         </div>
       </div>

@@ -10,6 +10,7 @@ import { useVoiceRecorder, type EchoVoiceNotice } from '@/lib/echo/use-voice-rec
 import { CORRECTION_TEXT_MAX_CHARS, grammarLanguageForTag } from '@/lib/ai/grammar';
 import { storedToPlainText } from '@/lib/archive-markdown';
 import { AiLimitError, checkGrammar } from '@/lib/grammar-service';
+import { memorialSubjectName } from '@/lib/biography-display';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { AUTHOR_TEXT_WRITABLE_STATUSES } from '@/lib/publication-state';
 import { readDisplayPrefs, TEXT_SIZES, writeDisplayPrefs, type DisplayPrefs } from '@/lib/story/display-prefs';
@@ -85,6 +86,9 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
 
   const [state, setState] = useState<'loading' | 'ready' | 'locked' | 'aiOff' | 'error'>('loading');
   const [speechLanguage, setSpeechLanguage] = useState<string | null>(null);
+  /** Nei memorial, la persona di cui si racconta; `null` nelle autobiografie. */
+  const [subject, setSubject] = useState<string | null>(null);
+  const memorial = subject !== null;
   const [stories, setStories] = useState<Story[]>([]);
   const [screen, setScreen] = useState<Screen>('start');
   const [point, setPoint] = useState<PathPoint>({ theme: 0, question: 0 });
@@ -105,8 +109,9 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   const backRef = useRef<Screen>('start');
   const scrollRef = useRef<HTMLDivElement>(null);
   const purposeRef = useRef<Purpose>('new');
-  const latestRef = useRef({ point, draft, language, picked });
-  latestRef.current = { point, draft, language, picked };
+  const question = questionText(point, language, memorial);
+  const latestRef = useRef({ point, draft, question, picked });
+  latestRef.current = { point, draft, question, picked };
 
   const sectionTitle = useCallback(
     (key: string) => t.sectionTitles[key as keyof typeof t.sectionTitles] || key,
@@ -118,7 +123,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
     const [bio, profile] = await Promise.all([
       supabase
         .from('biographies')
-        .select('user_id, status, is_frozen, translation_of, biography_type, record_language_tag')
+        .select('user_id, status, is_frozen, translation_of, biography_type, subject_name, title, record_language_tag')
         .eq('id', biographyId)
         .maybeSingle(),
       supabase.from('profiles').select('ai_features_enabled').eq('id', userId).maybeSingle(),
@@ -131,7 +136,6 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
       row.user_id !== userId ||
       row.is_frozen ||
       row.translation_of ||
-      row.biography_type === 'memorial' ||
       !writable
     ) {
       return setState('locked');
@@ -150,6 +154,9 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
       return setState('error');
     }
     setSpeechLanguage(row.record_language_tag);
+    setSubject(
+      row.biography_type === 'memorial' ? memorialSubjectName(row.subject_name, row.title ?? '') : null
+    );
     const unfinished = readStoryDraft(userId, biographyId);
     if (unfinished) {
       setDraft(unfinished);
@@ -239,7 +246,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
 
   const receive = useCallback(
     (text: string, fromQuestion: boolean) => {
-      const { point: at, draft: previous, language: lang, picked: block } = latestRef.current;
+      const { point: at, draft: previous, question: asked, picked: block } = latestRef.current;
       const purpose = purposeRef.current;
       purposeRef.current = 'new';
       if (fromQuestion && block && purpose === 'fix') {
@@ -261,7 +268,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
         changeDraft({
           id: crypto.randomUUID(),
           question_key: fromQuestion ? questionKey(at) : null,
-          question: fromQuestion ? questionText(at, lang) : '',
+          question: fromQuestion ? asked : '',
           body: text,
         });
       }
@@ -355,7 +362,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   };
 
   const listen = () => {
-    const speech = new SpeechSynthesisUtterance(questionText(point, language));
+    const speech = new SpeechSynthesisUtterance(question);
     speech.lang = language;
     speech.rate = 0.9;
     window.speechSynthesis.cancel();
@@ -439,7 +446,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
       case 'more':
         return draft?.question || copy.addToAsk;
       default:
-        return questionText(point, language);
+        return question;
     }
   };
 
@@ -549,14 +556,25 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
           <>
             {panel(
               <>
+                {subject && <p>{subject}</p>}
                 <h1 tabIndex={-1} className={title}>
                   {finished
                     ? copy.allDone
                     : stories.length
                       ? copy.resumeTitle.replace('{theme}', sectionTitle(THEMES[point.theme]))
-                      : copy.firstTitle}
+                      : memorial
+                        ? copy.memorialFirstTitle
+                        : copy.firstTitle}
                 </h1>
-                <p>{finished ? copy.allDoneDetail : stories.length ? copy.resumeDetail : copy.firstDetail}</p>
+                <p>
+                  {finished
+                    ? copy.allDoneDetail
+                    : stories.length
+                      ? copy.resumeDetail
+                      : memorial
+                        ? copy.memorialFirstDetail
+                        : copy.firstDetail}
+                </p>
                 {saved}
               </>
             )}
@@ -586,9 +604,9 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
           <>
             {panel(
               <>
-                <p>{sectionTitle(THEMES[point.theme])}</p>
+                <p>{[subject, sectionTitle(THEMES[point.theme])].filter(Boolean).join(' · ')}</p>
                 <h1 tabIndex={-1} className={title}>
-                  {questionText(point, language)}
+                  {question}
                 </h1>
                 {typeof window !== 'undefined' && 'speechSynthesis' in window && (
                   <button

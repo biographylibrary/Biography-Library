@@ -4,6 +4,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import { translations } from '@/lib/i18n/translations';
 import { answeredIn, nextInTheme, questionKey, resumePoint, THEMES } from '@/lib/story/path';
+import { MEMORIAL_QUESTIONS } from '@/lib/story/memorial-questions';
 import { QUESTIONS_PER_THEME, STORY_QUESTIONS } from '@/lib/story/questions';
 import {
   applyEdits,
@@ -130,7 +131,7 @@ it('la lettura ad alta voce non perde parole', () => {
 
 describe('percorso delle domande', () => {
   it('ogni lingua ha tutte le domande', () => {
-    for (const themes of Object.values(STORY_QUESTIONS))
+    for (const themes of [STORY_QUESTIONS, MEMORIAL_QUESTIONS].flatMap((set) => Object.values(set)))
       for (const theme of THEMES) {
         expect(themes[theme]).toHaveLength(QUESTIONS_PER_THEME);
         expect(themes[theme].every((q) => q.trim().length > 5)).toBe(true);

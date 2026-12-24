@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { CreateBiographyModal } from '@/components/dashboard/create-biography-modal';
 import { DeleteBiographyDialog } from '@/components/dashboard/delete-biography-dialog';
 import { EchoShell } from '@/components/echo/EchoShell';
+import { WhatsNew } from '@/components/dashboard/WhatsNew';
 import { MainBiographyCard } from '@/components/dashboard/MainBiographyCard';
 import {
   fetchBiographies,
@@ -177,7 +178,7 @@ export default function DashboardPage() {
 
   return (
     <EchoShell>
-    <div className="h-full bg-[#ECE9E4] dark:bg-[#1F2121] flex items-center justify-center">
+    <div className="min-h-full bg-[#ECE9E4] dark:bg-[#1F2121] flex items-center justify-center">
 
       <main className="w-full max-w-2xl px-4 sm:px-6 py-8 space-y-4">
         {isLoadingBios ? (
@@ -198,6 +199,7 @@ export default function DashboardPage() {
           </div>
         ) : (
           <div className="space-y-0">
+            <WhatsNew userId={user.id} registeredAt={user.created_at} />
             <MainBiographyCard
               biography={biographies[0] || null}
               userName={displayName}

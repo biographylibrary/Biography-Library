@@ -1,4 +1,5 @@
 import { BIOGRAPHY_SECTIONS } from '@/lib/editor-constants';
+import { MEMORIAL_QUESTIONS } from '@/lib/story/memorial-questions';
 import { STORY_QUESTIONS, QUESTIONS_PER_THEME } from '@/lib/story/questions';
 import type { Language } from '@/lib/i18n/translations';
 import type { Story } from '@/lib/story/stories';
@@ -18,8 +19,8 @@ export function questionKey({ theme, question }: PathPoint): string {
   return `${THEMES[theme]}-${question + 1}`;
 }
 
-export function questionText(point: PathPoint, language: Language): string {
-  return STORY_QUESTIONS[language][THEMES[point.theme]][point.question];
+export function questionText(point: PathPoint, language: Language, memorial = false): string {
+  return (memorial ? MEMORIAL_QUESTIONS : STORY_QUESTIONS)[language][THEMES[point.theme]][point.question];
 }
 
 function parseKey(key: string | null): PathPoint | null {
