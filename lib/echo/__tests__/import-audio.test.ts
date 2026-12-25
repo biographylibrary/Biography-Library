@@ -41,6 +41,8 @@ const run = (file: File, signal = new AbortController().signal, onStep = vi.fn()
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('fetch', fetchMock.mockReset());
+  // Node 20, usato dai controlli automatici, non ha `navigator`.
+  vi.stubGlobal('navigator', {});
 });
 afterEach(() => {
   vi.useRealTimers();
