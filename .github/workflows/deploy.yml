@@ -55,6 +55,11 @@ jobs:
               .
             docker stop bl-app || true
             docker rm bl-app || true
+            # Dopo aver costruito l'immagine dockerd non restituisce la memoria: il 25 dicembre 2026
+            # ne teneva 1,3 GB contro i 240 MB dell'app, e Jelastic la fattura a ore. Il riavvio la
+            # libera (da 1530 a 298 MB in tutto). Si fa ad app gia' ferma: una sola interruzione.
+            systemctl restart docker || echo "WARNING: docker non riavviato, la memoria resta occupata"
+            timeout 60 sh -c 'until docker info >/dev/null 2>&1; do sleep 1; done'
             docker run -d \
               --name bl-app \
               --restart unless-stopped \
