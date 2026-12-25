@@ -6,10 +6,8 @@ import { isAdminOrSuperAdmin, getCallerStaffContext } from '@/lib/server/admin-a
 
 export const runtime = 'nodejs';
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await authenticateAgentRequest(req);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });

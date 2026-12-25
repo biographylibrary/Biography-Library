@@ -36,7 +36,7 @@ L'informativa privacy e i Termini promettono un avviso agli utenti a ogni modifi
 
 Quando una modifica è sostanziale, aggiungi in cima all'elenco `NEWS` una voce nelle quattro lingue, **nella stessa richiesta di modifica**: che cosa cambia per chi usa l'app, in frasi semplici, senza termini tecnici. È sostanziale una funzione nuova o tolta, un percorso abituale che cambia, un nuovo uso dei dati o un nuovo fornitore. Non lo sono correzioni di difetti e ritocchi grafici: troppi avvisi e nessuno li legge più.
 
-Il campo `at` è il momento previsto della pubblicazione. Nel riepilogo di' sempre all'utente se hai aggiunto l'avviso o perché non serve. Se la modifica tocca l'informativa in modo sostanziale, l'avviso da solo non basta: i testi promettono anche un'accettazione esplicita.
+Il campo `at` è il momento previsto della pubblicazione. Nel riepilogo di' sempre all'utente se hai aggiunto l'avviso o perché non serve. Se la modifica tocca l'informativa in modo sostanziale, l'avviso da solo non basta: i testi promettono anche un'accettazione esplicita. In quel caso cambia `LEGAL_ACCEPTANCE_VERSION` in `lib/legal/acceptance.ts` e riscrivi `acceptance.points` nelle quattro lingue: a ogni account ricompare la richiesta.
 
 ## Specifica dell'identificativo UM
 

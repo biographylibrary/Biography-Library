@@ -19,7 +19,8 @@ const REVIEWABLE = new Set(['under_review', 'revision_pending_review', 'suspende
  * Traduzione d'emergenza per chi rivede. Senza `part` la avvia: controlla se serve davvero, lascia
  * traccia nel caso e traduce i passaggi segnalati. Con `part` traduce una parte del testo.
  */
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await getCallerStaffContext(req);
   if (!ctx || !isStaffModerator(ctx.role)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 

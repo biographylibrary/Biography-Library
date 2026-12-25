@@ -2,7 +2,7 @@
 
 export const HELP_KB_IT = `# Biography Library — Platform Knowledge Base
 
-Version: 1.34 — 2026-12-25
+Version: 1.35 — 2026-12-25
 
 ## account_and_biography_model
 
@@ -25,6 +25,12 @@ Accesso lungo: spunta «Resta collegato su questo dispositivo» quando accedi, o
 Due modi di usare l’app: la Home ti saluta e a ogni apertura propone due pulsanti grandi. «Racconta» è la modalità semplificata: una domanda alla volta, scritta in grande e anche da ascoltare, e un solo pulsante principale per parlare, con la pausa. Poi rileggi le tue parole, e nulla entra nella biografia finché non scegli «Va bene così». Il percorso ha nove argomenti con sette domande ciascuno; si salva nel tuo account e riprende da dove eri rimasto. Puoi scegliere un’altra domanda o un altro argomento. I nove argomenti diventano capitoli: ogni racconto va nel suo, in qualunque ordine tu li racconti. «Rileggi la biografia» mostra un capitolo alla volta o tutta la biografia e la legge ad alta voce con la voce di Echo, in italiano, inglese, francese e tedesco. La voce di Echo è generata da un servizio in Francia, che riceve il testo da leggere; per le altre lingue, o se il servizio non risponde, si usano le voci installate sul dispositivo. Sotto ogni brano, «Cambia» ti permette di dire che cosa è sbagliato, anche più cose insieme (per esempio «Era Locarno, non Lugano»), o di dire la frase come deve essere, di aggiungere qualcosa oppure, se è un racconto, di raccontarlo di nuovo o eliminarlo. La correzione mostra le frasi intere, prima e dopo, con le parole nuove sottolineate. Con «Correggo ancora» si continua dal testo già corretto, e si salva solo se scegli «Va bene così». «Scrivi e racconta» è la modalità esperto: il foglio, Echo, le foto e la pubblicazione. Per cambiare torna alla Home oppure, in «Racconta», apri Impostazioni, dove trovi anche la grandezza delle lettere e il contrasto più forte. «Racconta» richiede le funzioni IA accese e un testo ancora modificabile. Per i memorial mostra il nome della persona ricordata e fa domande diverse, pensate per chi racconta la vita di un altro. Un racconto fatto dal telefono si aggiunge al suo capitolo e non viene cancellato da un editor rimasto aperto su un altro dispositivo.
 
 Versione dell’app: in fondo alle Impostazioni vedi quale versione stai usando e se è la più recente. Se l’app aperta è rimasta indietro, un avviso propone «Aggiorna». Non si ricarica mai da sola e l’avviso non appare mentre registri o finché c’è testo non salvato.
+
+Sei mesi per concludere: una biografia mai pubblicata va conclusa entro 6 mesi. La Home mostra la data. Negli ultimi tre mesi, e alla scadenza, lì scegli tu: pubblicarla per tutti, condividerla solo con chi ha il link oppure prendere altri 6 mesi, una sola volta. Speriamo che tu la pubblichi, ma la scelta è sempre tua: nulla viene condiviso o cancellato in automatico. Se non scegli, la biografia va in pausa: puoi leggerla e scaricarla, e torni a modificarla appena scegli. In caso di malattia o lutto scrivi a support@biographylibrary.org. Per chi aveva già un account, i 6 mesi partono quando accetta i testi aggiornati.
+
+La tua voce: nelle Impostazioni puoi firmare un consenso scritto per conservare fino a 5 brevi brani della tua voce, circa 3 minuti in tutto, presi dalle registrazioni fatte nell’app dopo la firma. È facoltativo. I brani vengono solo conservati, mai pubblicati né usati per altro. Puoi riascoltarli, eliminarli o ritirare il consenso, che cancella tutto. I file registrati fuori dall’app non vengono usati.
+
+Testi aggiornati: quando l’informativa sulla privacy o i Termini cambiano in modo sostanziale, l’app ti chiede di accettarli. Senza accettare puoi comunque leggere e scaricare la tua biografia o eliminare l’account.
 
 Novità: quando arriva una funzione importante, la Home mostra un avviso che la spiega. Resta finché non scegli «Ho capito», su ogni dispositivo che usi.
 

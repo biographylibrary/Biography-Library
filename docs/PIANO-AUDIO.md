@@ -34,20 +34,20 @@ Si accettano i formati più comuni dei telefoni, fino a 2 ore e 300 MB. Il file 
 
 In «Racconta» il testo risponde alla domanda aperta. In «Scrivi e racconta» entra intero nel foglio dalla finestra di importazione, senza passare dalle bozze di Echo.
 
-## Fase 4: conservazione di brani di voce
+## Fase 4: conservazione di brani di voce (scritta, da pubblicare)
 
 Con il consenso scritto dell'autore si conservano 3-5 brani, per 2-3 minuti in tutto. I brani non si utilizzano e non si chiede l'autorizzazione a un campionamento della voce. Il testo del consenso deve parlare solo di conservazione. Un uso futuro diverso richiederà un nuovo consenso: chi nel frattempo è morto non potrà darlo. Senza consenso non si conserva nulla.
 
 ## A parte: banner per donazioni e soci
 
-Il banner è evidente e si può chiudere. Riappare a ogni nuova sessione, cioè ogni volta che si riapre l'app, finché la persona non dona o non diventa socia. Non compare durante una registrazione. Porta alla pagina `/support-us`. Da definire: il modo in cui l'app sa chi ha già donato o si è associato.
+Il banner è evidente e si può chiudere. Riappare a ogni nuova sessione, cioè ogni volta che si riapre l'app, finché la persona non dona o non diventa socia. Non compare durante una registrazione. Porta alla pagina `/support-us`. Chi ha donato o si è associato lo segna lo staff in Amministrazione, Utenti. Compare solo quando la pagina «Sostienici» è accesa. Scritto, da pubblicare.
 
 ## A parte: regola dei 6 mesi
 
 La biografia va terminata entro 6 mesi e dopo non può restare privata. L'app avvisa a 3, 5 e 6 mesi. Alla scadenza sceglie l'autore: pubblica, condivisa con chi ha il link, oppure una proroga. La condivisione non è mai automatica. Se l'autore non risponde, la biografia va in pausa: resta leggibile a lui ed esportabile, ma non modificabile finché non decide. L'app invita con gentilezza a renderla pubblica.
 
-Per chi è già iscritto i 6 mesi partono dall'accettazione delle nuove condizioni. Prima di attivare la regola vanno aggiornati i testi legali, che oggi permettono di restare privati senza scadenza. Da definire: la durata e il numero delle proroghe.
+Per chi è già iscritto i 6 mesi partono dall'accettazione delle nuove condizioni. Prima di attivare la regola vanno aggiornati i testi legali, che oggi permettono di restare privati senza scadenza. Proroga di 6 mesi, una sola volta; lo staff può concederne altre per malattia o lutto. Scritta, da pubblicare insieme ai testi legali (voce 18 delle proposte).
 
 ## Ultima fase: pagina per donazioni e iscrizioni
 
-La pagina `/support-us` esiste come segnaposto e dice con chiarezza che donazioni e iscrizioni online non sono ancora attive. Nell'ultima fase si rifinisce: testi, modalità di pagamento, quote e modulo di iscrizione.
+La pagina `/support-us` è scritta ma spenta: finché mancano `SUPPORT_PAGE_LIVE=true` e un IBAN valido sul server, resta il segnaposto. Si accende quando il conto è aperto. I testi promettono che nessuno chiede denaro mentre si scrive: il banner non va quindi mostrato nell'editor né in «Racconta».

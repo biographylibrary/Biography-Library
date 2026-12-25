@@ -103,6 +103,7 @@ import { PermanenceDialog } from '@/components/editor/PermanenceDialog';
 import { mergeSheets } from '@/lib/story/sheet';
 import { fetchSheetState } from '@/lib/story/stories';
 import { useWorkInProgress } from '@/lib/work-in-progress';
+import { pausedForDeadline } from '@/lib/completion-deadline';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { LICENSE_BY_NC_SA_4, type ContentLicenseUri } from '@/lib/rights';
 import { storedToArchiveMarkdown } from '@/lib/archive-markdown';
@@ -335,6 +336,7 @@ export default function BiographyEditorPage() {
   >(null);
   const [aiUsageRefresh, setAiUsageRefresh] = useState(0);
   const [isFrozen, setIsFrozen] = useState(false);
+  const [pausedForTime, setPausedForTime] = useState(false);
   const [biographyMode, setBiographyMode] = useState<'sections' | 'freeflow'>('sections');
   const [contentFreeflow, setContentFreeflow] = useState<string>('');
   const [echoChangeHighlight, setEchoChangeHighlight] = useState<{ id: number; text: string } | null>(null);
@@ -649,6 +651,7 @@ export default function BiographyEditorPage() {
           } | null) ?? null
         );
         setIsFrozen(data.is_frozen || false);
+        setPausedForTime(pausedForDeadline(data));
         setShareToken(data.share_token || null);
         setEditorFontSize(data.editor_font_size || 15);
         setFinalVersion(data.final_version || '');
@@ -2104,7 +2107,7 @@ export default function BiographyEditorPage() {
         <div className="shrink-0 notice-bar tone-info px-4 py-2 flex items-center gap-3">
           <SnowflakeIcon className="h-4 w-4 shrink-0" />
           <p className="text-xs">
-            {t.admin.frozenBannerMessage}
+            {pausedForTime ? t.completion.pausedNotice : t.admin.frozenBannerMessage}
           </p>
         </div>
       )}

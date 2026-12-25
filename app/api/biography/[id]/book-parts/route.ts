@@ -37,7 +37,8 @@ function toClientPart(part: BookPart): { key: string; text: string; source?: str
   return { key: part.key, text: part.text };
 }
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const service = buildServiceClient();
     const biographyId = await resolveBiographyId(service, params.id);

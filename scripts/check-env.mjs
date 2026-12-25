@@ -52,12 +52,6 @@ const PROVIDED_BY_RUNTIME = new Set([
 const DYNAMIC_LOOKUP_FILES = ['lib/agents/models.ts'];
 
 /**
- * Variabili `NEXT_PUBLIC_*` che servono solo in sviluppo e non devono comparire
- * fra gli ARG del Dockerfile.
- */
-const DEV_ONLY_PUBLIC = new Set(['NEXT_PUBLIC_ENABLE_PWA_DEV']);
-
-/**
  * Ogni `NEXT_PUBLIC_*` letta dal codice deve essere dichiarata come ARG nel
  * Dockerfile. Next.js le incorpora durante `next build`, e il .dockerignore
  * tiene il .env fuori dal contesto di build: una chiave che non arriva come
@@ -144,7 +138,7 @@ const missingArgs =
     ? []
     : [...used.keys()]
         .filter((k) => k.startsWith('NEXT_PUBLIC_'))
-        .filter((k) => !DEV_ONLY_PUBLIC.has(k) && !dockerArgs.has(k))
+        .filter((k) => !dockerArgs.has(k))
         .sort();
 const staleArgs =
   dockerArgs === null ? [] : [...dockerArgs].filter((k) => !used.has(k)).sort();

@@ -42,7 +42,7 @@ supabase/
 
 ## 2. Next.js App Structure & Routing
 
-The project uses **Next.js 13 App Router**. Pages are React Server Components by default; client interactivity is isolated to leaf components with `"use client"`.
+The project uses **Next.js 15 App Router** (React 19). Pages are React Server Components by default; client interactivity is isolated to leaf components with `"use client"`.
 
 ### Key routes
 
@@ -52,7 +52,7 @@ The project uses **Next.js 13 App Router**. Pages are React Server Components by
 | `/dashboard` | User's biography list |
 | `/biography/[id]/edit` | Full editor — server shell hands off to client component tree |
 | `/biography/[id]/view` | Public reader; validates share token for link-only biographies. Server `layout.tsx` sets `alternates` (canonical + hreflang) via anon client; client page owns the body. |
-| `/support-us` | Placeholder for donations and membership |
+| `/support-us` | Donations and membership. Server shell reads `SUPPORT_*` at every request (`lib/server/support-config.ts`): full page only with `SUPPORT_PAGE_LIVE=true` and a valid Swiss IBAN, otherwise the placeholder. Payments happen outside the app (TWINT links, bank transfer); nothing is stored. |
 | `/biographies` | Public catalogue: one card per work (original), language filter/search across editions |
 | `/admin/review` | Human moderation queue (reviewer role+) |
 | `/admin/moderation` | Report management |
@@ -112,7 +112,7 @@ Storage policies (`storage.objects`, bucket `biography-photos`): after migration
 
 Bucket `biography-exports` stays **public** so direct URLs stored on `biographies` (`final_pdf_url`, `export_txt_url`, `export_docx_url`, `listing_cover_url` from `getPublicUrl`) keep working. Migration `20261023190000` drops the Storage RLS policy `Public read biography exports` so anonymous clients can no longer **list** objects in that bucket (which would leak biography ids, including private ones). Knowing the full public URL is still enough to download a file.
 
-**Operational constraint**: Next 13.5 standalone output does not include the native `sharp` binary (`@img/sharp-<platform>` is loaded by a dynamic `require`; `outputFileTracingIncludes` does not apply to App Router route handlers in this version). The `Dockerfile` copies `node_modules/@img` into the runtime image; `.github/workflows/docker-image.yml` builds the image and proves `sharp` loads inside it.
+**Operational constraint**: the native `sharp` binary (`@img/sharp-<platform>`) is loaded by a dynamic `require` that file tracing may miss, so the `Dockerfile` copies `node_modules/@img` into the runtime image; `.github/workflows/docker-image.yml` builds the image and proves `sharp` loads inside it.
 
 **Existing photos**: `scripts/recompress-photos.ts` (`npm run photos:recompress`, simulation by default, `--apply` to write; logic in `lib/server/photo-recompression.ts`). Order per photo: new file at a new path, read it back and check it, update the row and check where it points, only then delete the old file (and only if no other row, such as the paired `cover`/`cover_a5`, still uses it). Never touches the `archive` bucket.
 

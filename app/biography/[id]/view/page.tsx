@@ -58,6 +58,7 @@ interface BiographyViewData {
   frozen_at: string | null;
   export_txt_url: string | null;
   export_docx_url: string | null;
+  frozen_reason?: string | null;
   listing_cover_url?: string | null;
   record_language_tag?: string | null;
   record_script?: string | null;
@@ -288,7 +289,7 @@ export default function BiographyViewPage() {
           void (async () => {
             const readiness = await checkBiographyPdfReadiness(resolvedId);
             const coverUrl = await fetchCoverPhotoUrl(resolvedId, token);
-            const issues = readiness.issues.filter(
+            const issues: typeof readiness.issues = readiness.issues.filter(
               (i) => i !== 'missing-cover' && i !== 'cover-unreachable'
             );
             if (!coverUrl) issues.push('missing-cover');
@@ -458,7 +459,7 @@ export default function BiographyViewPage() {
       if (biography.translation_of) {
         // Stesso allineamento del load: niente falso «manca la copertina» per le policy.
         const coverUrl = await fetchCoverPhotoUrl(biography.id, token);
-        const issues = readiness.issues.filter(
+        const issues: typeof readiness.issues = readiness.issues.filter(
           (i) => i !== 'missing-cover' && i !== 'cover-unreachable'
         );
         if (!coverUrl) issues.push('missing-cover');
@@ -649,7 +650,9 @@ export default function BiographyViewPage() {
         {biography.is_frozen && (
           <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground bg-muted/40 border border-border rounded-lg px-4 py-2.5">
             <Archive className="h-4 w-4 shrink-0" />
-            <span>{t.view.archivedBanner}</span>
+            <span>
+              {biography.frozen_reason === 'deadline' ? t.completion.pausedNotice : t.view.archivedBanner}
+            </span>
           </div>
         )}
 

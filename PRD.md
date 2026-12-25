@@ -53,7 +53,7 @@ Sviluppato da **Biography Library Association** (Lugano, CH). Licenza **AGPL v3*
 
 ## Stack (riferimento)
 
-Next.js 13 · Supabase · Infomaniak AI · Tailwind/shadcn · jsPDF · deploy Infomaniak Jelastic.
+Next.js 15 · Supabase · Infomaniak AI · Tailwind/shadcn · jsPDF · deploy Infomaniak Jelastic.
 
 Setup: [`README.md`](README.md) · Deploy: [`DEPLOYMENT.md`](DEPLOYMENT.md) · Cursor: [`.cursor/`](.cursor/)
 

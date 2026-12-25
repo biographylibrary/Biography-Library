@@ -37,13 +37,14 @@ function interpolate(template: string, values: Record<string, string>): string {
  * Risolutore identificativo UM — server component senza JS client.
  * Divulgazione minima: mai title / subject_name / author_name.
  */
-export default async function UmIdResolverPage({
-  params,
-}: {
-  params: { umId: string };
-}) {
+export default async function UmIdResolverPage(
+  props: {
+    params: Promise<{ umId: string }>;
+  }
+) {
+  const params = await props.params;
   const raw = decodeURIComponent(params.umId ?? '');
-  const hdrs = headers();
+  const hdrs = await headers();
   const lang = pickLanguage(hdrs.get('accept-language'));
   const t = translations[lang].umId;
   const locale =

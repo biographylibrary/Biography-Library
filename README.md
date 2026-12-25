@@ -25,7 +25,7 @@ Licensed under **AGPL v3** — see [LICENSE](./LICENSE).
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 13 (App Router) |
+| Framework | Next.js 15 (App Router) |
 | Database | Supabase (PostgreSQL + RLS) |
 | Auth | Supabase Auth (email/password) |
 | Serverless | Supabase Edge Functions (Deno) |

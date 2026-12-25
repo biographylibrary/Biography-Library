@@ -1,3 +1,4 @@
+import { voiceRequest } from '@/lib/client/voice-clips';
 import { supabase } from './supabase';
 import { ONE_BIOGRAPHY_PER_USER_ERROR, getUserBiographyCount } from './biography-limits';
 import type { BiographyPublicationStatus } from './publication-state';
@@ -33,6 +34,8 @@ export interface Biography {
   narrative_order?: string[];
   published_at?: string | null;
   is_frozen?: boolean;
+  completion_due_at?: string | null;
+  completion_extended_at?: string | null;
   frozen_at?: string | null;
   frozen_reason?: string | null;
   record_language_tag?: string | null;
@@ -302,6 +305,12 @@ export async function deleteBiography(id: string, userId: string) {
  * senza account, non ci sarebbe più il permesso di farlo.
  */
 export async function deleteAccount(userId: string) {
+  // I brani di voce stanno in un archivio che solo il server può svuotare.
+  const { data: auth } = await supabase.auth.getSession();
+  if (auth.session && !(await voiceRequest(auth.session.access_token, { method: 'DELETE' }))) {
+    return { error: 'delete_failed' };
+  }
+
   const { data: folders } = await supabase.storage.from('biography-photos').list(userId);
   for (const folder of folders ?? []) {
     await removePhotos(`${userId}/${folder.name}`);

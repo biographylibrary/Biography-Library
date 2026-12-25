@@ -2,11 +2,11 @@
 
 > Permanent, open-source, non-profit digital archive for autobiographies and memorial biographies. App, database and AI writing in Switzerland.
 
-User manuals, version 1.34 (2026-12-25):
+User manuals, version 1.35 (2026-12-25):
 - /help/biography-library-manual.en.md
 - /help/biography-library-manual.it.md
 - /help/biography-library-manual.fr.md
 - /help/biography-library-manual.de.md
 - /help/manual-meta.json
 
-Content hash: 8c5f6445f2e70f7a3404c2fe44b9fc971f5ed65d468ef188ee8d41e491f3c1e3
+Content hash: 9cf019cca6bc560e9639fcf651ad4f8edef59fa75ff8414dd47ad3db0373fe77

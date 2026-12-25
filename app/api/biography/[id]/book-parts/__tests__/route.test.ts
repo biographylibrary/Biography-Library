@@ -57,7 +57,7 @@ function req(id: string, opts?: { shareToken?: string; auth?: boolean }) {
 }
 
 const call = (id: string, opts?: { shareToken?: string; auth?: boolean }) =>
-  GET(req(id, opts), { params: { id } });
+  GET(req(id, opts), { params: Promise.resolve({ id }) });
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -39,7 +39,7 @@ function textOf(parsed: Awaited<ReturnType<typeof parseTextFiles>>): string {
 
 async function viaDocx(content: string): Promise<string> {
   const buffer = await buildBiographyDocxBuffer('Titolo', 'Autore', '2026-01-01', [{ title: 'Capitolo', content }]);
-  const parsed = await parseTextFiles([new File([buffer], 'prova.docx')], 'it');
+  const parsed = await parseTextFiles([new File([new Uint8Array(buffer)], 'prova.docx')], 'it');
   return textOf(parsed);
 }
 

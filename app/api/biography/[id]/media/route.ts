@@ -38,7 +38,8 @@ const fail = (status: number, error: string, extra: Record<string, unknown> = {}
  * solo negli stati di lavoro (il trigger a01_ delle tabelle figlie non ferma il ruolo di servizio,
  * quindi lo stato si controlla qui, con lo stesso elenco).
  */
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await getAuthenticatedUser(req);
   if ('error' in auth) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });

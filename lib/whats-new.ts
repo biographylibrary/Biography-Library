@@ -13,6 +13,43 @@ export interface News {
 
 export const NEWS: readonly News[] = [
   {
+    at: '2026-12-25T17:30:00Z',
+    text: {
+      it: {
+        title: 'Sei mesi per concludere la tua biografia, e la scelta resta tua',
+        body: [
+          'Una biografia mai pubblicata va conclusa entro 6 mesi. La data è nella Home. Alla scadenza scegli tu: pubblicarla, condividerla con chi ha il link o prendere altri 6 mesi. Non condividiamo e non cancelliamo nulla al posto tuo.',
+          'Nelle Impostazioni, sotto «La tua voce», puoi autorizzarci a conservare alcuni brevi brani della tua voce. È facoltativo.',
+          'Abbiamo aggiornato l’informativa sulla privacy e i Termini di servizio.',
+        ],
+      },
+      en: {
+        title: 'Six months to finish your biography, and the choice stays yours',
+        body: [
+          'A biography that has never been published should be finished within 6 months. The date is on the Home page. When the time is up, you choose: publish it, share it with people who have the link, or take 6 more months. We never share or delete anything for you.',
+          'In Settings, under “Your voice”, you can authorise us to keep a few short clips of your voice. It is optional.',
+          'We have updated the privacy notice and the Terms of Service.',
+        ],
+      },
+      fr: {
+        title: 'Six mois pour terminer votre biographie, et le choix reste le vôtre',
+        body: [
+          'Une biographie jamais publiée doit être terminée dans les 6 mois. La date se trouve sur la page d’accueil. À l’échéance, vous choisissez : la publier, la partager avec les personnes qui ont le lien ou prendre 6 mois de plus. Nous ne partageons et ne supprimons rien à votre place.',
+          'Dans les Paramètres, sous « Votre voix », vous pouvez nous autoriser à conserver quelques courts extraits de votre voix. C’est facultatif.',
+          'Nous avons mis à jour la politique de confidentialité et les Conditions d’utilisation.',
+        ],
+      },
+      de: {
+        title: 'Sechs Monate für Ihre Biografie, und die Wahl bleibt bei Ihnen',
+        body: [
+          'Eine nie veröffentlichte Biografie soll innerhalb von 6 Monaten abgeschlossen werden. Das Datum steht auf der Startseite. Bei Ablauf wählen Sie: veröffentlichen, mit Personen teilen, die den Link haben, oder 6 weitere Monate nehmen. Wir teilen oder löschen nichts an Ihrer Stelle.',
+          'In den Einstellungen unter «Ihre Stimme» können Sie uns erlauben, einige kurze Ausschnitte Ihrer Stimme aufzubewahren. Das ist freiwillig.',
+          'Wir haben die Datenschutzerklärung und die Nutzungsbedingungen aktualisiert.',
+        ],
+      },
+    },
+  },
+  {
     at: '2026-12-25T02:18:00Z',
     text: {
       it: {

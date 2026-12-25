@@ -8,10 +8,8 @@ import {
 } from '@/lib/server/admin-api-auth';
 import { sendAccountReinstatedEmail } from '@/lib/server/account-emails';
 
-export async function POST(
-  _req: NextRequest,
-  { params }: { params: { userId: string } }
-) {
+export async function POST(_req: NextRequest, props: { params: Promise<{ userId: string }> }) {
+  const params = await props.params;
   const targetId = params.userId;
   const ctx = await getCallerStaffContext(_req);
   if (!ctx || !isAdminOrSuperAdmin(ctx.role)) {

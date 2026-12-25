@@ -68,7 +68,7 @@ Controllare che sul **processo che esegue Next** siano impostate (non committate
 - [ ] `CRON_SECRET`, `AUTH_HOOK_SECRET`, `ENGAGEMENT_EMAILS_ENABLED=true`
 - [ ] **Auth Send Email Hook** → `auth-send-email` (disabilitare template SMTP built-in dopo verifica)
 - [ ] Edge Functions email deployate: `auth-send-email`, `user-email-confirmed`, `send-engagement-emails`
-- [ ] Crontab Jelastic: engagement, report-deadlines, analysis-jobs (*/10), archive-packages, ai-rate-limits-cleanup (`scripts/run-*-cron.sh`)
+- [ ] Crontab Jelastic: engagement, report-deadlines, analysis-jobs (*/10), archive-packages, ai-rate-limits-cleanup, backup (`scripts/run-*-cron.sh`)
 
 **Edge Functions** (secrets nel progetto Supabase):
 

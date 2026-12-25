@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const calls = vi.hoisted(() => ({ log: [] as string[], answer: { data: null, error: null } as unknown }));
 vi.mock('@/lib/supabase', () => ({
   supabase: {
+    auth: { getSession: async () => ({ data: { session: { access_token: 't' } } }) },
     storage: {
       from: () => ({
         list: async (path: string) => ({
@@ -18,17 +19,26 @@ vi.mock('@/lib/supabase', () => ({
   },
 }));
 
+const voice = vi.hoisted(() => ({ ok: true }));
+vi.mock('@/lib/client/voice-clips', () => ({
+  voiceRequest: async (_token: string, init: RequestInit) => {
+    calls.log.push(`voice ${init.method}`);
+    return voice.ok ? { consent: null, clips: [] } : null;
+  },
+}));
+
 import { deleteAccount } from '@/lib/biographies';
 
 describe('deleteAccount', () => {
   beforeEach(() => {
     calls.log = [];
+    voice.ok = true;
   });
 
-  it('toglie prima le foto, poi chiama la funzione che esiste nel database', async () => {
+  it('toglie prima voce e foto, poi chiama la funzione che esiste nel database', async () => {
     calls.answer = { data: { success: true }, error: null };
     expect(await deleteAccount('u1')).toEqual({ error: null });
-    expect(calls.log).toEqual(['remove u1/b1/a.jpg', 'rpc delete_user_account']);
+    expect(calls.log).toEqual(['voice DELETE', 'remove u1/b1/a.jpg', 'rpc delete_user_account']);
   });
 
   it('non dà per riuscita una risposta che racconta un errore', async () => {
@@ -38,5 +48,11 @@ describe('deleteAccount', () => {
     expect(await deleteAccount('u1')).toEqual({ error: 'rete' });
     calls.answer = { data: null, error: null };
     expect((await deleteAccount('u1')).error).toBeTruthy();
+  });
+
+  it('se i brani di voce non si cancellano, l’account resta: altrimenti nessuno li toglierebbe più', async () => {
+    voice.ok = false;
+    expect((await deleteAccount('u1')).error).toBeTruthy();
+    expect(calls.log).toEqual(['voice DELETE']);
   });
 });

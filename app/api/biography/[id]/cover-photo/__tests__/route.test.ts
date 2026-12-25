@@ -76,7 +76,7 @@ function req(id: string) {
   return new NextRequest(`http://localhost/api/biography/${id}/cover-photo`);
 }
 
-const call = (id: string) => GET(req(id), { params: { id } });
+const call = (id: string) => GET(req(id), { params: Promise.resolve({ id }) });
 
 beforeEach(() => {
   vi.clearAllMocks();

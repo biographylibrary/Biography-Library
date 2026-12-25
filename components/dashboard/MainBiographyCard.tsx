@@ -20,6 +20,7 @@ import { isAuthorTextEditableStatus } from '@/lib/publication-state';
 import { getSectionTitle } from '@/lib/section-titles';
 import type { Biography } from '@/lib/biographies';
 import { GlobalNotesPanel } from '@/components/editor/GlobalNotesPanel';
+import { CompletionCard } from '@/components/dashboard/CompletionCard';
 import { ModeChoice } from '@/components/dashboard/ModeChoice';
 import { ChapterCooldownBanner } from '@/components/dashboard/ChapterCooldownBanner';
 import { format, isPast, isToday } from 'date-fns';
@@ -33,6 +34,8 @@ interface MainBiographyCardProps {
   userName: string;
   userId: string;
   onDeleteClick?: () => void;
+  /** La biografia è cambiata: chi la mostra la rilegge. */
+  onChanged: () => void;
   onCreateClick?: () => void;
 }
 
@@ -58,7 +61,7 @@ interface ConversationCheckpoint {
   updated_at: string;
 }
 
-export function MainBiographyCard({ biography, userName, userId, onDeleteClick, onCreateClick }: MainBiographyCardProps) {
+export function MainBiographyCard({ biography, userName, userId, onDeleteClick, onChanged, onCreateClick }: MainBiographyCardProps) {
   const { t, language } = useTranslation();
   const [globalNotes, setGlobalNotes] = useState<GlobalNote[]>([]);
   const [globalTodos, setGlobalTodos] = useState<GlobalTodo[]>([]);
@@ -353,6 +356,7 @@ export function MainBiographyCard({ biography, userName, userId, onDeleteClick, 
               <ChapterCooldownBanner biography={biography} />
             </div>
           )}
+          <CompletionCard biography={biography} onChanged={onChanged} />
           <ModeChoice
             biographyId={biography.id}
             canTell={isAuthorTextEditableStatus(biography.status) && !biography.is_frozen}

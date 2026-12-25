@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { leaveTimeForCorrections } from '@/lib/server/completion-deadline';
 import { purgeAgentMemoryForBiography } from '@/lib/agents/purge-agent-memory';
 import { runPublicationScreening } from '@/lib/agents/screening/run-publication-screening';
 import { runPhotoScreening, type PhotoScreeningResult } from '@/lib/agents/screening/run-photo-screening';
@@ -900,6 +901,7 @@ export async function runReviewSubmitScreening(
     });
     const returnedTo = await returnToAuthor(serviceClient, biographyId);
     if (returnedTo) {
+      await leaveTimeForCorrections(serviceClient, biographyId);
       await notifyAuthorPublicationEmail({
         client: serviceClient,
         authorId,

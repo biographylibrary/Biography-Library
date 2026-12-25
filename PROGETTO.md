@@ -11,7 +11,7 @@ Piattaforma open-source della Biography Library Association per scrivere, modera
 
 Fondatore unico, non sviluppatore: lavora con Cursor / Claude. Preferenza per servizi gestiti.
 
-**Stack**: Next.js 13.5 (App Router) · Supabase (Postgres, Auth, Storage, pgvector) · container Docker su Infomaniak Jelastic · Infomaniak AI Services (LLM) · Mistral (solo TTS Echo).
+**Stack**: Next.js 15 (App Router) · Supabase (Postgres, Auth, Storage, pgvector) · container Docker su Infomaniak Jelastic · Infomaniak AI Services (LLM) · Mistral (solo TTS Echo).
 
 La piattaforma è chiusa in beta: le biografie pubblicate sono schede di prova. Lista d’attesa sulla home `/`; accesso su `/login`.
 

@@ -19,6 +19,8 @@ export type EmailTemplateId =
   | 'publication_returned'
   | 'publication_author_check'
   | 'publication_removed'
+  | 'completion_reminder'
+  | 'completion_paused'
   | 'reviewer_assigned'
   | 'report_immediate_author'
   | 'report_immediate_reviewer'

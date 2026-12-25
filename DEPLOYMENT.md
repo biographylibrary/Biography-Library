@@ -13,7 +13,7 @@ Related docs: [`README.md`](README.md) · [`PRD.md`](PRD.md) · [`SPEC.md`](SPEC
 
 | Layer                            | Service                                                                 |
 | -------------------------------- | ----------------------------------------------------------------------- |
-| Frontend + API routes            | Next.js 13 (App Router), hosted on Infomaniak Jelastic (Node container) |
+| Frontend + API routes            | Next.js 15 (App Router), hosted on Infomaniak Jelastic (Node container) |
 | Database + Auth + Edge Functions | Supabase (managed Postgres + Deno runtime)                              |
 | AI provider                      | Infomaniak AI Services (OpenAI-compatible, hosted in CH)                 |
 | Development environment          | Bolt (browser-based IDE) → GitHub                                       |
@@ -152,7 +152,7 @@ To deploy a new version:
 
 The `next.config.js` has `images: { unoptimized: true }` because the Jelastic container does not run the Next.js image optimization server. All biography photos are served directly from Supabase Storage URLs.
 
-**`sharp` in the image (photo processing).** The standalone output of Next 13.5 does not contain the native `sharp` binary, so the `Dockerfile` copies `node_modules/@img` from the build stage into the runtime image (see the comment there). Without that line the photo route answers 500 ("Could not load the sharp module") only in production. The workflow `.github/workflows/docker-image.yml` builds the image and checks that `sharp` loads in it; it runs on pull requests that touch the Dockerfile, `package.json`, `next.config.js` or the photo route, and on demand. If the build platform ever changes (for example to arm64), the `@img` copy keeps working because it copies the whole folder, but re-run that workflow.
+**`sharp` in the image (photo processing).** File tracing may miss the native `sharp` binary, so the `Dockerfile` copies `node_modules/@img` from the build stage into the runtime image (see the comment there). Without that line the photo route answers 500 ("Could not load the sharp module") only in production. The workflow `.github/workflows/docker-image.yml` builds the image and checks that `sharp` loads in it; it runs on pull requests that touch the Dockerfile, `package.json`, `next.config.js` or the photo route, and on demand. If the build platform ever changes (for example to arm64), the `@img` copy keeps working because it copies the whole folder, but re-run that workflow.
 
 **Request body size.** Photos are uploaded to `/api/biography/[id]/media` and can be up to 20 MB. If a reverse proxy (nginx on the Jelastic node) limits the body size, raise it to at least 21 MB; a rejected upload shows up as HTTP 413.
 
@@ -204,6 +204,27 @@ Platform-wide maintenance is controlled from **Admin → Overview → Maintenanc
 Use the same toggle in the admin overview. The site reopens for everyone as soon as the flag is cleared (middleware cache is ~10 seconds).
 
 **Fail-open:** if the maintenance flag cannot be read from the database, the site stays open and the failure is logged.
+
+## Backups
+
+Supabase keeps 7 days of database backups and none of the files. `scripts/run-backup-cron.sh` adds a nightly copy of both, encrypted, on the Jelastic node, and deletes copies after 30 days, as the privacy notice says.
+
+**Once, on a trusted computer** (never on the server): create the key pair and keep `private.pem` in the password manager. Without it no copy can be opened.
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -aes256 -out private.pem
+openssl pkey -in private.pem -pubout -out public.pem
+```
+
+**Once, on the node**: `mkdir -p /opt/bl-backup && chmod 700 /opt/bl-backup`, copy `public.pem` there and write `db.env` (mode 600) with `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` of the Supabase session pooler. Run the script by hand once, then add the crontab line:
+
+```cron
+40 2 * * * /opt/bl-app/scripts/run-backup-cron.sh >> /var/log/bl-backup.log 2>&1
+```
+
+These files are not app variables and do not belong in `.env.example`.
+
+**Restore**: copy one folder of `/opt/bl-backup` to a trusted computer, run `scripts/open-backup.sh FOLDER private.pem OUT`, then `pg_restore` into a new project and check it before switching. Try it at least twice a year: a copy that was never opened is only a hope.
 
 ## Database migrations
 
