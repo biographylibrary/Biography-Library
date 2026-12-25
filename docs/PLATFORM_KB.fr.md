@@ -1,6 +1,6 @@
 # Biography Library — Base de connaissances de la plateforme
 
-Version: 1.36 — 2026-12-25
+Version: 1.37 — 2026-12-25
 
 <!-- internal -->
 Langue de cette traduction : français. Aligner sur docs/PLATFORM_KB.md (EN). Après toute modification : npm run kb:sync.
@@ -38,7 +38,7 @@ Votre voix : dans les Paramètres, vous pouvez signer un consentement écrit pou
 
 Textes mis à jour : quand la politique de confidentialité ou les Conditions changent de façon substantielle, l’application vous demande de les accepter. Sans accepter, vous pouvez toujours lire et télécharger votre biographie ou supprimer votre compte.
 
-Nouveautés : quand une fonction importante arrive, l’accueil affiche un avis qui l’explique. Il reste jusqu’à ce que vous choisissiez « J’ai compris », sur chaque appareil que vous utilisez.
+Nouveautés : quand une fonction importante arrive, l’accueil affiche un avis qui l’explique. Il reste jusqu’à ce que vous choisissiez « J’ai compris », sur chaque appareil que vous utilisez. S’il y en a plusieurs, vous voyez le plus récent et « Voir les nouveautés précédentes » ouvre les autres.
 
 <!-- internal -->
 Non disponible pour les comptes de l’équipe.
@@ -117,6 +117,8 @@ L’importation conserve le texte placé avant le premier titre, les retours à 
 « Choisir un enregistrement audio » accepte un message vocal ou un enregistrement fait hors de l’app : les formats les plus courants des téléphones (M4A, MP3, WAV, OGG, AMR et autres), jusqu’à 2 heures et 300 Mo, un seul à la fois. Un long enregistrement est divisé aux pauses, transformé en texte et montré en aperçu avant d’être ajouté à la page. Dans « Raconter », sous chaque question, « Utiliser un enregistrement que j’ai déjà » fait de même et le texte va dans ce sujet. Notre serveur, en Suisse, convertit le fichier et le supprime aussitôt après ; Infomaniak le transforme en texte. Les fonctions d’IA doivent être activées.
 
 Fichiers d’une biographie publiée. Le PDF définitif, le fichier texte et le fichier Word sont créés juste après la publication, car c’est seulement alors qu’ils ont une date et une adresse permanente : cela peut prendre quelques minutes. Ils ne s’ouvrent que pour les personnes qui peuvent lire la biographie. Si la biographie devient privée, revient au brouillon ou est supprimée, le lien ne les ouvre plus.
+
+Le nom dans la fiche. La dernière page du livre et les fichiers conservés portent une fiche avec le nom de la personne. Dans une autobiographie, c’est le nom de l’auteur ; dans un mémorial, c’est la personne évoquée. Pour écrire votre nom autrement, ouvrez Outils, Mes données : le titre du livre ne change pas.
 
 ## translations
 <!-- public-title: Traductions -->

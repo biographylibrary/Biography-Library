@@ -836,7 +836,6 @@ export default function BiographyEditorPage() {
           author_name: authorNameRef.current,
           content: contentRef.current,
           content_freeflow: contentFreeflowRef.current,
-          name_as_written: titleRef.current,
         },
         isMemorial,
         visibility: privacyRef.current,
@@ -2724,17 +2723,21 @@ export default function BiographyEditorPage() {
 
       <PermanenceDialog
         biographyId={id}
-        nameAsWritten={title}
+        defaultName={biographyType === 'memorial' ? title : authorName}
         recordLanguageTag={recordLanguageTag}
         recordScript={recordScript}
         biographyType={biographyType}
         disabled={isFrozen || statusLocksText}
         open={showPermanencePanel}
         onOpenChange={setShowPermanencePanel}
-        onNameSaved={(name) => {
-          setTitle(name);
-          markDirty();
-        }}
+        onNameSaved={
+          biographyType === 'memorial'
+            ? (name) => {
+                setTitle(name);
+                markDirty();
+              }
+            : undefined
+        }
       />
 
       {!translationOf ? (

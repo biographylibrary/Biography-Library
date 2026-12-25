@@ -914,6 +914,7 @@ export interface Translations {
   };
   whatsNew: {
     title: string;
+    older: string;
     close: string;
   };
   appVersion: {
@@ -3254,6 +3255,7 @@ export const translations: Record<Language, Translations> = {
     },
     whatsNew: {
       title: 'What’s new',
+      older: 'See earlier news',
       close: 'Got it',
     },
     appVersion: {
@@ -5602,6 +5604,7 @@ export const translations: Record<Language, Translations> = {
     },
     whatsNew: {
       title: 'Novità',
+      older: 'Vedi le novità precedenti',
       close: 'Ho capito',
     },
     appVersion: {
@@ -7951,6 +7954,7 @@ export const translations: Record<Language, Translations> = {
     },
     whatsNew: {
       title: 'Nouveautés',
+      older: 'Voir les nouveautés précédentes',
       close: 'J’ai compris',
     },
     appVersion: {
@@ -10299,6 +10303,7 @@ export const translations: Record<Language, Translations> = {
     },
     whatsNew: {
       title: 'Neuigkeiten',
+      older: 'Frühere Neuigkeiten ansehen',
       close: 'Verstanden',
     },
     appVersion: {

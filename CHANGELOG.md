@@ -6,6 +6,14 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### The record names the person, not the book (2026-12-26)
+
+Migration `20261230100000_record_name_is_the_person.sql`, to be applied **after** the deploy.
+
+- **Record card** — in an autobiography NAME is the author; it was the book title, copied into `name_as_written` at every save. The column now holds only a name the author wrote differently in «My details», and saving it there no longer renames the book.
+- **What's new** — Home shows the latest notice; earlier ones open on request.
+- **Installed app** — the label under the icon is «Biography» instead of «BioLib».
+
 ### Biography path: import, saved text, publication, files (2026-12-25)
 
 Migration `20261229100000_biography_exports_private.sql`, to be applied **after** the deploy.

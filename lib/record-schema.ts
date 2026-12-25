@@ -61,6 +61,18 @@ const RESOLVER_NOTE = {
   de: 'Die Adresse oben ist nicht Teil der Kennung und kann sich ändern; die Kennung ändert sich nie. Die vollständige Spezifikation ist zusammen mit diesem Dokument hinterlegt.',
 } as const;
 
+/**
+ * Nome della persona di cui si racconta la vita. `name_as_written` c'è solo se l'autore l'ha
+ * scritto diverso: altrimenti vale chi firma l'autobiografia, o la persona ricordata. Il titolo
+ * è l'ultima risorsa, perché «La mia storia» non è il nome di nessuno.
+ */
+export function recordName(
+  bio: Pick<PermanenceExportBiography, 'name_as_written' | 'subject_name' | 'author_name' | 'biography_type' | 'title'>
+): string {
+  const person = bio.biography_type === 'memorial' ? bio.subject_name : bio.author_name;
+  return bio.name_as_written?.trim() || person?.trim() || bio.title?.trim() || '';
+}
+
 /** Ordine fisso. residence e relation si ripetono, almeno una volta. */
 export const RECORD_ROW_ORDER = [
   'banner',
@@ -235,11 +247,7 @@ export function buildRecordCard(
   const direction = bio.record_direction?.trim() || 'ltr';
   push(rows, data, 'language', writeValue(dir, bil(lang, 'language'), `${endonym} (${tag}, ${script}, ${direction})`));
 
-  const name =
-    bio.name_as_written?.trim() ||
-    (bio.biography_type === 'memorial' ? bio.subject_name : null)?.trim() ||
-    bio.title?.trim() ||
-    unk;
+  const name = recordName(bio) || unk;
   push(rows, data, 'name', writeValue(dir, bil(lang, 'name'), name));
   push(rows, data, 'romanized', writeValue(dir, bil(lang, 'romanized'), bio.name_romanized?.trim() || unk));
 

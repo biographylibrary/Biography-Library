@@ -1,27 +1,27 @@
 {
-  "version": "1.36",
+  "version": "1.37",
   "date": "2026-12-25",
-  "hash": "e87448f54618a2130b592102be156ebc7e554508132f17b2d9ac570e748ebd97",
+  "hash": "ae0af19733927930fb5b200eb957eae2091021e09b9a6cc5fab7f92e1d18253f",
   "languages": {
     "en": {
-      "version": "1.36",
+      "version": "1.37",
       "date": "2026-12-25",
-      "hash": "2a1aa211aedead2582ccd90941d5b597ce7cf4c62ef72f8cb19735671b4dcec2"
+      "hash": "958f2661b7d80eed5cf9f28a3b31f1e15fc3d9851d25128ca4cf3592215f4635"
     },
     "it": {
-      "version": "1.36",
+      "version": "1.37",
       "date": "2026-12-25",
-      "hash": "5a6b5a631d786bcc9ef318c225f4f8244de25c7c7973df11f3741e1f5db05005"
+      "hash": "36e6388f0be0a9279f68895b17fefbc174b23a70c4cda27e51950fbd4cdd66f0"
     },
     "fr": {
-      "version": "1.36",
+      "version": "1.37",
       "date": "2026-12-25",
-      "hash": "62fbe86968287e75491d5c4745342201f98b3b5ff3b27061e22b151076abd9c5"
+      "hash": "1977bed7d1a2b0c6279214c4244da2080ed201ebbcc36db92432ac9c8677d76b"
     },
     "de": {
-      "version": "1.36",
+      "version": "1.37",
       "date": "2026-12-25",
-      "hash": "874a5576dad4d09cb5fa08871a129ceee79eaf091340b35c65685e640b32aad8"
+      "hash": "e9d47962d7a2566624eb8a96c4d9e48e240dbe798486f7209124670624a86674"
     }
   }
 }
