@@ -2,9 +2,11 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Loader2, Mic, Pause, Square, Volume2 } from 'lucide-react';
+import { Check, FileAudio, Loader2, Mic, Pause, Square, Volume2 } from 'lucide-react';
 import { EchoSavedRecordings } from '@/components/echo/EchoSavedRecordings';
 import { Logo } from '@/components/logo';
+import { AUDIO_IMPORT_ACCEPT } from '@/lib/audio-import-limits';
+import { useAudioImport } from '@/lib/echo/use-audio-import';
 import { formatEchoClock, ECHO_MAX_RECORDING_SECONDS } from '@/lib/echo/recording-limits';
 import { useVoiceRecorder, type EchoVoiceNotice } from '@/lib/echo/use-voice-recorder';
 import { CORRECTION_TEXT_MAX_CHARS } from '@/lib/ai/correction';
@@ -295,10 +297,19 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
     onNotice: setNotice,
   });
   const { phase, paused } = recorder;
+  const audio = useAudioImport({
+    userId,
+    biographyId,
+    speechLanguage,
+    accessToken,
+    onText: onTranscript,
+    onError: (text) => setNotice({ kind: 'error', text }),
+  });
+  const audioInputRef = useRef<HTMLInputElement>(null);
   useWorkInProgress(draft !== null || fix !== null || thinking || saving);
 
   // A ogni cambio di schermata si riparte dall'alto e chi usa un lettore di schermo sente il titolo.
-  const view = phase !== 'idle' ? phase : thinking ? 'thinking' : screen;
+  const view = audio.busy ? 'importing' : phase !== 'idle' ? phase : thinking ? 'thinking' : screen;
   useEffect(() => {
     if (state !== 'ready') return;
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -556,6 +567,28 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
       );
     }
 
+    if (audio.busy) {
+      return (
+        <>
+          {panel(
+            <>
+              <h1 tabIndex={-1} className={title}>
+                {t.audioImport.title}
+              </h1>
+              <p role="status">{audio.status}</p>
+              <p>{t.audioImport.keepOpen}</p>
+              <Loader2 aria-hidden className="h-10 w-10 animate-spin" />
+            </>
+          )}
+          {actions(
+            <button type="button" className={button} onClick={audio.cancel}>
+              {t.common.cancel}
+            </button>
+          )}
+        </>
+      );
+    }
+
     if (phase === 'transcribing') {
       return panel(
         <>
@@ -666,6 +699,33 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                 <button type="button" className={button} onClick={() => go('topics')}>
                   {copy.changeTopic}
                 </button>
+                <button
+                  type="button"
+                  className={button}
+                  disabled={!accessToken}
+                  onClick={() => {
+                    stopReading();
+                    setSpeaking('no');
+                    setNotice(null);
+                    audioInputRef.current?.click();
+                  }}
+                >
+                  <FileAudio aria-hidden className="h-[1.3em] w-[1.3em]" />
+                  {t.audioImport.tellButton}
+                </button>
+                <input
+                  ref={audioInputRef}
+                  type="file"
+                  accept={AUDIO_IMPORT_ACCEPT}
+                  className="hidden"
+                  aria-label={t.audioImport.tellButton}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    purposeRef.current = 'new';
+                    if (file) void audio.start(file);
+                  }}
+                />
               </>
             )}
           </>
@@ -1092,7 +1152,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
     }
   };
 
-  const busy = phase !== 'idle' || thinking;
+  const busy = phase !== 'idle' || audio.busy || thinking;
   const goBack = () => {
     const previous: Partial<Record<Screen, Screen>> = {
       redo: 'review',

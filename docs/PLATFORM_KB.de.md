@@ -1,6 +1,6 @@
 # Biography Library — Plattform-Wissensbasis
 
-Version: 1.30 — 2026-12-24
+Version: 1.31 — 2026-12-25
 
 <!-- internal -->
 Sprache dieser Übersetzung: Deutsch. An docs/PLATFORM_KB.md (EN) ausrichten. Nach jeder Änderung: npm run kb:sync.
@@ -58,7 +58,7 @@ Es gibt keinen separaten Konversationsmodus. Die Biografie ist eine einzige Seit
 ## editor_interface
 <!-- public-title: Der Editor -->
 
-Der Editor hat keine obere Leiste. Im linken Menü: Titel (Klick zum Umbenennen), so groß wie die Kapiteltitel, und Autorenname, dann die Kapitelliste, die sich nur füllt, wenn ein Kapiteltitel gesetzt ist. Unten: Speicherstatus, Text importieren immer sichtbar, dann Exportieren immer sichtbar, eine Linie, dann Werkzeuge. Darin: Sichtbarkeit (öffnet ein Fenster zur Auswahl zwischen Privat als Standard, Familie mit kopierbarem Link zum Lesen ohne Konto, und Öffentlich mit Lizenzauswahl), Meine Angaben oder Wer diese Person war, Notizen, Fotos, Buchstruktur, Überprüfung und Veröffentlichung. Bei einem Original wird die Textsprache unter Werkzeuge, Sprache des Textes gewählt; die Schaltfläche Sprache neben der Schriftgröße führt dorthin. Auf Smartphone und Tablet öffnet dasselbe Menü das Symbol links in der Kopfzeile. 
+Der Editor hat keine obere Leiste. Im linken Menü: Titel (Klick zum Umbenennen), so groß wie die Kapiteltitel, und Autorenname, dann die Kapitelliste, die sich nur füllt, wenn ein Kapiteltitel gesetzt ist. Unten: Speicherstatus, Text oder Audio importieren immer sichtbar, dann Exportieren immer sichtbar, eine Linie, dann Werkzeuge. Darin: Sichtbarkeit (öffnet ein Fenster zur Auswahl zwischen Privat als Standard, Familie mit kopierbarem Link zum Lesen ohne Konto, und Öffentlich mit Lizenzauswahl), Meine Angaben oder Wer diese Person war, Notizen, Fotos, Buchstruktur, Überprüfung und Veröffentlichung. Bei einem Original wird die Textsprache unter Werkzeuge, Sprache des Textes gewählt; die Schaltfläche Sprache neben der Schriftgröße führt dorthin. Auf Smartphone und Tablet öffnet dasselbe Menü das Symbol links in der Kopfzeile. 
 <!-- internal -->
 Admin ist nur im Kontomenü rechts, in jeder Größe.
 <!-- /internal -->
@@ -90,7 +90,9 @@ Buchstruktur-Panel: optionales Vorspann (Widmung, Epigraph, Vorwort) und Nachspa
 ## import_export
 <!-- public-title: Importieren und exportieren -->
 
-Text importieren ist immer sichtbar, direkt vor Exportieren. .txt, .rtf oder .docx werden auf die Seite eingefügt oder hochgeladen; eine .txt-, .rtf- oder .docx-Datei darf bis zu 5 MB groß sein. Ein digitales PDF, dessen Text sich auswählen lässt, wird ebenfalls angenommen, bis 30 MB. Zuerst wird gefragt, ob das Originalcover behalten werden soll. Wenn ja, ist dieses Bild Seite 1 des erzeugten PDF. Weicht die Form von der Buchseite ab (176×250 mm), wird es nicht gestreckt: es bleibt mittig mit einem beigen Rand, derselben Farbe wie die Rückseite. Passt die Form schon, füllt es die Seite. Fett, Kursiv und Titel bleiben nur, wenn die PDF-Schrift sie noch verzeichnet. Überschriften werden Kapitel. Text ohne Überschriften bleibt ganz. Der Innenteil wird neu als Text gesetzt, nicht als Foto der Seiten. Ist das PDF nur ein Foto oder ein Scan, wird das klar gesagt, ohne Schrifterkennung zu versprechen. Ist schon Text da, erscheint die Frage, ob er ersetzt oder der neue Text unten angefügt wird. Nichts ist vorausgewählt. Text importieren ist immer sichtbar, direkt vor Exportieren. Export ist PDF, Word und Text der ganzen Seite. Die exportierte Datei gehört Ihnen.
+Text oder Audio importieren ist immer sichtbar, direkt vor Exportieren. .txt, .rtf oder .docx werden auf die Seite eingefügt oder hochgeladen; eine .txt-, .rtf- oder .docx-Datei darf bis zu 5 MB groß sein. Ein digitales PDF, dessen Text sich auswählen lässt, wird ebenfalls angenommen, bis 30 MB. Zuerst wird gefragt, ob das Originalcover behalten werden soll. Wenn ja, ist dieses Bild Seite 1 des erzeugten PDF. Weicht die Form von der Buchseite ab (176×250 mm), wird es nicht gestreckt: es bleibt mittig mit einem beigen Rand, derselben Farbe wie die Rückseite. Passt die Form schon, füllt es die Seite. Fett, Kursiv und Titel bleiben nur, wenn die PDF-Schrift sie noch verzeichnet. Überschriften werden Kapitel. Text ohne Überschriften bleibt ganz. Der Innenteil wird neu als Text gesetzt, nicht als Foto der Seiten. Ist das PDF nur ein Foto oder ein Scan, wird das klar gesagt, ohne Schrifterkennung zu versprechen. Ist schon Text da, erscheint die Frage, ob er ersetzt oder der neue Text unten angefügt wird. Nichts ist vorausgewählt. Text oder Audio importieren ist immer sichtbar, direkt vor Exportieren. Export ist PDF, Word und Text der ganzen Seite. Die exportierte Datei gehört Ihnen.
+
+«Audioaufnahme auswählen» nimmt eine Sprachnachricht oder eine ausserhalb der App gemachte Aufnahme an: die gängigsten Formate von Telefonen (M4A, MP3, WAV, OGG, AMR und andere), bis zu 2 Stunden und 300 MB, jeweils eine. Eine lange Aufnahme wird in den Pausen geteilt, in Text umgewandelt und als Vorschau gezeigt, bevor Sie sie der Seite hinzufügen. In «Erzählen» macht unter jeder Frage «Eine vorhandene Aufnahme verwenden» dasselbe, und der Text kommt zu diesem Thema. Unser Server in der Schweiz wandelt die Datei um und löscht sie gleich danach; Infomaniak macht daraus den Text. Die KI-Funktionen müssen eingeschaltet sein.
 
 ## translations
 <!-- public-title: Übersetzungen -->
@@ -109,7 +111,7 @@ Siehe memorial_review_window: 30 Tage über provisional_until, kein Status provi
 ## faq
 <!-- public-title: Häufig gestellte Fragen -->
 
-FAQ: Ein Konto = eine Biografie (Autobiografie ODER Gedenkbuch). Eine weitere? Separates Konto mit anderer E-Mail. Neue Konten stehen auf der Warteliste und sehen nur das Anmeldedatum, nie die Wartenummer. Keine Biografie eines lebenden Freundes. Notizen sind privat und werden nicht exportiert. Die Biografie ist eine einzige Seite. Echo steht darunter; der schwarze Streifen blendet den Chat aus. Keine festen Lebenskapitel und kein Freitextmodus. Text importieren ist immer sichtbar, direkt vor Exportieren, und nimmt Word oder PDF an: Überschriften werden Kapitel. Exportieren umfasst die ganze Seite. Die Überprüfung blockiert nur, wenn die Seite leer ist. Nach dem Tod ist die Autobiografie eingefroren. Jede Biografie hat eine dauerhafte UM-Kennung. Öffentliche Gedenkbücher in den ersten 30 Tagen bleiben im Katalog. Kein kommerzielles KI-Training auf dem Archiv.
+FAQ: Ein Konto = eine Biografie (Autobiografie ODER Gedenkbuch). Eine weitere? Separates Konto mit anderer E-Mail. Neue Konten stehen auf der Warteliste und sehen nur das Anmeldedatum, nie die Wartenummer. Keine Biografie eines lebenden Freundes. Notizen sind privat und werden nicht exportiert. Die Biografie ist eine einzige Seite. Echo steht darunter; der schwarze Streifen blendet den Chat aus. Keine festen Lebenskapitel und kein Freitextmodus. Text oder Audio importieren ist immer sichtbar, direkt vor Exportieren, und nimmt Word oder PDF an: Überschriften werden Kapitel. Exportieren umfasst die ganze Seite. Die Überprüfung blockiert nur, wenn die Seite leer ist. Nach dem Tod ist die Autobiografie eingefroren. Jede Biografie hat eine dauerhafte UM-Kennung. Öffentliche Gedenkbücher in den ersten 30 Tagen bleiben im Katalog. Kein kommerzielles KI-Training auf dem Archiv.
 
 ## offline_manual
 <!-- public-title: Dieses Handbuch offline nutzen -->

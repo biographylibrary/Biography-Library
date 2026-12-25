@@ -6,7 +6,10 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { resendConfirmation, resendErrorText } from '@/lib/client/resend-confirmation';
 import { Logo } from '@/components/logo';
 import { Loader as Loader2, Mail, CircleCheck as CheckCircle2, CircleAlert as AlertCircle, RefreshCw } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -28,7 +31,9 @@ export default function VerifyEmailPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const emailFromUrl = searchParams.get('email') ?? '';
-  const emailForResend = user?.email ?? emailFromUrl;
+  const knownEmail = user?.email || emailFromUrl;
+  const [typedEmail, setTypedEmail] = useState('');
+  const emailForResend = knownEmail || typedEmail.trim();
 
   useEffect(() => {
     const errorParam = searchParams.get('error');
@@ -81,15 +86,12 @@ export default function VerifyEmailPage() {
     if (!emailForResend || resendCooldown > 0) return;
     setResendLoading(true);
     setResendSuccess(false);
-    const redirectTo = typeof window !== 'undefined'
-      ? `${window.location.origin}/auth/callback`
-      : '/auth/callback';
-    await supabase.auth.resend({
-      type: 'signup',
-      email: emailForResend,
-      options: { emailRedirectTo: redirectTo },
-    });
+    const { error } = await resendConfirmation(emailForResend);
     setResendLoading(false);
+    if (error) {
+      toast.error(resendErrorText(error, t.toast));
+      return;
+    }
     setResendSuccess(true);
     startCooldown();
   };
@@ -104,6 +106,18 @@ export default function VerifyEmailPage() {
     }
     setCheckingStatus(false);
   };
+
+  const emailField = (
+    <Input
+      type="email"
+      autoComplete="email"
+      aria-label={t.auth.email}
+      placeholder={t.auth.email}
+      value={typedEmail}
+      onChange={(e) => setTypedEmail(e.target.value)}
+      className="bg-background text-foreground"
+    />
+  );
 
   return (
     <div className="h-full flex flex-col bg-background">
@@ -143,12 +157,15 @@ export default function VerifyEmailPage() {
                   {t.auth.verifyEmailFailedDetail}
                 </p>
               </div>
-              {emailForResend && (
+              {!knownEmail && emailField}
+              {resendSuccess ? (
+                <p role="status" className="text-sm">{t.auth.verifyEmailResendSuccessInline}</p>
+              ) : (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleResend}
-                  disabled={resendLoading || resendCooldown > 0}
+                  disabled={resendLoading || !emailForResend || resendCooldown > 0}
                 >
                   {resendLoading ? (
                     <>
@@ -172,9 +189,9 @@ export default function VerifyEmailPage() {
                 <h2 className="text-xl font-serif" style={{ color: brandHex.ink }}>
                   {t.auth.verifyEmailTitle}
                 </h2>
-                {emailForResend && (
+                {knownEmail && (
                   <p className="text-sm" style={{ color: brandHex.ink }}>
-                    {emailForResend}
+                    {knownEmail}
                   </p>
                 )}
                 <p className="text-sm" style={{ color: brandHex.ink }}>
@@ -192,6 +209,7 @@ export default function VerifyEmailPage() {
               </div>
 
               <div className="flex flex-col gap-2 w-full">
+                {!knownEmail && emailField}
                 <Button
                   variant="outline"
                   size="sm"

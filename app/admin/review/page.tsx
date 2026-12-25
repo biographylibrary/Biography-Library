@@ -4,7 +4,8 @@ import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { ClipboardList, ExternalLink, CircleCheck as CheckCircle, Circle as XCircle, Inbox, ChevronDown, ChevronRight, TriangleAlert as AlertTriangle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { createNotification } from '@/lib/notifications-service';
+import { sendAuthorEmailFromClient } from '@/lib/client/send-author-email';
+import { toast } from 'sonner';
 import { runAdminBiographyAction } from '@/lib/admin/biography-actions-client';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useAuth } from '@/lib/auth-context';
@@ -289,7 +290,7 @@ function ReviewQueueContent() {
 
     if (error) {
       setActionLoading(null);
-      alert(t.admin.reviewApproveError);
+      toast.error(t.admin.reviewApproveError);
       return;
     }
 
@@ -306,7 +307,13 @@ function ReviewQueueContent() {
         .in('status', ['unassigned', 'assigned', 'in_review']);
     }
 
-    await createNotification(bio.author_id, t.notifications.biographyApproved);
+    const notified = await sendAuthorEmailFromClient({
+      userId: bio.author_id,
+      templateId: 'publication_published',
+      biographyId: bio.id,
+      notificationMessage: t.notifications.biographyApproved,
+    });
+    if (!notified) toast.error(t.admin.reviewNotifyError);
     setItems((prev) => prev.filter((b) => b.id !== bio.id));
     setActionLoading(null);
   };
@@ -328,7 +335,7 @@ function ReviewQueueContent() {
 
     if (error) {
       setActionLoading(null);
-      alert(t.admin.reviewRejectError);
+      toast.error(t.admin.reviewRejectError);
       return;
     }
 
@@ -371,7 +378,14 @@ function ReviewQueueContent() {
       notificationMessage = t.notifications.biographyRejected + reason;
     }
 
-    await createNotification(bio.author_id, notificationMessage);
+    const notified = await sendAuthorEmailFromClient({
+      userId: bio.author_id,
+      templateId: 'publication_returned',
+      biographyId: bio.id,
+      vars: { reviewerMessage: reason },
+      notificationMessage,
+    });
+    if (!notified) toast.error(t.admin.reviewNotifyError);
     setItems((prev) => prev.filter((b) => b.id !== bio.id));
     setRejectOpenId(null);
     setRejectReason('');

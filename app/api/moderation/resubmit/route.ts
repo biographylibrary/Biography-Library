@@ -46,20 +46,64 @@ export async function POST(req: NextRequest) {
     .eq('id', biographyId)
     .eq('user_id', auth.user.id)
     .eq('status', 'revision_requested')
-    .select('id')
+    .select('id, content_freeflow')
     .maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!moved) return NextResponse.json({ error: 'Nothing to resubmit' }, { status: 400 });
 
-  const { data: report } = await svc
+  // Il libro e il PDF pubblicati riportano ancora il testo contestato: valgono solo dopo la correzione.
+  const correctedText = (moved as { content_freeflow?: string | null }).content_freeflow;
+  const { error: finalError } = await svc
+    .from('biographies')
+    .update({
+      final_pdf_url: null,
+      ...(correctedText?.trim() ? { final_version: correctedText } : {}),
+    })
+    .eq('id', biographyId);
+  if (finalError) {
+    await svc.from('biographies').update({ status: 'revision_requested' }).eq('id', biographyId);
+    return NextResponse.json({ error: 'server_error' }, { status: 500 });
+  }
+
+  const { data: reports } = await svc
     .from('moderation_reports')
-    .select('id')
+    .select('id, decision, decided_by, appeal_status')
     .eq('biography_id', biographyId)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const reportId = (report as { id: string } | null)?.id ?? null;
+    .order('created_at', { ascending: false });
+  const list = (reports ?? []) as Array<{
+    id: string;
+    decision: string | null;
+    decided_by: string | null;
+    appeal_status: string | null;
+  }>;
+  const report = list.find((r) => r.decision === 'request_edit') ?? list[0];
+  const reportId = report?.id ?? null;
+  const reviewerId = report?.decided_by ?? null;
   if (reportId) {
+    // Torna fra le segnalazioni da decidere: chiusa, nessuna schermata permetterebbe di approvare la correzione.
+    const { error: reopenError } = await svc
+      .from('moderation_reports')
+      .update({
+        status: 'unassigned',
+        decision: null,
+        decided_by: null,
+        decided_at: null,
+        assigned_to: null,
+        assigned_moderator_id: null,
+        reviewed_by: null,
+        reviewed_at: null,
+        author_reminder_7_sent_at: null,
+        author_reminder_25_sent_at: null,
+        ...(report.appeal_status === 'pending' ? {} : { appeal_status: null, appeal_decided_at: null }),
+      })
+      .eq('id', reportId);
+    if (reopenError) console.error('[moderation/resubmit] report not reopened', reopenError.message);
+    if (reviewerId) {
+      await svc.from('user_notifications').insert({
+        user_id: reviewerId,
+        message: 'An author sent the revision you asked for. The report is open again.',
+      });
+    }
     await writeModerationMessage(svc, {
       reportId,
       senderId: auth.user.id,

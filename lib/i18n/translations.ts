@@ -105,6 +105,7 @@ export interface Translations {
     useAnotherEmail: string;
     resendCooldown: string;
     resendNewConfirmEmail: string;
+    invalidCredentials: string;
     emailNotVerified: string;
     emailNotVerifiedDetail: string;
     mustAcceptTerms: string;
@@ -298,7 +299,6 @@ export interface Translations {
     customSections: string;
     additionalOptions: string;
     separateFiles: string;
-    includeMetadata: string;
     includeNotesTodos: string;
     cancel: string;
     export: string;
@@ -472,6 +472,7 @@ export interface Translations {
     importNoticeSectionsMode: string;
     importNoticeFreeflowMode: string;
     importConflictQuestion: string;
+    notSavedYet: string;
     importFreeFlowReplace: string;
     importFreeFlowAppend: string;
     bookStructureMainText: string;
@@ -731,6 +732,23 @@ export interface Translations {
     signOutEverywhereDescription: string;
     failed: string;
     staffNotAllowed: string;
+  };
+  audioImport: {
+    button: string;
+    tellButton: string;
+    hint: string;
+    privacy: string;
+    title: string;
+    keepOpen: string;
+    sending: string;
+    preparing: string;
+    writing: string;
+    writingPart: string;
+    oneAtATime: string;
+    errors: Record<
+      'not_audio' | 'too_long' | 'too_big' | 'busy' | 'network' | 'unauthorized' | 'ai_off' | 'failed',
+      string
+    >;
   };
   tell: {
     modeSimple: string;
@@ -1238,6 +1256,8 @@ export interface Translations {
     bioModal2Title: string;
     bioModal2Message: string;
     checkboxIrreversible: string;
+    /** La parola da scrivere: deve comparire uguale in bioInputPlaceholder. */
+    bioConfirmWord: string;
     bioInputPlaceholder: string;
     accountModal1Title: string;
     accountModal1Message: string;
@@ -1245,6 +1265,8 @@ export interface Translations {
     accountModal2Title: string;
     accountModal2Message: string;
     checkboxAllData: string;
+    /** La frase da scrivere: deve comparire uguale in accountInputPlaceholder. */
+    accountConfirmWord: string;
     accountInputPlaceholder: string;
     buttonCancel: string;
     buttonContinue: string;
@@ -1402,6 +1424,8 @@ export interface Translations {
     confirmRequestRevisionDetail: string;
     appealUphold: string;
     appealReject: string;
+    appealReason: string;
+    reviewNotifyError: string;
     notifyFrozenFromReport: string;
     moderationFreezeWhileReviewingDetail: string;
     takeOwnership: string;
@@ -1683,7 +1707,6 @@ export interface Translations {
     bioNotifyRestored: string;
     bioActionSuccess: string;
     bioActionError: string;
-    bioActionChapterCooldownError: string;
     bioActionFreeze: string;
     bioActionUnfreeze: string;
     bioActionFreezeConfirm: string;
@@ -2203,6 +2226,7 @@ export const translations: Record<Language, Translations> = {
       useAnotherEmail: 'Use another email address',
       resendCooldown: 'Resend in {seconds}s',
       resendNewConfirmEmail: 'Send new confirmation email',
+      invalidCredentials: 'Email or password not correct. Check them and try again.',
       emailNotVerified: 'Email not verified',
       emailNotVerifiedDetail: 'Please verify your email address to access Home.',
       mustAcceptTerms: 'Required — you must accept the terms to continue',
@@ -2406,7 +2430,6 @@ export const translations: Record<Language, Translations> = {
       customSections: 'Select specific sections',
       additionalOptions: 'Additional options',
       separateFiles: 'Split into separate files per section (.zip archive)',
-      includeMetadata: 'Include metadata (creation date, last modified)',
       includeNotesTodos: 'Include notes and reminders',
       cancel: 'Cancel',
       export: 'Export',
@@ -2583,6 +2606,7 @@ export const translations: Record<Language, Translations> = {
       importNoticeSectionsMode: 'The text goes onto the one page. If there is already text, you will be asked whether to replace it or add it at the end.',
       importNoticeFreeflowMode: 'The text is added to your biography as it is, keeping bold, italics and quotations. Headings become chapters in the sidebar.',
       importConflictQuestion: 'There is already text. Replace it, or add the new text at the end?',
+      notSavedYet: 'Not saved yet: we will try again on our own. Keep this window open.',
       importFreeFlowReplace: 'Replace',
       importFreeFlowAppend: 'Add at the end',
       bookStructureMainText: 'Main text',
@@ -2857,6 +2881,29 @@ export const translations: Record<Language, Translations> = {
       signOutEverywhereDescription: 'Useful if you have lost a phone. You will need the password to come back.',
       failed: 'That did not work. Check the connection and try again.',
       staffNotAllowed: 'Not available for staff accounts.',
+    },
+    audioImport: {
+      button: 'Choose an audio recording',
+      tellButton: 'Use a recording I already have',
+      hint: 'Voice messages and recordings from your phone, up to 2 hours. They become text you can read before keeping it.',
+      privacy: 'The recording is converted on our server and turned into text by Infomaniak, in Switzerland. We do not keep the audio.',
+      title: 'I’m turning your recording into text',
+      keepOpen: 'A long recording takes a few minutes. Keep this page open.',
+      sending: 'Sending the recording: {percent}%',
+      preparing: 'Preparing the recording…',
+      writing: 'Writing down the words…',
+      writingPart: 'Writing down the words: part {n} of {total}',
+      oneAtATime: 'Choose one recording at a time.',
+      errors: {
+        not_audio: 'I cannot open this file. Choose an audio recording, for example M4A, MP3 or WAV.',
+        too_long: 'This recording is longer than 2 hours. Divide it and import one piece at a time.',
+        too_big: 'This file is too large: the limit is 300 MB.',
+        busy: 'Too many recordings are being prepared right now. Try again in a few minutes.',
+        network: 'The connection was lost before the recording arrived. Check it and choose the file again.',
+        unauthorized: 'Your session has expired. Sign in again and choose the file again.',
+        ai_off: 'To turn a recording into text, switch on the AI features in Settings.',
+        failed: 'The recording could not be prepared. Please choose it again.',
+      },
     },
     tell: {
       modeSimple: 'Tell',
@@ -3240,7 +3287,7 @@ export const translations: Record<Language, Translations> = {
     },
     importDialog: {
       title: 'Import text into section "{sectionName}"',
-      titleFreeflow: 'Import text',
+      titleFreeflow: 'Import text or audio',
       titleWithSection: 'Import text into {sectionName}',
       titleNoSection: 'Import text into section',
       description: 'Upload a file or paste text to import',
@@ -3306,7 +3353,7 @@ export const translations: Record<Language, Translations> = {
     notesAndTodos: {
       title: 'Notes & Reminders',
       recordAudio: 'Record audio',
-      importText: 'Import text',
+      importText: 'Import text or audio',
       exportText: 'Export PDF or text',
       notesTab: 'Notes',
       todosTab: 'To Do',
@@ -3376,6 +3423,7 @@ export const translations: Record<Language, Translations> = {
       bioModal2Title: 'Final Confirmation',
       bioModal2Message: 'This is your last chance. Once deleted, this biography and all its content will be permanently removed from our servers. We cannot recover it.',
       checkboxIrreversible: 'I understand this action is irreversible',
+      bioConfirmWord: 'DELETE',
       bioInputPlaceholder: 'Type DELETE to confirm',
       accountModal1Title: 'Delete Your Account?',
       accountModal1Message: 'Deleting your account will permanently remove all your biographies, data, and profile. This action cannot be undone.',
@@ -3383,6 +3431,7 @@ export const translations: Record<Language, Translations> = {
       accountModal2Title: 'Permanent Account Deletion',
       accountModal2Message: 'This is irreversible. Once you delete your account:\n• All your biographies will be permanently deleted\n• Your profile and data will be removed\n• You cannot recover any information\n• This action complies with Swiss data protection laws (FADP/GDPR right to erasure)',
       checkboxAllData: 'I understand all my data will be permanently deleted',
+      accountConfirmWord: 'DELETE MY ACCOUNT',
       accountInputPlaceholder: 'Type DELETE MY ACCOUNT to confirm',
       buttonCancel: 'Cancel',
       buttonContinue: 'Continue',
@@ -3543,6 +3592,8 @@ export const translations: Record<Language, Translations> = {
       confirmRequestRevisionDetail: 'The biography leaves the public catalog. The author has 30 days to send a revision. It does not come back into view while that is open.',
       appealUphold: 'Accept the appeal',
       appealReject: 'Reject the appeal',
+      appealReason: 'Reason for the appeal',
+      reviewNotifyError: 'Decision saved, but the author could not be notified.',
       notifyFrozenFromReport: 'Your biography was frozen following a reader report. Please check your notifications.',
       moderationFreezeWhileReviewingDetail: 'The biography becomes read-only for the author and the report is closed.',
       takeOwnership: 'Take ownership',
@@ -3830,7 +3881,6 @@ export const translations: Record<Language, Translations> = {
       bioNotifyRestored: 'Your biography has been restored. You can review and republish it.',
       bioActionSuccess: 'Action completed successfully.',
       bioActionError: 'Failed to complete action.',
-      bioActionChapterCooldownError: 'Cannot publish yet: the yearly chapter cooldown between publications is still active.',
       bioActionFreeze: 'Freeze biography',
       bioActionUnfreeze: 'Unfreeze biography',
       bioActionFreezeConfirm: 'Freeze this biography?',
@@ -4308,6 +4358,7 @@ export const translations: Record<Language, Translations> = {
       useAnotherEmail: 'Usa un altro indirizzo email',
       resendCooldown: 'Reinvia tra {seconds}s',
       resendNewConfirmEmail: 'Invia nuova email di conferma',
+      invalidCredentials: 'Email o password non corretta. Controlla e riprova.',
       emailNotVerified: 'Email non verificata',
       emailNotVerifiedDetail: 'Per favore verifica il tuo indirizzo email per accedere alla Home.',
       mustAcceptTerms: 'Obbligatorio — devi accettare i termini per continuare',
@@ -4511,7 +4562,6 @@ export const translations: Record<Language, Translations> = {
       customSections: 'Seleziona sezioni specifiche',
       additionalOptions: 'Opzioni aggiuntive',
       separateFiles: 'Dividi in file separati per sezione (archivio .zip)',
-      includeMetadata: 'Includi metadati (data creazione, ultima modifica)',
       includeNotesTodos: 'Includi note e promemoria',
       cancel: 'Annulla',
       export: 'Esporta',
@@ -4688,6 +4738,7 @@ export const translations: Record<Language, Translations> = {
       importNoticeSectionsMode: 'Il testo va sul foglio unico. Se c’è già del testo, ti viene chiesto se sostituirlo o aggiungerlo in fondo.',
       importNoticeFreeflowMode: 'Il testo entra nella biografia così com\'è, con grassetto, corsivo e virgolette. I titoli diventano capitoli nella barra laterale.',
       importConflictQuestion: 'C\'è già un testo. Lo sostituisco o lo aggiungo in fondo?',
+      notSavedYet: 'Non è ancora salvato: riproviamo da soli. Tieni aperta questa finestra.',
       importFreeFlowReplace: 'Sostituisci',
       importFreeFlowAppend: 'Aggiungi in fondo',
       bookStructureMainText: 'Testo principale',
@@ -4964,6 +5015,29 @@ export const translations: Record<Language, Translations> = {
       signOutEverywhereDescription: 'Utile se hai perso un telefono. Per rientrare servirà la password.',
       failed: 'Non è riuscito. Controlla la connessione e riprova.',
       staffNotAllowed: 'Non disponibile per gli account dello staff.',
+    },
+    audioImport: {
+      button: 'Scegli una registrazione audio',
+      tellButton: 'Uso una registrazione che ho già',
+      hint: 'Messaggi vocali e registrazioni del telefono, fino a 2 ore. Diventano un testo che rileggi prima di tenerlo.',
+      privacy: 'La registrazione viene convertita sul nostro server e trasformata in testo da Infomaniak, in Svizzera. Non conserviamo l’audio.',
+      title: 'Trasformo la tua registrazione in testo',
+      keepOpen: 'Per una registrazione lunga serve qualche minuto. Tieni aperta questa pagina.',
+      sending: 'Invio la registrazione: {percent}%',
+      preparing: 'Preparo la registrazione…',
+      writing: 'Scrivo le parole…',
+      writingPart: 'Scrivo le parole: parte {n} di {total}',
+      oneAtATime: 'Scegli una registrazione alla volta.',
+      errors: {
+        not_audio: 'Non riesco ad aprire questo file. Scegli una registrazione audio, per esempio M4A, MP3 o WAV.',
+        too_long: 'Questa registrazione dura più di 2 ore. Dividila e importa un pezzo alla volta.',
+        too_big: 'Questo file è troppo grande: il limite è 300 MB.',
+        busy: 'In questo momento si stanno preparando troppe registrazioni. Riprova tra qualche minuto.',
+        network: 'La connessione è caduta prima che la registrazione arrivasse. Controllala e scegli di nuovo il file.',
+        unauthorized: 'La sessione è scaduta. Accedi di nuovo e scegli ancora il file.',
+        ai_off: 'Per trasformare una registrazione in testo, accendi le funzioni di intelligenza artificiale nelle Impostazioni.',
+        failed: 'Non sono riuscito a preparare la registrazione. Sceglila di nuovo.',
+      },
     },
     tell: {
       modeSimple: 'Racconta',
@@ -5347,7 +5421,7 @@ export const translations: Record<Language, Translations> = {
     },
     importDialog: {
       title: 'Importa testo nella sezione "{sectionName}"',
-      titleFreeflow: 'Importa testo',
+      titleFreeflow: 'Importa testo o audio',
       titleWithSection: 'Importa testo in {sectionName}',
       titleNoSection: 'Importa testo nella sezione',
       description: 'Carica un file o incolla il testo da importare',
@@ -5413,7 +5487,7 @@ export const translations: Record<Language, Translations> = {
     notesAndTodos: {
       title: 'Note e Promemoria',
       recordAudio: 'Registra audio',
-      importText: 'Importa testo',
+      importText: 'Importa testo o audio',
       exportText: 'Esporta PDF o testo',
       notesTab: 'Note',
       todosTab: 'Da Fare',
@@ -5483,6 +5557,7 @@ export const translations: Record<Language, Translations> = {
       bioModal2Title: 'Conferma Finale',
       bioModal2Message: 'Questa è la tua ultima opportunità. Una volta eliminata, questa biografia e tutto il suo contenuto saranno rimossi permanentemente dai nostri server. Non potremo recuperarli.',
       checkboxIrreversible: 'Comprendo che questa azione è irreversibile',
+      bioConfirmWord: 'ELIMINA',
       bioInputPlaceholder: 'Scrivi ELIMINA per confermare',
       accountModal1Title: 'Eliminare il Tuo Account?',
       accountModal1Message: "L'eliminazione del tuo account rimuoverà permanentemente tutte le tue biografie, dati e profilo. Questa azione non può essere annullata.",
@@ -5490,6 +5565,7 @@ export const translations: Record<Language, Translations> = {
       accountModal2Title: 'Eliminazione Permanente Account',
       accountModal2Message: 'Questa azione è irreversibile. Una volta eliminato il tuo account:\n• Tutte le tue biografie saranno eliminate permanentemente\n• Il tuo profilo e i tuoi dati saranno rimossi\n• Non potrai recuperare nessuna informazione\n• Questa azione è conforme alle leggi svizzere sulla protezione dei dati (LPD/GDPR diritto alla cancellazione)',
       checkboxAllData: 'Comprendo che tutti i miei dati saranno eliminati permanentemente',
+      accountConfirmWord: 'ELIMINA IL MIO ACCOUNT',
       accountInputPlaceholder: 'Scrivi ELIMINA IL MIO ACCOUNT per confermare',
       buttonCancel: 'Annulla',
       buttonContinue: 'Continua',
@@ -5650,6 +5726,8 @@ export const translations: Record<Language, Translations> = {
       confirmRequestRevisionDetail: 'La scheda esce dal catalogo pubblico. L’autore ha 30 giorni per rimandare il testo. Nel frattempo non torna visibile.',
       appealUphold: 'Accogli il ricorso',
       appealReject: 'Respingi il ricorso',
+      appealReason: 'Motivo del ricorso',
+      reviewNotifyError: 'Decisione salvata, ma l\'avviso all\'autore non è partito.',
       notifyFrozenFromReport: 'La tua biografia è stata congelata in seguito a una segnalazione. Controlla le notifiche.',
       moderationFreezeWhileReviewingDetail: 'La biografia diventa di sola lettura per l\'autore e la segnalazione viene chiusa.',
       takeOwnership: 'Prendi in carico',
@@ -5937,7 +6015,6 @@ export const translations: Record<Language, Translations> = {
       bioNotifyRestored: 'La tua biografia è stata ripristinata. Puoi rivederla e ripubblicarla.',
       bioActionSuccess: 'Azione completata con successo.',
       bioActionError: 'Impossibile completare l\'azione.',
-      bioActionChapterCooldownError: 'Impossibile pubblicare: è ancora attivo il periodo di attesa annuale tra capitoli.',
       bioActionFreeze: 'Congela biografia',
       bioActionUnfreeze: 'Scongela biografia',
       bioActionFreezeConfirm: 'Congelare questa biografia?',
@@ -6415,6 +6492,7 @@ export const translations: Record<Language, Translations> = {
       useAnotherEmail: 'Utiliser une autre adresse email',
       resendCooldown: 'Renvoyer dans {seconds}s',
       resendNewConfirmEmail: 'Envoyer un nouvel email de confirmation',
+      invalidCredentials: 'Email ou mot de passe incorrect. Vérifiez et réessayez.',
       emailNotVerified: 'Email non v\u00e9rifi\u00e9',
       emailNotVerifiedDetail: 'Veuillez v\u00e9rifier votre adresse email pour acc\u00e9der à l’accueil.',
       mustAcceptTerms: 'Obligatoire \u2014 vous devez accepter les conditions pour continuer',
@@ -6618,7 +6696,6 @@ export const translations: Record<Language, Translations> = {
       customSections: 'Sélectionner des sections spécifiques',
       additionalOptions: 'Options supplémentaires',
       separateFiles: 'Diviser en fichiers séparés par section (archive .zip)',
-      includeMetadata: 'Inclure les métadonnées (date de création, dernière modification)',
       includeNotesTodos: 'Inclure les notes et rappels',
       cancel: 'Annuler',
       export: 'Exporter',
@@ -6796,6 +6873,7 @@ export const translations: Record<Language, Translations> = {
       importNoticeSectionsMode: 'Le texte va sur la page unique. S’il y a déjà du texte, on vous demande de le remplacer ou de l’ajouter à la fin.',
       importNoticeFreeflowMode: 'Le texte entre dans la biographie tel quel, avec le gras, l\'italique et les guillemets. Les titres deviennent des chapitres dans la barre latérale.',
       importConflictQuestion: 'Il y a déjà un texte. Le remplacer, ou ajouter le nouveau à la fin ?',
+      notSavedYet: 'Pas encore enregistré : nous réessayons automatiquement. Gardez cette fenêtre ouverte.',
       importFreeFlowReplace: 'Remplacer',
       importFreeFlowAppend: 'Ajouter à la fin',
       bookStructureMainText: 'Texte principal',
@@ -7072,6 +7150,29 @@ export const translations: Record<Language, Translations> = {
       signOutEverywhereDescription: 'Utile si vous avez perdu un téléphone. Le mot de passe sera nécessaire pour revenir.',
       failed: 'Cela n’a pas fonctionné. Vérifiez la connexion et réessayez.',
       staffNotAllowed: 'Non disponible pour les comptes de l’équipe.',
+    },
+    audioImport: {
+      button: 'Choisir un enregistrement audio',
+      tellButton: 'Utiliser un enregistrement que j’ai déjà',
+      hint: 'Messages vocaux et enregistrements du téléphone, jusqu’à 2 heures. Ils deviennent un texte que vous relisez avant de le garder.',
+      privacy: 'L’enregistrement est converti sur notre serveur et transformé en texte par Infomaniak, en Suisse. Nous ne conservons pas l’audio.',
+      title: 'Je transforme votre enregistrement en texte',
+      keepOpen: 'Un long enregistrement prend quelques minutes. Gardez cette page ouverte.',
+      sending: 'Envoi de l’enregistrement : {percent} %',
+      preparing: 'Préparation de l’enregistrement…',
+      writing: 'J’écris les mots…',
+      writingPart: 'J’écris les mots : partie {n} sur {total}',
+      oneAtATime: 'Choisissez un seul enregistrement à la fois.',
+      errors: {
+        not_audio: 'Je ne peux pas ouvrir ce fichier. Choisissez un enregistrement audio, par exemple M4A, MP3 ou WAV.',
+        too_long: 'Cet enregistrement dure plus de 2 heures. Divisez-le et importez un morceau à la fois.',
+        too_big: 'Ce fichier est trop volumineux : la limite est de 300 Mo.',
+        busy: 'Trop d’enregistrements sont en préparation en ce moment. Réessayez dans quelques minutes.',
+        network: 'La connexion a été coupée avant l’arrivée de l’enregistrement. Vérifiez-la et choisissez à nouveau le fichier.',
+        unauthorized: 'Votre session a expiré. Reconnectez-vous et choisissez à nouveau le fichier.',
+        ai_off: 'Pour transformer un enregistrement en texte, activez les fonctions d’intelligence artificielle dans les Paramètres.',
+        failed: 'L’enregistrement n’a pas pu être préparé. Choisissez-le à nouveau.',
+      },
     },
     tell: {
       modeSimple: 'Raconter',
@@ -7455,7 +7556,7 @@ export const translations: Record<Language, Translations> = {
     },
     importDialog: {
       title: 'Importer du texte dans la section "{sectionName}"',
-      titleFreeflow: 'Importer du texte',
+      titleFreeflow: 'Importer du texte ou un audio',
       titleWithSection: 'Importer du texte dans {sectionName}',
       titleNoSection: 'Importer du texte dans la section',
       description: 'Téléchargez un fichier ou collez le texte à importer',
@@ -7521,7 +7622,7 @@ export const translations: Record<Language, Translations> = {
     notesAndTodos: {
       title: 'Notes et Rappels',
       recordAudio: 'Enregistrer audio',
-      importText: 'Importer texte',
+      importText: 'Importer texte ou audio',
       exportText: 'Exporter PDF ou texte',
       notesTab: 'Notes',
       todosTab: 'À Faire',
@@ -7591,6 +7692,7 @@ export const translations: Record<Language, Translations> = {
       bioModal2Title: 'Confirmation Finale',
       bioModal2Message: "C'est votre dernière chance. Une fois supprimée, cette biographie et tout son contenu seront définitivement supprimés de nos serveurs. Nous ne pourrons pas les récupérer.",
       checkboxIrreversible: 'Je comprends que cette action est irréversible',
+      bioConfirmWord: 'SUPPRIMER',
       bioInputPlaceholder: 'Tapez SUPPRIMER pour confirmer',
       accountModal1Title: 'Supprimer Votre Compte ?',
       accountModal1Message: 'La suppression de votre compte supprimera définitivement toutes vos biographies, données et profil. Cette action ne peut pas être annulée.',
@@ -7598,6 +7700,7 @@ export const translations: Record<Language, Translations> = {
       accountModal2Title: 'Suppression Permanente du Compte',
       accountModal2Message: 'Cette action est irréversible. Une fois votre compte supprimé :\n• Toutes vos biographies seront définitivement supprimées\n• Votre profil et vos données seront supprimés\n• Vous ne pourrez récupérer aucune information\n• Cette action est conforme aux lois suisses sur la protection des données (LPD/RGPD droit à l\'effacement)',
       checkboxAllData: 'Je comprends que toutes mes données seront définitivement supprimées',
+      accountConfirmWord: 'SUPPRIMER MON COMPTE',
       accountInputPlaceholder: 'Tapez SUPPRIMER MON COMPTE pour confirmer',
       buttonCancel: 'Annuler',
       buttonContinue: 'Continuer',
@@ -7758,6 +7861,8 @@ export const translations: Record<Language, Translations> = {
       confirmRequestRevisionDetail: 'La fiche quitte le catalogue public. L’auteur a 30 jours pour renvoyer le texte. Elle ne redevient pas visible pendant ce délai.',
       appealUphold: 'Accueillir le recours',
       appealReject: 'Rejeter le recours',
+      appealReason: 'Motif du recours',
+      reviewNotifyError: 'Décision enregistrée, mais l\'auteur n\'a pas pu être averti.',
       notifyFrozenFromReport: 'Votre biographie a été gelée suite à un signalement. Consultez vos notifications.',
       moderationFreezeWhileReviewingDetail: 'La biographie devient en lecture seule pour l\'auteur et le signalement est clos.',
       takeOwnership: 'Prendre en charge',
@@ -8045,7 +8150,6 @@ export const translations: Record<Language, Translations> = {
       bioNotifyRestored: 'Votre biographie a été restaurée. Vous pouvez la réviser et la republier.',
       bioActionSuccess: 'Action effectuée avec succès.',
       bioActionError: 'Impossible d\'effectuer l\'action.',
-      bioActionChapterCooldownError: 'Publication impossible : le délai annuel entre chapitres est encore actif.',
       bioActionFreeze: 'Geler la biographie',
       bioActionUnfreeze: 'Dégeler la biographie',
       bioActionFreezeConfirm: 'Geler cette biographie ?',
@@ -8523,6 +8627,7 @@ export const translations: Record<Language, Translations> = {
       useAnotherEmail: 'Andere E-Mail-Adresse verwenden',
       resendCooldown: 'Erneut senden in {seconds}s',
       resendNewConfirmEmail: 'Neue Best\u00e4tigungs-E-Mail senden',
+      invalidCredentials: 'E-Mail oder Passwort ist nicht richtig. Bitte prüfen und erneut versuchen.',
       emailNotVerified: 'E-Mail nicht best\u00e4tigt',
       emailNotVerifiedDetail: 'Bitte best\u00e4tigen Sie Ihre E-Mail-Adresse, um auf Home zuzugreifen.',
       mustAcceptTerms: 'Erforderlich \u2014 Sie m\u00fcssen die Bedingungen akzeptieren, um fortzufahren',
@@ -8726,7 +8831,6 @@ export const translations: Record<Language, Translations> = {
       customSections: 'Bestimmte Abschnitte auswählen',
       additionalOptions: 'Zusätzliche Optionen',
       separateFiles: 'In separate Dateien pro Abschnitt aufteilen (.zip-Archiv)',
-      includeMetadata: 'Metadaten einschließen (Erstellungsdatum, letzte Änderung)',
       includeNotesTodos: 'Notizen und Erinnerungen einschließen',
       cancel: 'Abbrechen',
       export: 'Exportieren',
@@ -8903,6 +9007,7 @@ export const translations: Record<Language, Translations> = {
       importNoticeSectionsMode: 'Der Text kommt auf die eine Seite. Ist schon Text da, werden Sie gefragt, ob er ersetzt oder unten angefügt wird.',
       importNoticeFreeflowMode: 'Der Text kommt so in die Biografie, wie er ist, mit Fett, Kursiv und Anführungszeichen. Überschriften werden zu Kapiteln in der Seitenleiste.',
       importConflictQuestion: 'Es gibt schon Text. Ersetzen oder den neuen Text unten anfügen?',
+      notSavedYet: 'Noch nicht gespeichert: Wir versuchen es automatisch erneut. Lass dieses Fenster offen.',
       importFreeFlowReplace: 'Ersetzen',
       importFreeFlowAppend: 'Unten anfügen',
       bookStructureMainText: 'Haupttext',
@@ -9179,6 +9284,29 @@ export const translations: Record<Language, Translations> = {
       signOutEverywhereDescription: 'Hilfreich, wenn Sie ein Telefon verloren haben. Zum Anmelden brauchen Sie wieder das Passwort.',
       failed: 'Das hat nicht geklappt. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
       staffNotAllowed: 'Für Team-Konten nicht verfügbar.',
+    },
+    audioImport: {
+      button: 'Audioaufnahme auswählen',
+      tellButton: 'Eine vorhandene Aufnahme verwenden',
+      hint: 'Sprachnachrichten und Aufnahmen vom Telefon, bis zu 2 Stunden. Daraus wird ein Text, den Sie lesen, bevor Sie ihn behalten.',
+      privacy: 'Die Aufnahme wird auf unserem Server umgewandelt und von Infomaniak in der Schweiz in Text übertragen. Wir bewahren den Ton nicht auf.',
+      title: 'Ich mache aus Ihrer Aufnahme einen Text',
+      keepOpen: 'Eine lange Aufnahme braucht einige Minuten. Lassen Sie diese Seite offen.',
+      sending: 'Aufnahme wird gesendet: {percent} %',
+      preparing: 'Aufnahme wird vorbereitet…',
+      writing: 'Ich schreibe die Worte auf…',
+      writingPart: 'Ich schreibe die Worte auf: Teil {n} von {total}',
+      oneAtATime: 'Wählen Sie jeweils nur eine Aufnahme.',
+      errors: {
+        not_audio: 'Ich kann diese Datei nicht öffnen. Wählen Sie eine Audioaufnahme, zum Beispiel M4A, MP3 oder WAV.',
+        too_long: 'Diese Aufnahme ist länger als 2 Stunden. Teilen Sie sie und importieren Sie ein Stück nach dem anderen.',
+        too_big: 'Diese Datei ist zu gross: Die Grenze liegt bei 300 MB.',
+        busy: 'Im Moment werden zu viele Aufnahmen vorbereitet. Versuchen Sie es in einigen Minuten erneut.',
+        network: 'Die Verbindung brach ab, bevor die Aufnahme ankam. Prüfen Sie sie und wählen Sie die Datei erneut.',
+        unauthorized: 'Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an und wählen Sie die Datei noch einmal.',
+        ai_off: 'Um eine Aufnahme in Text umzuwandeln, schalten Sie in den Einstellungen die KI-Funktionen ein.',
+        failed: 'Die Aufnahme konnte nicht vorbereitet werden. Bitte wählen Sie sie erneut.',
+      },
     },
     tell: {
       modeSimple: 'Erzählen',
@@ -9562,7 +9690,7 @@ export const translations: Record<Language, Translations> = {
     },
     importDialog: {
       title: 'Text in Abschnitt "{sectionName}" importieren',
-      titleFreeflow: 'Text importieren',
+      titleFreeflow: 'Text oder Audio importieren',
       titleWithSection: 'Text importieren in {sectionName}',
       titleNoSection: 'Text in Abschnitt importieren',
       description: 'Datei hochladen oder Text einfügen zum Importieren',
@@ -9628,7 +9756,7 @@ export const translations: Record<Language, Translations> = {
     notesAndTodos: {
       title: 'Notizen & Erinnerungen',
       recordAudio: 'Audio aufnehmen',
-      importText: 'Text importieren',
+      importText: 'Text oder Audio importieren',
       exportText: 'PDF oder Text exportieren',
       notesTab: 'Notizen',
       todosTab: 'Zu Erledigen',
@@ -9698,6 +9826,7 @@ export const translations: Record<Language, Translations> = {
       bioModal2Title: 'Endgültige Bestätigung',
       bioModal2Message: 'Dies ist Ihre letzte Chance. Nach dem Löschen werden diese Biografie und ihr gesamter Inhalt dauerhaft von unseren Servern entfernt. Wir können sie nicht wiederherstellen.',
       checkboxIrreversible: 'Ich verstehe, dass diese Aktion unwiderruflich ist',
+      bioConfirmWord: 'LÖSCHEN',
       bioInputPlaceholder: 'Geben Sie LÖSCHEN ein, um zu bestätigen',
       accountModal1Title: 'Ihr Konto Löschen?',
       accountModal1Message: 'Das Löschen Ihres Kontos entfernt dauerhaft alle Ihre Biografien, Daten und Ihr Profil. Diese Aktion kann nicht rückgängig gemacht werden.',
@@ -9705,6 +9834,7 @@ export const translations: Record<Language, Translations> = {
       accountModal2Title: 'Permanente Kontolöschung',
       accountModal2Message: 'Dies ist unwiderruflich. Sobald Sie Ihr Konto löschen:\n• Werden alle Ihre Biografien dauerhaft gelöscht\n• Werden Ihr Profil und Ihre Daten entfernt\n• Können Sie keine Informationen wiederherstellen\n• Diese Aktion entspricht den Schweizer Datenschutzgesetzen (DSG/DSGVO Recht auf Löschung)',
       checkboxAllData: 'Ich verstehe, dass alle meine Daten dauerhaft gelöscht werden',
+      accountConfirmWord: 'MEIN KONTO LÖSCHEN',
       accountInputPlaceholder: 'Geben Sie MEIN KONTO LÖSCHEN ein, um zu bestätigen',
       buttonCancel: 'Abbrechen',
       buttonContinue: 'Fortfahren',
@@ -9865,6 +9995,8 @@ export const translations: Record<Language, Translations> = {
       confirmRequestRevisionDetail: 'Die Biografie verlässt den öffentlichen Katalog. Die Autorin oder der Autor hat 30 Tage, um den Text erneut zu senden. In dieser Zeit wird sie nicht wieder sichtbar.',
       appealUphold: 'Einspruch annehmen',
       appealReject: 'Einspruch ablehnen',
+      appealReason: 'Begründung des Einspruchs',
+      reviewNotifyError: 'Entscheidung gespeichert, aber der Autor konnte nicht benachrichtigt werden.',
       notifyFrozenFromReport: 'Ihre Biografie wurde nach einer Lesermeldung eingefroren. Bitte prüfen Sie Ihre Benachrichtigungen.',
       moderationFreezeWhileReviewingDetail: 'Die Biografie wird für den Autor schreibgeschützt und die Meldung wird geschlossen.',
       takeOwnership: 'Übernehmen',
@@ -10152,7 +10284,6 @@ export const translations: Record<Language, Translations> = {
       bioNotifyRestored: 'Ihre Biografie wurde wiederhergestellt. Sie können sie überprüfen und erneut veröffentlichen.',
       bioActionSuccess: 'Aktion erfolgreich abgeschlossen.',
       bioActionError: 'Aktion konnte nicht abgeschlossen werden.',
-      bioActionChapterCooldownError: 'Veröffentlichung nicht möglich: Die jährliche Kapitel-Wartezeit ist noch aktiv.',
       bioActionFreeze: 'Biografie einfrieren',
       bioActionUnfreeze: 'Biografie auftauen',
       bioActionFreezeConfirm: 'Diese Biografie einfrieren?',

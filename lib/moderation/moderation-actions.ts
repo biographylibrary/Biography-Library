@@ -96,7 +96,16 @@ export async function submitDecision(
 }
 
 export async function saveModeratorNotes(reportId: string, notes: string): Promise<{ error: string | null }> {
-  const payload: ModeratorNotes = { text: notes };
+  // Le note interne convivono con il motivo scritto all'autore: si cambia solo il testo.
+  const { data, error: readError } = await supabase
+    .from('moderation_reports')
+    .select('moderator_notes')
+    .eq('id', reportId)
+    .maybeSingle();
+  if (readError || !data) return { error: readError?.message ?? 'not_found' };
+
+  const current = (data as { moderator_notes: ModeratorNotes | null }).moderator_notes;
+  const payload: ModeratorNotes = { ...(current ?? {}), text: notes };
   const { error } = await supabase
     .from('moderation_reports')
     .update({ moderator_notes: payload })

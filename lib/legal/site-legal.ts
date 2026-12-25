@@ -13,7 +13,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.7 – 24 dicembre 2026"
+        "text": "Versione 1.8 – 25 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -153,7 +153,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Non salviamo l'audio nel nostro archivio. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi."
+        "text": "Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Se scegli un file audio già registrato, lo riceve prima il nostro server, in Svizzera, che lo converte e lo cancella appena ha finito o, se interrompi, entro poche ore. Non salviamo l'audio nel nostro archivio. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi."
       },
       {
         "kind": "item",
@@ -947,7 +947,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.7 – 24 December 2026"
+        "text": "Version 1.8 – 25 December 2026"
       },
       {
         "kind": "heading",
@@ -1087,7 +1087,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. We do not store the audio in our archive. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it."
+        "text": "Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. If you choose an audio file you already have, our server in Switzerland receives it first, converts it and deletes it as soon as it has finished or, if you stop, within a few hours. We do not store the audio in our archive. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it."
       },
       {
         "kind": "item",
@@ -1881,7 +1881,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.7 – 24 décembre 2026"
+        "text": "Version 1.8 – 25 décembre 2026"
       },
       {
         "kind": "heading",
@@ -2021,7 +2021,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Nous ne conservons pas l'audio dans nos archives. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder."
+        "text": "Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Si vous choisissez un fichier audio déjà enregistré, notre serveur, en Suisse, le reçoit d'abord, le convertit et le supprime dès qu'il a terminé ou, si vous interrompez, en quelques heures. Nous ne conservons pas l'audio dans nos archives. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder."
       },
       {
         "kind": "item",
@@ -2815,7 +2815,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.7 – 24. Dezember 2026"
+        "text": "Version 1.8 – 25. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -2955,7 +2955,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wir speichern den Ton nicht in unserem Archiv. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen."
+        "text": "Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wenn Sie eine bereits vorhandene Audiodatei wählen, empfängt sie zuerst unser Server in der Schweiz, wandelt sie um und löscht sie, sobald er fertig ist, oder, wenn Sie abbrechen, innerhalb weniger Stunden. Wir speichern den Ton nicht in unserem Archiv. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen."
       },
       {
         "kind": "item",
@@ -6145,7 +6145,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.6 – 24 dicembre 2026"
+        "text": "Versione 1.7 – 25 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -6209,7 +6209,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Non salviamo l'audio nel nostro archivio. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi."
+        "text": "Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Se scegli un file audio già registrato, lo riceve prima il nostro server, in Svizzera, che lo converte e lo cancella appena ha finito o, se interrompi, entro poche ore. Non salviamo l'audio nel nostro archivio. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi."
       },
       {
         "kind": "heading",
@@ -6383,7 +6383,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.6 – 24 December 2026"
+        "text": "Version 1.7 – 25 December 2026"
       },
       {
         "kind": "heading",
@@ -6447,7 +6447,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. We do not store the audio in our archive. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it."
+        "text": "Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. If you choose an audio file you already have, our server in Switzerland receives it first, converts it and deletes it as soon as it has finished or, if you stop, within a few hours. We do not store the audio in our archive. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it."
       },
       {
         "kind": "heading",
@@ -6621,7 +6621,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.6 – 24 décembre 2026"
+        "text": "Version 1.7 – 25 décembre 2026"
       },
       {
         "kind": "heading",
@@ -6685,7 +6685,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Nous ne conservons pas l'audio dans nos archives. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder."
+        "text": "Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Si vous choisissez un fichier audio déjà enregistré, notre serveur, en Suisse, le reçoit d'abord, le convertit et le supprime dès qu'il a terminé ou, si vous interrompez, en quelques heures. Nous ne conservons pas l'audio dans nos archives. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder."
       },
       {
         "kind": "heading",
@@ -6859,7 +6859,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.6 – 24. Dezember 2026"
+        "text": "Version 1.7 – 25. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -6923,7 +6923,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wir speichern den Ton nicht in unserem Archiv. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen."
+        "text": "Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wenn Sie eine bereits vorhandene Audiodatei wählen, empfängt sie zuerst unser Server in der Schweiz, wandelt sie um und löscht sie, sobald er fertig ist, oder, wenn Sie abbrechen, innerhalb weniger Stunden. Wir speichern den Ton nicht in unserem Archiv. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen."
       },
       {
         "kind": "heading",

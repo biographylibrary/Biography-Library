@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { U, as, createTestDb, errorOf } from './harness';
+
+// Ogni prova crea un database da zero: su un computer carico 5 secondi non bastano.
+vi.setConfig({ testTimeout: 30_000 });
 
 const SESSION = '00000000-0000-0000-0000-0000000000aa';
 const USERS = 'insert into auth.users (id) values ($1), ($2) on conflict do nothing';

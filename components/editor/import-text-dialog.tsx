@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
-import { Upload, CircleAlert as AlertCircle, Loader as Loader2 } from 'lucide-react';
+import { FileAudio, Upload, CircleAlert as AlertCircle, Loader as Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -34,6 +33,8 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { storedToSafeHtml } from '@/lib/archive-markdown';
+import { AUDIO_IMPORT_ACCEPT, isAudioFile } from '@/lib/audio-import-limits';
+import { useAudioImport } from '@/lib/echo/use-audio-import';
 
 const MAX_PDF_BYTES = 30 * 1024 * 1024;
 
@@ -52,6 +53,8 @@ interface ImportTextDialogProps {
   biographyId: string;
   currentFreeflowContent: string;
   onImportedToFreeflow: (newContent: string) => void;
+  /** Lingua del testo (BCP 47), per trascrivere una registrazione. */
+  speechLanguage?: string | null;
   /** `edition`: titolo e frasi per testo già tradotto; scrive solo nell'edizione aperta. */
   variant?: 'original' | 'edition';
 }
@@ -68,10 +71,11 @@ export function ImportTextDialog({
   biographyId,
   currentFreeflowContent,
   onImportedToFreeflow,
+  speechLanguage,
   variant = 'original',
 }: ImportTextDialogProps) {
   const { t, language } = useTranslation();
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const [dragActive, setDragActive] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -84,6 +88,7 @@ export function ImportTextDialog({
   const [askConflict, setAskConflict] = useState(false);
   const [keepCover, setKeepCover] = useState<boolean | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
   const pasteRef = useRef<HTMLDivElement>(null);
 
   const sheetHasContent = useCallback(
@@ -91,7 +96,25 @@ export function ImportTextDialog({
     [currentFreeflowContent]
   );
 
+  const audio = useAudioImport({
+    userId: user?.id,
+    biographyId,
+    speechLanguage,
+    accessToken: session?.access_token,
+    onText: (text, fileName) => {
+      setParsedContent({ content: text, hasSections: false });
+      setQueuedFiles([fileName]);
+      setInputMode('preview');
+    },
+    onError: setError,
+  });
+  const audioRef = useRef(audio);
+  audioRef.current = audio;
+  /** Una traduzione è già scritta: le registrazioni sono dell'originale. */
+  const acceptsAudio = variant === 'original';
+
   const resetDialog = useCallback(() => {
+    audioRef.current.cancel();
     setError(null);
     setPastedText('');
     setParsedContent(null);
@@ -167,6 +190,11 @@ export function ImportTextDialog({
       setLoading(true);
       try {
         const list = Array.from(files);
+        if (acceptsAudio && list.some(isAudioFile)) {
+          if (list.length > 1) setError(t.audioImport.oneAtATime);
+          else void audioRef.current.start(list[0]);
+          return;
+        }
         const pdfs = list.filter(
           (file) => file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
         );
@@ -194,7 +222,7 @@ export function ImportTextDialog({
         setLoading(false);
       }
     },
-    [language, t, readPdf]
+    [acceptsAudio, language, t, readPdf]
   );
 
   const handleDrag = useCallback((e: React.DragEvent) => {
@@ -222,8 +250,10 @@ export function ImportTextDialog({
   const handleFileInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       if (e.target.files?.length) {
-        void processFiles(e.target.files);
+        void processFiles(Array.from(e.target.files));
       }
+      // Lo stesso file si può scegliere di nuovo dopo un errore.
+      e.target.value = '';
     },
     [processFiles]
   );
@@ -337,7 +367,6 @@ export function ImportTextDialog({
   const importWarnings = parsedContent?.warnings ?? [];
 
   return (
-    <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent
           className={editorSidebarDialogContentClass}
@@ -359,7 +388,17 @@ export function ImportTextDialog({
               </p>
             </div>
 
-            {inputMode === 'input' && (
+            {audio.busy && (
+              <div role="status" className="space-y-2 rounded-md border border-border p-4">
+                <p className="flex items-center gap-2 text-base">
+                  <Loader2 aria-hidden className="h-5 w-5 shrink-0 animate-spin" />
+                  {audio.status}
+                </p>
+                <p className="text-sm text-muted-foreground">{t.audioImport.keepOpen}</p>
+              </div>
+            )}
+
+            {inputMode === 'input' && !audio.busy && (
               <div className="space-y-4">
                 <div
                   className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors cursor-pointer ${
@@ -391,6 +430,31 @@ export function ImportTextDialog({
                     </div>
                   )}
                 </div>
+
+                {acceptsAudio && (
+                  <div className="space-y-2">
+                    <input
+                      ref={audioInputRef}
+                      type="file"
+                      accept={AUDIO_IMPORT_ACCEPT}
+                      onChange={handleFileInputChange}
+                      className="hidden"
+                      aria-label={t.audioImport.button}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-auto min-h-11 w-full whitespace-normal"
+                      onClick={() => audioInputRef.current?.click()}
+                    >
+                      <FileAudio aria-hidden className="mr-2 h-5 w-5 shrink-0" />
+                      {t.audioImport.button}
+                    </Button>
+                    <p className="text-sm text-muted-foreground">
+                      {t.audioImport.hint} {t.audioImport.privacy}
+                    </p>
+                  </div>
+                )}
 
                 <div className="relative">
                   <div className="absolute inset-0 flex items-center">
@@ -519,6 +583,23 @@ export function ImportTextDialog({
             )}
           </div>
 
+          {/* Dentro la finestra: fuori, i tocchi non arriverebbero ai pulsanti. */}
+          {askConflict ? (
+            <div role="group" aria-labelledby="import-conflict" className="px-6 py-4 border-t border-border space-y-3">
+              <p id="import-conflict" className="text-base leading-snug">{t.editor.importConflictQuestion}</p>
+              <div className="flex flex-col gap-2">
+                <Button type="button" autoFocus disabled={saving} onClick={() => void finishImport('append')}>
+                  {t.editor.importFreeFlowAppend}
+                </Button>
+                <Button type="button" variant="outline" disabled={saving} onClick={() => void finishImport('replace')}>
+                  {t.editor.importFreeFlowReplace}
+                </Button>
+                <Button type="button" variant="ghost" disabled={saving} onClick={() => setAskConflict(false)}>
+                  {t.common.cancel}
+                </Button>
+              </div>
+            </div>
+          ) : (
           <DialogFooter className="px-6 py-4 border-t border-border">
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               {t.common.cancel}
@@ -536,32 +617,8 @@ export function ImportTextDialog({
               </Button>
             )}
           </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
-      {askConflict &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4"
-            role="dialog"
-            aria-modal="true"
-          >
-            <div className="w-full max-w-md rounded-lg border bg-background p-6 space-y-4">
-              <p className="text-base leading-snug">{t.editor.importConflictQuestion}</p>
-              <div className="flex flex-col gap-2">
-                <Button type="button" variant="outline" disabled={saving} onClick={() => void finishImport('replace')}>
-                  {t.editor.importFreeFlowReplace}
-                </Button>
-                <Button type="button" variant="outline" disabled={saving} onClick={() => void finishImport('append')}>
-                  {t.editor.importFreeFlowAppend}
-                </Button>
-                <Button type="button" variant="ghost" disabled={saving} onClick={() => setAskConflict(false)}>
-                  {t.common.cancel}
-                </Button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
-    </>
   );
 }

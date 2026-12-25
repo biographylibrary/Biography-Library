@@ -87,6 +87,22 @@ describe('decisione di moderazione: pubblicazione', () => {
     expect(db.tables.biographies[0].status).toBe('under_review');
   });
 
+  it('se la pubblicazione non riesce la segnalazione torna aperta', async () => {
+    db.tables.biographies[0].translation_of = 'manca';
+    await screened();
+    const r = await decide({ status: 'published', published_at: '2026-09-30T10:00:00Z' });
+    expect(r.error).toBe('original_not_published');
+    expect(db.tables.moderation_reports[0]).toMatchObject({ status: 'assigned', decision: null, decided_at: null });
+  });
+
+  it('dopo una sospensione torna online con la data di pubblicazione di prima, e il ricorso sa dove tornare', async () => {
+    Object.assign(db.tables.biographies[0], { status: 'suspended_pending_verification', published_at: '2025-01-01T00:00:00Z' });
+    await screened();
+    expect((await decide({ status: 'published', published_at: '2026-09-30T10:00:00Z' })).error).toBeNull();
+    expect(db.tables.biographies[0].published_at).toBe('2025-01-01T00:00:00Z');
+    expect(db.tables.moderation_reports[0].biography_status_before_decision).toBe('suspended_pending_verification');
+  });
+
   it('le altre decisioni non passano dal confronto', async () => {
     const r = await decide({ status: 'removed' }, 'remove');
     expect(r.error).toBeNull();

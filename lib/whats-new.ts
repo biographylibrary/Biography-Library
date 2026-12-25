@@ -13,6 +13,43 @@ export interface News {
 
 export const NEWS: readonly News[] = [
   {
+    at: '2026-12-25T01:00:00Z',
+    text: {
+      it: {
+        title: 'Hai già una registrazione? Ora può diventare testo',
+        body: [
+          'Puoi usare messaggi vocali e registrazioni fatte fuori dall’app, fino a 2 ore. Rileggi il testo prima di tenerlo.',
+          'In «Racconta», sotto la domanda, tocca «Uso una registrazione che ho già». In «Scrivi e racconta», apri «Importa testo o audio».',
+          'Il nostro server, in Svizzera, converte il file e poi lo cancella. Abbiamo aggiornato l’informativa sulla privacy.',
+        ],
+      },
+      en: {
+        title: 'Already have a recording? It can now become text',
+        body: [
+          'You can use voice messages and recordings made outside the app, up to 2 hours long. You read the text before keeping it.',
+          'In “Tell”, under the question, tap “Use a recording I already have”. In “Write and tell”, open “Import text or audio”.',
+          'Our server in Switzerland converts the file and then deletes it. We have updated the privacy notice.',
+        ],
+      },
+      fr: {
+        title: 'Vous avez déjà un enregistrement ? Il peut devenir un texte',
+        body: [
+          'Vous pouvez utiliser des messages vocaux et des enregistrements faits hors de l’app, jusqu’à 2 heures. Vous relisez le texte avant de le garder.',
+          'Dans « Raconter », sous la question, touchez « Utiliser un enregistrement que j’ai déjà ». Dans « Écrire et raconter », ouvrez « Importer texte ou audio ».',
+          'Notre serveur, en Suisse, convertit le fichier puis le supprime. Nous avons mis à jour la politique de confidentialité.',
+        ],
+      },
+      de: {
+        title: 'Sie haben schon eine Aufnahme? Daraus kann jetzt Text werden',
+        body: [
+          'Sie können Sprachnachrichten und Aufnahmen verwenden, die ausserhalb der App entstanden sind, bis zu 2 Stunden. Sie lesen den Text, bevor Sie ihn behalten.',
+          'Tippen Sie in «Erzählen» unter der Frage auf «Eine vorhandene Aufnahme verwenden». Öffnen Sie in «Schreiben und erzählen» «Text oder Audio importieren».',
+          'Unser Server in der Schweiz wandelt die Datei um und löscht sie danach. Wir haben die Datenschutzerklärung aktualisiert.',
+        ],
+      },
+    },
+  },
+  {
     at: '2026-12-24T22:45:00Z',
     text: {
       it: {

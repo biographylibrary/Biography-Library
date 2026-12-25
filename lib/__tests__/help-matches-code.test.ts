@@ -184,22 +184,22 @@ describe('ogni voce del menu Strumenti è nella guida', () => {
 
   const MENTIONS: Record<Locale, Array<[string, RegExp]>> = {
     en: [
-      ['import', /Import text/], ['export', /Export/], ['lingua', /Language of the text/],
+      ['import', /Import text or audio/], ['export', /Export/], ['lingua', /Language of the text/],
       ['visibilità', /Visibility/], ['dati', /My details/], ['note', /notes/i],
       ['foto', /photos/i], ['struttura', /book structure/i], ['revisione', /review and publication/i],
     ],
     it: [
-      ['import', /Importa testo/], ['export', /Esporta/], ['lingua', /Lingua del testo/],
+      ['import', /Importa testo o audio/], ['export', /Esporta/], ['lingua', /Lingua del testo/],
       ['visibilità', /Visibilità/], ['dati', /I miei dati/], ['note', /note/i],
       ['foto', /foto/i], ['struttura', /struttura del libro/i], ['revisione', /revisione e pubblicazione/i],
     ],
     fr: [
-      ['import', /Importer du texte/], ['export', /Exporter/], ['lingua', /Langue du texte/],
+      ['import', /Importer du texte ou un audio/], ['export', /Exporter/], ['lingua', /Langue du texte/],
       ['visibilità', /Visibilité/], ['dati', /Mes données/], ['note', /notes/i],
       ['foto', /photos/i], ['struttura', /structure du livre/i], ['revisione', /révision et publication/i],
     ],
     de: [
-      ['import', /Text importieren/], ['export', /Exportieren/], ['lingua', /Sprache des Textes/],
+      ['import', /Text oder Audio importieren/], ['export', /Exportieren/], ['lingua', /Sprache des Textes/],
       ['visibilità', /Sichtbarkeit/], ['dati', /Meine Angaben/], ['note', /Notizen/i],
       ['foto', /Fotos/i], ['struttura', /Buchstruktur/i], ['revisione', /Überprüfung und Veröffentlichung/i],
     ],

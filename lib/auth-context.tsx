@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { clearSupabaseAuthStorage, redirectAfterSignOut } from './auth-storage';
@@ -39,8 +39,16 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** Stessa persona con gli stessi dati: le date di accesso cambiano a ogni rinnovo e non contano. */
+function sameUser(a: User | null, b: User | null): boolean {
+  const essence = (user: User | null) =>
+    user && JSON.stringify([user.id, user.email, user.email_confirmed_at, user.user_metadata, user.app_metadata]);
+  return essence(a) === essence(b);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const userIdRef = useRef<string | undefined>(undefined);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileReady, setProfileReady] = useState(false);
@@ -120,16 +128,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfileReady(true);
   }, []);
 
+  /**
+   * L'accesso si rinnova da solo ogni ora e a ogni ritorno sulla scheda: la persona è la
+   * stessa. Un oggetto nuovo farebbe ricaricare le pagine sopra il testo non ancora salvato.
+   */
+  const applyUser = useCallback((next: User | null) => {
+    const changed = next?.id !== userIdRef.current;
+    userIdRef.current = next?.id;
+    setUser((prev) => (sameUser(prev, next) ? prev : next));
+    if (!next) {
+      setRole(null);
+      setAccountStatus(null);
+      setProfileReady(true);
+      return;
+    }
+    if (changed) setProfileReady(false);
+    void loadProfile(next.id);
+  }, [loadProfile]);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        setProfileReady(false);
-        loadProfile(session.user.id);
-      } else {
-        setProfileReady(true);
-      }
+      applyUser(session?.user ?? null);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -154,15 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           void renewThisDevice(session.access_token);
         }
         setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          setProfileReady(false);
-          loadProfile(session.user.id);
-        } else {
-          setRole(null);
-          setAccountStatus(null);
-          setProfileReady(true);
-        }
+        applyUser(session?.user ?? null);
         // Wait for INITIAL_SESSION so we do not flash login/register forms before
         // persisted session is restored (getSession can briefly return null).
         if (event === 'INITIAL_SESSION') {
@@ -172,7 +184,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
 
     return () => subscription.unsubscribe();
-  }, [loadProfile]);
+  }, [applyUser]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -181,7 +193,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (msg.includes('banned') || msg.includes('ban')) {
         return { error: 'ACCOUNT_SUSPENDED' };
       }
-      return { error: error.message };
+      if (msg.includes('email not confirmed')) return { error: null, emailNotConfirmed: true };
+      if (msg.includes('invalid login credentials')) return { error: 'INVALID_CREDENTIALS' };
+      return { error: error.status === 429 ? 'TOO_MANY_REQUESTS' : 'REQUEST_FAILED' };
     }
     if (data.user && !data.user.email_confirmed_at) {
       return { error: null, emailNotConfirmed: true };
@@ -232,6 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async (options?: { redirectToLogin?: boolean; everywhere?: boolean }) => {
+    userIdRef.current = undefined;
     setUser(null);
     setSession(null);
     setRole(null);

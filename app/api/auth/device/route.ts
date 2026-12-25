@@ -113,7 +113,12 @@ export async function DELETE(req: NextRequest) {
     const devices = await listDevices(db, auth.user.id);
 
     if (body?.scope === 'all') {
-      for (const device of devices) await revokeDevice(db, device);
+      // La sessione di chi chiede resta viva ancora un istante: serve all'app per chiudere tutte le altre,
+      // comprese quelle senza accesso lungo, che qui non sono in elenco.
+      const mine = sessionIdFromJwt((req.headers.get('authorization') ?? '').slice(7));
+      for (const device of devices) {
+        await revokeDevice(db, device.session_id === mine ? { ...device, session_id: null } : device);
+      }
       return reply({ ok: true }, 200, clearDeviceCookieHeaders());
     }
     if (body?.scope === 'one' && body.id) {

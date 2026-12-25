@@ -384,12 +384,36 @@ describe('pubblicazione: le rotte server scrivono col servizio e i trigger fanno
     expect(published.published_um_year).toBe(0);
   });
 
-  it('una seconda pubblicazione dentro i 365 giorni è fermata dal trigger anche se la scrive il servizio', async () => {
+  it('tornare online dentro i 365 giorni non è un capitolo nuovo: si pubblica, senza contare né far ripartire l\'attesa', async () => {
     const now = '2026-09-30T12:00:00.000Z';
     await update('service_role', null, 'biographies', BIO.draft, { status: 'published', ai_screening_status: 'passed', published_at: now });
-    await update('service_role', null, 'biographies', BIO.draft, { status: 'draft' });
-    const err = await errorOf(() => update('service_role', null, 'biographies', BIO.draft, { status: 'published', published_at: now }));
-    expect(err).toContain('chapter_cooldown_active');
+    const first = await bioOf(BIO.draft);
+    await update('service_role', null, 'biographies', BIO.draft, { status: 'suspended_pending_verification' });
+    await update('service_role', null, 'biographies', BIO.draft, { status: 'published' });
+    const again = await bioOf(BIO.draft);
+    expect(again.status).toBe('published');
+    expect(again.chapters_count).toBe(1);
+    expect(again.next_chapter_available_at).toEqual(first.next_chapter_available_at);
+  });
+
+  it('passata l\'attesa, la pubblicazione è un capitolo nuovo e il conto riparte', async () => {
+    const now = '2026-09-30T12:00:00.000Z';
+    await update('service_role', null, 'biographies', BIO.draft, { status: 'published', published_at: now });
+    await update('service_role', null, 'biographies', BIO.draft, { status: 'draft', next_chapter_available_at: '2020-01-01T00:00:00Z' });
+    await update('service_role', null, 'biographies', BIO.draft, { status: 'published', published_at: now });
+    const second = await bioOf(BIO.draft);
+    expect(second.chapters_count).toBe(2);
+    expect(new Date(second.next_chapter_available_at as string).getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('una lettura si conta senza cambiare la data dell\'ultima modifica', async () => {
+    const before = await bioOf(BIO.published);
+    await update('service_role', null, 'biographies', BIO.published, { view_count: 1 });
+    const after = await bioOf(BIO.published);
+    expect(after.view_count).toBe(1);
+    expect(after.updated_at).toEqual(before.updated_at);
+    await update('service_role', null, 'biographies', BIO.published, { title: 'Nuovo titolo' });
+    expect((await bioOf(BIO.published)).updated_at).not.toEqual(before.updated_at);
   });
 });
 

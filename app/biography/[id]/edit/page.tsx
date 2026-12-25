@@ -5,6 +5,7 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 import { ReportDeadlineBanner } from '@/components/editor/ReportDeadlineBanner';
+import { fetchAuthorModerationStatus } from '@/lib/client/moderation-status';
 import { SectionSidebar } from '@/components/editor/section-sidebar';
 import { PathChangeDialog } from '@/components/echo/PathChangeDialog';
 import { GuidedSectionWorkspace } from '@/components/echo/GuidedSectionWorkspace';
@@ -93,7 +94,7 @@ import {
   outcomeFromFailedJob,
 } from '@/lib/editor/analysis-job-outcomes';
 import type { Biography, BiographyPublicationStatus } from '@/lib/biographies';
-import { canAuthorWriteText, isBiographyPublicationStatus, isReviewOrScreeningLockStatus } from '@/lib/publication-state';
+import { canAuthorWriteText, isAuthorFinalTextStatus, isBiographyPublicationStatus, isReviewOrScreeningLockStatus } from '@/lib/publication-state';
 import { generateBiographyPDF, checkBiographyPdfReadiness, checkPdfPreflight, getPdfReadinessMessage } from '@/lib/pdf-export';
 import { AdvancedExportDialog } from '@/components/export/AdvancedExportDialog';
 import { PermanenceDialog } from '@/components/editor/PermanenceDialog';
@@ -342,6 +343,8 @@ export default function BiographyEditorPage() {
   const [slug, setSlug] = useState<string | null>(null);
   const [revisionPassages, setRevisionPassages] = useState<Array<{ section_key: string; ai_reason: string }>>([]);
   const [revisionNote, setRevisionNote] = useState<string | null>(null);
+  /** Una biografia rimossa non è leggibile dall'autore, che però può ancora fare ricorso. */
+  const [removedByStaff, setRemovedByStaff] = useState(false);
   const [revisionBannerDismissed, setRevisionBannerDismissed] = useState(false);
   /** 'submit' | 'approve' — quale logica UI applicare quando il lavoro screening termina. */
   const screeningUiSourceRef = useRef<'submit' | 'approve'>('submit');
@@ -531,6 +534,7 @@ export default function BiographyEditorPage() {
   const slugRef = useRef(slug);
   const authorNameRef = useRef(authorName);
   const biographyTypeRef = useRef(biographyType);
+  const biographyStatusRef = useRef(biographyStatus);
 
   useEffect(() => {
     contentRef.current = content;
@@ -561,6 +565,10 @@ export default function BiographyEditorPage() {
   }, [biographyType]);
 
   useEffect(() => {
+    biographyStatusRef.current = biographyStatus;
+  }, [biographyStatus]);
+
+  useEffect(() => {
     if (!id || !biographyMode) return;
     try {
       localStorage.setItem(lastBiographyEditorModeStorageKey(id), biographyMode);
@@ -575,8 +583,9 @@ export default function BiographyEditorPage() {
     }
   }, [user, authLoading, router]);
 
+  const userId = user?.id;
   useEffect(() => {
-    if (!user || !id) return;
+    if (!userId || !id) return;
     const load = async () => {
       const { data } = await supabase
         .from('biographies')
@@ -642,7 +651,11 @@ export default function BiographyEditorPage() {
           data.content && typeof data.content === 'object'
             ? { ...getEmptyContent(), ...(data.content as BiographyContent) }
             : getEmptyContent();
-        const storedFlow = data.content_freeflow || '';
+        // In versione finale e bozza PDF il foglio e il testo finale sono la stessa cosa.
+        const storedFlow =
+          (isAuthorFinalTextStatus(data.status) && data.final_version?.trim()
+            ? data.final_version
+            : data.content_freeflow) || '';
         const sheet = composeSingleDocument(loadedContent, storedFlow, (key) => {
           return t.sectionTitles[key as keyof typeof t.sectionTitles] || key;
         });
@@ -654,7 +667,7 @@ export default function BiographyEditorPage() {
         serverSheetRef.current = sheet;
         setBiographyMode('freeflow');
         setActiveSection('freeflow');
-        if (sheet !== storedFlow || (data.biography_mode || 'sections') !== 'freeflow') {
+        if (sheet !== (data.content_freeflow || '') || (data.biography_mode || 'sections') !== 'freeflow') {
           dirtyRef.current = true;
           setSaveStatus('unsaved');
         }
@@ -745,6 +758,7 @@ export default function BiographyEditorPage() {
           setContent({ ...getEmptyContent(), ...loaded });
         }
       }
+      if (!data) setRemovedByStaff((await fetchAuthorModerationStatus(id))?.status === 'removed');
       setIsLoading(false);
 
       const completed = await getCompletedSections(id);
@@ -766,22 +780,10 @@ export default function BiographyEditorPage() {
         }
 
         if (data.status === 'draft') {
-          const { data: report } = await supabase
-            .from('moderation_reports')
-            .select('moderator_notes')
-            .eq('biography_id', id)
-            .eq('status', 'decided')
-            .eq('decision', 'request_edit')
-            .order('decided_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (report?.moderator_notes) {
-            const notes = report.moderator_notes as { rejectedPassages?: unknown[]; note?: unknown };
-            if (Array.isArray(notes.rejectedPassages) && notes.rejectedPassages.length > 0) {
-              setRevisionPassages(notes.rejectedPassages as { section_key: string; ai_reason: string }[]);
-              setRevisionNote(typeof notes.note === 'string' ? notes.note : null);
-            }
+          const decision = await fetchAuthorModerationStatus(id);
+          if (decision) {
+            setRevisionPassages(decision.passages);
+            setRevisionNote(decision.note);
           }
         } else if (data.status === 'under_review' && screening === 'flagged') {
           const { data: openReport } = await supabase
@@ -806,7 +808,9 @@ export default function BiographyEditorPage() {
       }
     };
     load();
-  }, [user, id]);
+    // Solo quando cambiano persona o biografia: ricaricare coprirebbe il testo non salvato.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, id]);
 
   /**
    * Scrive il foglio solo se nel frattempo «Racconta» non l'ha cambiato da un altro
@@ -828,6 +832,7 @@ export default function BiographyEditorPage() {
         isMemorial,
         visibility: privacyRef.current,
         biographyMode: biographyModeRef.current,
+        isFinalText: isAuthorFinalTextStatus(biographyStatusRef.current),
       });
       const { data, error } = await supabase
         .from('biographies')
@@ -838,6 +843,7 @@ export default function BiographyEditorPage() {
       if (error) return error.message;
       if (data?.length) {
         serverSheetRef.current = String(savePayload.content_freeflow ?? '');
+        if (typeof savePayload.final_version === 'string') setFinalVersion(savePayload.final_version);
         return null;
       }
 
@@ -850,6 +856,19 @@ export default function BiographyEditorPage() {
       setContentFreeflow(merged);
     }
     return 'not_saved';
+  }, [id]);
+
+  /** Al ritorno sull'app porta nel testo aperto ciò che è stato scritto altrove, senza toccare il resto. */
+  const catchUpWithServer = useCallback(async () => {
+    if (!id || applyingEchoDraftRef.current) return;
+    const latest = await fetchSheetState(id).catch(() => null);
+    if (!latest?.sheet.trim() || latest.sheet === serverSheetRef.current) return;
+    const merged = mergeSheets(serverSheetRef.current, contentFreeflowRef.current, latest.sheet);
+    storiesRevRef.current = latest.rev;
+    serverSheetRef.current = latest.sheet;
+    if (merged === contentFreeflowRef.current) return;
+    contentFreeflowRef.current = merged;
+    setContentFreeflow(merged);
   }, [id]);
 
   const flushEditorSave = useCallback(async () => {
@@ -898,6 +917,7 @@ export default function BiographyEditorPage() {
     // Scheda in secondo piano, chiusa o ricaricata: si salva subito, finché la pagina è ancora viva.
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') flush();
+      else void catchUpWithServer().then(flush);
     };
     window.addEventListener('beforeunload', flush);
     window.addEventListener('pagehide', flush);
@@ -908,7 +928,7 @@ export default function BiographyEditorPage() {
       document.removeEventListener('visibilitychange', handleVisibility);
       flush();
     };
-  }, [save, saveScheduler]);
+  }, [save, saveScheduler, catchUpWithServer]);
 
   const markDirty = useCallback(() => {
     dirtyRef.current = true;
@@ -1456,38 +1476,22 @@ export default function BiographyEditorPage() {
         .join('\n\n')
     );
 
-    setFinalVersion(combinedText);
+    const { error } = await supabase
+      .from('biographies')
+      .update(buildFinalVersionPayload(combinedText, sectionOrder))
+      .eq('id', id);
+    if (error) {
+      console.error('Error saving final version:', error.message);
+      toast.error(t.toast.requestFailed);
+      return;
+    }
     setNarrativeOrder(sectionOrder);
-
-    try {
-      const { error } = await supabase
-        .from('biographies')
-        .update(buildFinalVersionPayload(combinedText, sectionOrder))
-        .eq('id', id);
-
-      if (!error) {
-        setBiographyStatus('final_version');
-      }
-    } catch (err) {
-      console.error('Error saving final version:', err);
-    }
+    setFinalVersion(combinedText);
+    contentFreeflowRef.current = combinedText;
+    serverSheetRef.current = combinedText;
+    setContentFreeflow(combinedText);
+    setBiographyStatus('final_version');
   }, [id, t]);
-
-  const handleFinalVersionChange = useCallback(async (newContent: string) => {
-    const markdown = storedToArchiveMarkdown(newContent);
-    setFinalVersion(markdown);
-
-    try {
-      await supabase
-        .from('biographies')
-        .update({
-          final_version: markdown,
-        })
-        .eq('id', id);
-    } catch (err) {
-      console.error('Error saving final version:', err);
-    }
-  }, [id]);
 
   /** Fuori dagli stati di lavoro il testo è in sola lettura: lo si dice invece di lasciar fallire il salvataggio. */
   const notifyTextLocked = useCallback(() => {
@@ -1533,35 +1537,82 @@ export default function BiographyEditorPage() {
 
   const handleRevertToDraft = useCallback(async () => {
     try {
+      await flushEditorSave();
       const { error } = await supabase
         .from('biographies')
         .update({ status: 'draft' })
         .eq('id', id);
-      if (!error) {
-        setBiographyStatus('draft');
-      }
+      if (error) throw new Error(error.message);
+      setBiographyStatus('draft');
     } catch (err) {
       console.error('Error reverting to draft:', err);
+      toast.error(t.toast.requestFailed);
     }
-  }, [id]);
+  }, [id, t, flushEditorSave]);
 
   const handleSubmitForReview = useCallback(async () => {
     if (!user?.id) return;
     setIsSubmittingForReview(true);
     setSubmitReadinessError(null);
+    const previousStatus = biographyStatus;
+    /** «Riprova analisi»: il testo è già stato inviato e la finestra di invio è chiusa. */
+    const isRetry = previousStatus === 'under_review' || previousStatus === 'locked_pending_screening';
+    const fail = (message: string) => {
+      setSubmitReadinessError(message);
+      toast.error(message);
+    };
     try {
+      await flushEditorSave();
       const readiness = await checkBiographyPdfReadiness(id, true);
-      if (!readiness.ok) {
-        const issueMessages = readiness.issues.map((issue) =>
-          issue === 'unsupported-script'
-            ? t.umId.unsupportedScript
-            : getPdfReadinessMessage(issue, coverPhotoWarning)
+      const issues = readiness.issues.filter((issue) => !(isRetry && issue === 'unsupported-script'));
+      if (!readiness.ok && issues.length) {
+        fail(
+          issues
+            .map((issue) =>
+              issue === 'unsupported-script'
+                ? t.umId.unsupportedScript
+                : getPdfReadinessMessage(issue, coverPhotoWarning)
+            )
+            .join(' ')
         );
-        setSubmitReadinessError(issueMessages.join(' '));
         return;
       }
 
-      const previousStatus = biographyStatus;
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/review/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ biographyId: id }),
+      });
+      const apiResult = (await res.json().catch(() => ({}))) as { error?: string; jobId?: string };
+      if (res.status !== 202 || typeof apiResult.jobId !== 'string') {
+        fail(
+          apiResult.error === 'original_not_published'
+            ? t.textLanguage.originalNotPublished
+            : apiResult.error === 'translation_identical_to_original'
+              ? t.textLanguage.translationIdentical
+              : apiResult.error === 'missing_cover'
+                ? coverPhotoWarning
+                : res.status === 429
+                  ? t.toast.tooManyRequests
+                  : t.toast.requestFailed
+        );
+        // Il server può averla già presa in carico prima dell'errore: vale lo stato scritto lì.
+        const { data: current } = await supabase
+          .from('biographies')
+          .select('status, ai_screening_status')
+          .eq('id', id)
+          .maybeSingle();
+        if (current && isBiographyPublicationStatus(current.status) && current.status !== previousStatus) {
+          setBiographyStatus(current.status);
+          setAiScreeningResult(current.ai_screening_status === 'ai_error' ? 'ai_error' : null);
+          setShowSubmitForReviewDialog(false);
+        }
+        return;
+      }
       setBiographyStatus('under_review');
       setShowSubmitForReviewDialog(false);
       setRevisionPassages([]);
@@ -1569,43 +1620,14 @@ export default function BiographyEditorPage() {
       setRevisionBannerDismissed(false);
       setAiScreeningResult('pending');
       screeningUiSourceRef.current = 'submit';
-
-      const { data: { session } } = await supabase.auth.getSession();
-      try {
-        const res = await fetch('/api/review/submit', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-          },
-          body: JSON.stringify({ biographyId: id }),
-        });
-        const apiResult = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          setBiographyStatus(previousStatus);
-          setAiScreeningResult(null);
-          setSubmitReadinessError(t.toast.requestFailed);
-          return;
-        }
-        if (res.status !== 202 || typeof (apiResult as { jobId?: string }).jobId !== 'string') {
-          setBiographyStatus(previousStatus);
-          setAiScreeningResult(null);
-          setSubmitReadinessError(t.toast.requestFailed);
-          return;
-        }
-        watchScreeningJob();
-      } catch (fetchErr) {
-        console.error('AI review call failed:', fetchErr);
-        setBiographyStatus(previousStatus);
-        setAiScreeningResult(null);
-        setSubmitReadinessError(t.toast.requestFailed);
-      }
+      watchScreeningJob();
     } catch (err) {
       console.error('Error submitting for review:', err);
+      fail(t.toast.requestFailed);
     } finally {
       setIsSubmittingForReview(false);
     }
-  }, [id, user, t, biographyStatus, watchScreeningJob, coverPhotoWarning]);
+  }, [id, user, t, biographyStatus, watchScreeningJob, coverPhotoWarning, flushEditorSave]);
 
   const handleOpenSubmitDialog = useCallback(async () => {
     setSubmitPreflightError(null);
@@ -1627,23 +1649,28 @@ export default function BiographyEditorPage() {
   }, [id, coverPhotoWarning]);
 
   const handlePrepareFreeflowFinal = useCallback(async () => {
-    const text = storedToArchiveMarkdown(contentFreeflowRef.current);
-    if (!text) return;
+    if (!storedToArchiveMarkdown(contentFreeflowRef.current)) return;
     setPublicationActionLoading('prepare');
     setPublicationActionError(null);
-    setFinalVersion(text);
     try {
-      const { error } = await supabase
+      await catchUpWithServer();
+      await flushEditorSave();
+      const text = storedToArchiveMarkdown(contentFreeflowRef.current);
+      const { data: saved, error } = await supabase
         .from('biographies')
         .update(buildFinalVersionPayload(text))
-        .eq('id', id);
+        .eq('id', id)
+        .eq('stories_rev', storiesRevRef.current)
+        .select('id');
 
-      if (error) {
+      if (error || !saved?.length) {
         setPublicationActionError(t.toast.requestFailed);
         toast.error(t.toast.requestFailed);
         return;
       }
 
+      setFinalVersion(text);
+      serverSheetRef.current = text;
       setBiographyStatus('final_version');
       setBiography((prev) =>
         prev ? { ...prev, final_version: text, status: 'final_version' } : prev
@@ -1664,13 +1691,14 @@ export default function BiographyEditorPage() {
     } finally {
       setPublicationActionLoading(null);
     }
-  }, [id, t.toast.requestFailed, language]);
+  }, [id, t.toast.requestFailed, language, catchUpWithServer, flushEditorSave]);
 
   const handleStartPdfDraft = useCallback(async () => {
     if (!user) return;
     setPublicationActionLoading('start');
     setPublicationActionError(null);
     try {
+      await flushEditorSave();
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/publication/start-pdf-draft', {
         method: 'POST',
@@ -1724,7 +1752,7 @@ export default function BiographyEditorPage() {
     } finally {
       setPublicationActionLoading(null);
     }
-  }, [user, id, coverPhotoWarning, t.toast.requestFailed, language]);
+  }, [user, id, coverPhotoWarning, t.toast.requestFailed, language, flushEditorSave]);
 
   const handleApproveFinalPdf = useCallback(async () => {
     if (!user?.id) return;
@@ -1732,6 +1760,7 @@ export default function BiographyEditorPage() {
     setPublicationActionError(null);
     setSubmitReadinessError(null);
     try {
+      await flushEditorSave();
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/publication/approve-final-pdf', {
         method: 'POST',
@@ -1814,8 +1843,7 @@ export default function BiographyEditorPage() {
     t.toast.requestFailed,
     t.textLanguage.originalNotPublished,
     t.textLanguage.translationIdentical,
-    watchScreeningJob,
-  ]);
+    watchScreeningJob, flushEditorSave]);
 
   const handleTextLanguageChange = useCallback(async (tag: string) => {
     const identity = textLanguageIdentity(tag);
@@ -1882,6 +1910,7 @@ export default function BiographyEditorPage() {
     setPublicationActionLoading('approve');
     setPublicationActionError(null);
     try {
+      await flushEditorSave();
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch('/api/publication/approve-text', {
         method: 'POST',
@@ -1924,6 +1953,7 @@ export default function BiographyEditorPage() {
     textPublishConfirmed,
     user,
     watchScreeningJob,
+    flushEditorSave,
   ]);
 
   const effectivelyLocked = isFrozen || biographyStatus === 'locked_pending_screening';
@@ -1952,19 +1982,21 @@ export default function BiographyEditorPage() {
 
   /** Passaggi da correggere chiesti dal revisore: modifica limitata alle sezioni indicate (stato draft). */
   const isRevisionMode =
-    revisionPassages.length > 0 && !revisionBannerDismissed && biographyStatus === 'draft';
+    (revisionPassages.length > 0 || !!revisionNote) && !revisionBannerDismissed && biographyStatus === 'draft';
 
   const editableSectionKeys = new Set(revisionPassages.map((p) => p.section_key));
   const isActiveSectionRevisionLocked = isRevisionMode && !editableSectionKeys.has(activeSection);
+  // Il foglio unico contiene tutti i passaggi: bloccarlo impedirebbe la correzione richiesta.
   const isSectionOrFreeflowRevisionLocked =
-    biographyMode === 'freeflow'
-      ? isRevisionMode && !editableSectionKeys.has('freeflow')
-      : isActiveSectionRevisionLocked;
+    biographyMode === 'freeflow' ? false : isActiveSectionRevisionLocked;
 
   /** Blocco completo dell'editor per lo stato della scheda. */
   const reviewQueueLocksEditor = statusLocksText;
   /** Serve almeno una bozza PDF; il controllo finale (preprint) è facoltativo e non blocca. */
   const canApproveFinalPdfFromDraftFeedback = (pdfDraftIteration ?? 0) >= 1;
+
+  /** Il testo finale: quello aperto se si può ancora scrivere, altrimenti quello approvato. */
+  const finalText = statusLocksText ? finalVersion || contentFreeflow : contentFreeflow;
 
   const showFinalVersionEditorLayout =
     biographyStatus === 'final_version' ||
@@ -1984,7 +2016,8 @@ export default function BiographyEditorPage() {
   if (!biography) {
     return (
       <div className="h-full flex flex-col items-center justify-center bg-[#ECE9E4] dark:bg-[#1F2121] gap-4">
-        <p className="text-muted-foreground">{t.biography.notFound}</p>
+        {removedByStaff && <ReportDeadlineBanner biographyId={id} status="removed" language={language} />}
+        {!removedByStaff && <p className="text-muted-foreground">{t.biography.notFound}</p>}
         <Button variant="outline" onClick={() => router.push('/dashboard')}>
           {t.biography.returnToDashboard}
         </Button>
@@ -2016,7 +2049,16 @@ export default function BiographyEditorPage() {
       onSectionCompletionChanged={handleEchoSectionCompletion}
     >
     <div className="h-full flex flex-col bg-[#ECE9E4] dark:bg-[#1F2121] overflow-hidden">
-      <ReportDeadlineBanner biographyId={id} status={biographyStatus} language={language} />
+      <ReportDeadlineBanner
+        biographyId={id}
+        status={biographyStatus}
+        language={language}
+        onBeforeResubmit={flushEditorSave}
+        onResubmitted={() => {
+          setFinalVersion(contentFreeflowRef.current);
+          setBiographyStatus('revision_pending_review');
+        }}
+      />
 
       {translationOf && originalMeta && (
         <EditionBanner
@@ -2457,8 +2499,8 @@ export default function BiographyEditorPage() {
             <div ref={editorContainerRef} data-tour-id="editor-main" className="flex-1 min-h-0 flex flex-col overflow-hidden">
               {showFinalVersionEditorLayout ? (
                 <FinalVersionEditor
-                  content={finalVersion}
-                  onContentChange={handleFinalVersionChange}
+                  content={finalText}
+                  onContentChange={handleFreeflowChange}
                   biographyId={id}
                   isLocked={effectivelyLocked || statusLocksText}
                   onPublish={
@@ -2594,7 +2636,7 @@ export default function BiographyEditorPage() {
             content_freeflow: contentFreeflowRef.current,
             biography_mode: biographyModeRef.current,
             narrative_order: narrativeOrder,
-            final_version: finalVersion,
+            final_version: finalText,
             status: biographyStatus,
             created_at: biography.created_at,
             record_language_tag: recordLanguageTag,
@@ -2679,6 +2721,7 @@ export default function BiographyEditorPage() {
         onOpenChange={setShowImportDialog}
         biographyId={id}
         currentFreeflowContent={contentFreeflow}
+        speechLanguage={recordLanguageTag}
         variant={translationOf ? 'edition' : 'original'}
         onImportedToFreeflow={(newContent) => {
           setContentFreeflow(newContent);

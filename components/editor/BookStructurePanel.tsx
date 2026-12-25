@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import {
   archiveMarkdownToEditorHtml,
@@ -15,12 +15,14 @@ import { handleArchivePasteEvent } from '@/lib/editor-paste';
 import { editorLoadMatchesStored } from '@/lib/editor-load-guard';
 import { nfc } from '@/lib/nfc';
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { RichTextToolbar } from './rich-text-toolbar';
 import { supabase } from '@/lib/supabase';
+import { usePatchSaver } from '@/lib/editor/use-patch-saver';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
 interface BookStructureData {
@@ -190,25 +192,35 @@ interface BookStructurePanelProps {
 export function BookStructurePanel({ biographyId, userId, hideTitle }: BookStructurePanelProps) {
   const { t } = useTranslation();
   const [data, setData] = useState<BookStructureData>(EMPTY_DATA);
-  const [recordId, setRecordId] = useState<string | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dataRef = useRef(data);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    dataRef.current = data;
-  }, [data]);
+  const { saver, state: saveState } = usePatchSaver<BookStructureData>(async (patch) => {
+    const { error } = await supabase
+      .from('biography_book_structure')
+      .upsert(
+        { biography_id: biographyId, user_id: userId, ...patch, updated_at: new Date().toISOString() },
+        { onConflict: 'biography_id' }
+      );
+    return !error;
+  });
 
   useEffect(() => {
     const load = async () => {
-      const { data: existing } = await supabase
+      setLoadFailed(false);
+      const { data: existing, error } = await supabase
         .from('biography_book_structure')
         .select('*')
         .eq('biography_id', biographyId)
         .maybeSingle();
 
+      // Senza sapere che cosa c'è già, i campi vuoti coprirebbero il testo salvato.
+      if (error) {
+        setLoadFailed(true);
+        return;
+      }
       if (existing) {
-        setRecordId(existing.id);
         setData({
           include_author_copyright_page:
             (existing as { include_author_copyright_page?: boolean }).include_author_copyright_page === true,
@@ -226,49 +238,32 @@ export function BookStructurePanel({ biographyId, userId, hideTitle }: BookStruc
           acknowledgements_enabled: existing.acknowledgements_enabled ?? false,
           specific_credits_enabled: existing.specific_credits_enabled ?? false,
         });
-      } else {
-        const { data: created } = await supabase
-          .from('biography_book_structure')
-          .insert({ biography_id: biographyId, user_id: userId })
-          .select('id')
-          .maybeSingle();
-        if (created) setRecordId(created.id);
       }
       setIsLoaded(true);
     };
-    load();
-  }, [biographyId, userId]);
+    void load();
+  }, [biographyId, userId, attempt]);
 
-  const saveImmediate = useCallback(async (patch: Partial<BookStructureData>) => {
-    if (!recordId) return;
-    await supabase
-      .from('biography_book_structure')
-      .update({ ...patch, updated_at: new Date().toISOString() })
-      .eq('id', recordId);
-  }, [recordId]);
+  const handleToggle = (field: keyof BookStructureData, value: boolean) => {
+    setData((prev) => ({ ...prev, [field]: value }));
+    saver.add({ [field]: value }, 0);
+  };
 
-  const scheduleDebounce = useCallback((patch: Partial<BookStructureData>) => {
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = setTimeout(() => {
-      saveImmediate(patch);
-    }, 1500);
-  }, [saveImmediate]);
+  const handleTextChange = (field: keyof BookStructureData, value: string) => {
+    setData((prev) => ({ ...prev, [field]: value }));
+    saver.add({ [field]: value });
+  };
 
-  const handleToggle = useCallback((field: keyof BookStructureData, value: boolean) => {
-    setData((prev) => {
-      const next = { ...prev, [field]: value };
-      saveImmediate({ [field]: value });
-      return next;
-    });
-  }, [saveImmediate]);
-
-  const handleTextChange = useCallback((field: keyof BookStructureData, value: string) => {
-    setData((prev) => {
-      const next = { ...prev, [field]: value };
-      scheduleDebounce({ [field]: value });
-      return next;
-    });
-  }, [scheduleDebounce]);
+  if (loadFailed) {
+    return (
+      <div role="alert" className="space-y-3 px-2 py-6 text-sm">
+        <p>{t.toast.requestFailed}</p>
+        <Button type="button" variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+          {t.dashboard.tryAgain}
+        </Button>
+      </div>
+    );
+  }
 
   if (!isLoaded) {
     if (hideTitle) {
@@ -286,6 +281,11 @@ export function BookStructurePanel({ biographyId, userId, hideTitle }: BookStruc
       {!hideTitle && (
         <p className="text-xs text-muted-foreground uppercase tracking-wider px-1 pt-2">
           {t.editor.bookStructureTitle}
+        </p>
+      )}
+      {saveState === 'error' && (
+        <p role="alert" className="text-sm text-destructive">
+          {t.editor.notSavedYet}
         </p>
       )}
 

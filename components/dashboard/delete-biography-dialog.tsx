@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { matchesConfirmWord } from '@/lib/i18n/confirm-word';
 import { Loader as Loader2, TriangleAlert } from 'lucide-react';
 import type { Biography } from '@/lib/biographies';
 
@@ -61,7 +62,7 @@ export function DeleteBiographyDialog({
     onConfirm();
   };
 
-  const isConfirmValid = isChecked && confirmText.toUpperCase() === 'DELETE';
+  const isConfirmValid = isChecked && matchesConfirmWord(confirmText, t.deleteDialog.bioConfirmWord);
 
   return (
     <AlertDialog open={!!biography} onOpenChange={(open) => !open && handleCancel()}>
@@ -70,13 +71,15 @@ export function DeleteBiographyDialog({
           <>
             <AlertDialogHeader>
               <AlertDialogTitle>{t.deleteDialog.bioModal1Title}</AlertDialogTitle>
-              <AlertDialogDescription className="space-y-2">
+              <AlertDialogDescription asChild>
+                <div className="space-y-2">
                 <p>{t.deleteDialog.bioModal1Message}</p>
                 {biography && (
                   <p className="text-foreground">
                     {biography.title || t.dashboard.untitledBiography}
                   </p>
                 )}
+              </div>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -98,7 +101,8 @@ export function DeleteBiographyDialog({
           <>
             <AlertDialogHeader>
               <AlertDialogTitle>{t.deleteDialog.bioModal2Title}</AlertDialogTitle>
-              <AlertDialogDescription className="space-y-4">
+              <AlertDialogDescription asChild>
+                <div className="space-y-4">
                 <p>{t.deleteDialog.bioModal2Message}</p>
 
                 <div className="flex items-start space-x-2 pt-2">
@@ -124,6 +128,10 @@ export function DeleteBiographyDialog({
                     value={confirmText}
                     onChange={(e) => setConfirmText(e.target.value)}
                     placeholder={t.deleteDialog.bioInputPlaceholder}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     className="font-mono"
                   />
                 </div>
@@ -134,6 +142,7 @@ export function DeleteBiographyDialog({
                     <span>{deleteError}</span>
                   </div>
                 )}
+              </div>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -141,7 +150,11 @@ export function DeleteBiographyDialog({
                 {t.deleteDialog.buttonCancel}
               </AlertDialogCancel>
               <AlertDialogAction
-                onClick={handleConfirm}
+                onClick={(e) => {
+                  // Resta aperta: chi elimina deve vedere l'attesa e l'eventuale errore.
+                  e.preventDefault();
+                  handleConfirm();
+                }}
                 disabled={!isConfirmValid || isDeleting}
                 className="bg-destructive hover:bg-destructive/90 text-destructive-foreground disabled:opacity-50"
               >

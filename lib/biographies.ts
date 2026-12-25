@@ -219,10 +219,10 @@ export async function createBiography(
   userId: string,
   title: string,
   visibility: 'private' | 'link-only' | 'public',
-  biographyMode: 'sections' | 'freeflow' = 'sections',
-  authorName?: string,
-  biographyType: 'autobiography' | 'memorial' = 'autobiography',
-  contentLanguage?: string,
+  biographyMode: 'sections' | 'freeflow',
+  authorName: string | undefined,
+  biographyType: 'autobiography' | 'memorial',
+  contentLanguage: string,
   subjectName?: string | null,
   rightsStatementUri?: string | null
 ) {
@@ -253,7 +253,7 @@ export async function createBiography(
       biographyMode,
       authorName: resolvedAuthor,
       biographyType,
-      contentLanguage: contentLanguage ?? 'en',
+      contentLanguage,
       subjectName: resolvedSubject,
       rightsStatementUri: rightsStatementUri ?? null,
     }),
@@ -278,16 +278,16 @@ export async function createBiography(
   };
 }
 
-export async function deleteBiography(id: string, userId: string) {
-  const storagePath = `${userId}/${id}`;
-  const { data: files } = await supabase.storage
-    .from('biography-photos')
-    .list(storagePath);
-
+async function removePhotos(folder: string) {
+  const bucket = supabase.storage.from('biography-photos');
+  const { data: files } = await bucket.list(folder);
   if (files && files.length > 0) {
-    const paths = files.map((f) => `${storagePath}/${f.name}`);
-    await supabase.storage.from('biography-photos').remove(paths);
+    await bucket.remove(files.map((f) => `${folder}/${f.name}`));
   }
+}
+
+export async function deleteBiography(id: string, userId: string) {
+  await removePhotos(`${userId}/${id}`);
 
   const { error } = await supabase
     .from('biographies')
@@ -295,4 +295,21 @@ export async function deleteBiography(id: string, userId: string) {
     .eq('id', id);
 
   return { error: error?.message ?? null };
+}
+
+/**
+ * Elimina l'account e tutto ciò che contiene. Le foto si tolgono prima: dopo,
+ * senza account, non ci sarebbe più il permesso di farlo.
+ */
+export async function deleteAccount(userId: string) {
+  const { data: folders } = await supabase.storage.from('biography-photos').list(userId);
+  for (const folder of folders ?? []) {
+    await removePhotos(`${userId}/${folder.name}`);
+  }
+
+  // La funzione non solleva errori: li racconta nella risposta.
+  const { data, error } = await supabase.rpc('delete_user_account');
+  if (error) return { error: error.message };
+  const result = data as { success?: boolean; error?: string } | null;
+  return { error: result?.success ? null : result?.error ?? 'delete_failed' };
 }

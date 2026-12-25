@@ -171,11 +171,28 @@ export async function serverSubmitDecision(params: {
     if (!pre.ok) return { error: pre.message, conflict: false, blocked: pre.code };
   }
 
+  // Lo stato da ripristinare se un ricorso sarà accolto: alcune segnalazioni non l'hanno salvato all'apertura.
+  const [{ data: before }, { data: opened }] = await Promise.all([
+    service.from('biographies').select('status').eq('id', biographyId).maybeSingle(),
+    service
+      .from('moderation_reports')
+      .select('status, biography_status_before_decision')
+      .eq('id', reportId)
+      .maybeSingle(),
+  ]);
+  const statusBefore = (before as { status?: string } | null)?.status ?? null;
+  const openedRow = opened as { status?: string; biography_status_before_decision?: string | null } | null;
+  const reportStatus = openedRow?.status ?? 'in_review';
+  const savedStatusBefore = openedRow?.biography_status_before_decision ?? null;
+
   const { data: updated, error: reportError } = await service
     .from('moderation_reports')
     .update({
       status: 'decided',
       decision,
+      ...(bioPatch?.status && !savedStatusBefore && statusBefore
+        ? { biography_status_before_decision: statusBefore }
+        : {}),
       decided_by: moderatorId,
       decided_at: now,
       reviewed_by: null,
@@ -190,6 +207,21 @@ export async function serverSubmitDecision(params: {
 
   if (reportError) return { error: reportError.message, conflict: false };
   if (!updated) return { error: null, conflict: true };
+
+  /** La biografia non è cambiata: la segnalazione torna aperta, altrimenti nessuno potrebbe più deciderla. */
+  const undoDecision = async () => {
+    const { error: undoError } = await service
+      .from('moderation_reports')
+      .update({
+        status: reportStatus,
+        decision: null,
+        decided_by: null,
+        decided_at: null,
+        biography_status_before_decision: savedStatusBefore,
+      })
+      .eq('id', reportId);
+    if (undoError) console.error('[moderation-decide] report not reopened', undoError.message);
+  };
 
   let republication = false;
   let translationOf: string | null = null;
@@ -223,6 +255,7 @@ export async function serverSubmitDecision(params: {
           translationOf,
           originalStatus: (original as { status?: string } | null)?.status ?? null,
         })) {
+          await undoDecision();
           return { error: 'original_not_published', conflict: false };
         }
       }
@@ -234,6 +267,9 @@ export async function serverSubmitDecision(params: {
           Object.assign(patch, republicationClock(row.biography_type, now));
         }
         republication = true;
+      } else if (row?.published_at && row.status !== 'under_review') {
+        // Torna online dopo una sospensione: la data di pubblicazione resta quella vera.
+        delete patch.published_at;
       } else if (!translationOf && row?.biography_type === 'memorial' && !row.provisional_until && typeof patch.published_at === 'string') {
         const until = provisionalUntilOnFirstPublish('memorial', patch.published_at);
         if (until) patch.provisional_until = until;
@@ -249,13 +285,17 @@ export async function serverSubmitDecision(params: {
         }
       );
       if (!published.ok) {
+        await undoDecision();
         return published.blocked
           ? { error: published.message, conflict: false, blocked: published.code }
           : { error: published.error, conflict: false };
       }
     } else {
       const { error: bioError } = await service.from('biographies').update(patch).eq('id', biographyId);
-      if (bioError) return { error: bioError.message, conflict: false };
+      if (bioError) {
+        await undoDecision();
+        return { error: bioError.message, conflict: false };
+      }
     }
     if (patch.status === 'published') {
       // Pubblicazione (o ripubblicazione) riuscita: si cancella la memoria di Echo.

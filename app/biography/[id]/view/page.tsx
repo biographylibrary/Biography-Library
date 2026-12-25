@@ -85,6 +85,13 @@ function shouldRenderFreeflowBody(
   return !!bio.content_freeflow?.trim() && sectionCount === 0;
 }
 
+/** La richiesta di supabase-js parte solo se qualcuno ne attende l'esito. */
+function countView(biographyId: string): void {
+  void supabase.rpc('increment_view_count', { biography_uuid: biographyId }).then(({ error }) => {
+    if (error) logger.error('View count failed', { feature: 'view-count', reason: error.message });
+  });
+}
+
 async function fetchCoverPhotoUrl(
   biographyId: string,
   shareToken: string | null
@@ -206,29 +213,9 @@ export default function BiographyViewPage() {
               tokenSectionTimestamps[row.section_name] = row.section_created_at;
             }
           }
-          const { data: fullBio } = await supabase
-            .from('biographies')
-            .select(
-              'record_language_tag, record_script, record_direction, translation_of, final_pdf_url, is_pioneer, biography_mode, content_freeflow'
-            )
-            .eq('id', resolvedId)
-            .maybeSingle();
-          if (fullBio && data) {
-            data.record_language_tag = resolveRecordLanguageTag(
-              fullBio as { record_language_tag?: string }
-            );
-            data.record_script = (fullBio as { record_script?: string | null }).record_script ?? null;
-            data.record_direction = (fullBio as { record_direction?: string | null }).record_direction ?? null;
-            data.translation_of = (fullBio as { translation_of?: string | null }).translation_of ?? null;
-            data.final_pdf_url = (fullBio as { final_pdf_url?: string }).final_pdf_url ?? null;
-            data.is_pioneer = (fullBio as { is_pioneer?: boolean }).is_pioneer === true;
-            data.biography_mode = (fullBio as { biography_mode?: 'sections' | 'freeflow' })
-              .biography_mode;
-            data.content_freeflow = (fullBio as { content_freeflow?: string | null })
-              .content_freeflow;
-          }
+          data.record_language_tag = resolveRecordLanguageTag(rows[0]);
           if (data.status === 'published') {
-            supabase.rpc('increment_view_count', { biography_uuid: data.translation_of || resolvedId });
+            countView(data.translation_of || resolvedId);
           }
         } else {
           loadError = 'invalid-token';
@@ -244,7 +231,7 @@ export default function BiographyViewPage() {
 
         if (!publicQuery.error && publicQuery.data) {
           data = publicQuery.data as BiographyViewData;
-          supabase.rpc('increment_view_count', { biography_uuid: data.translation_of || resolvedId });
+          countView(data.translation_of || resolvedId);
         } else {
           const { data: authData } = await supabase.auth.getSession();
           if (authData.session) {
@@ -257,7 +244,7 @@ export default function BiographyViewPage() {
             if (!privilegedQuery.error && privilegedQuery.data) {
               data = privilegedQuery.data as BiographyViewData;
               if (data.status === 'published' && data.visibility === 'public') {
-                supabase.rpc('increment_view_count', { biography_uuid: data.translation_of || resolvedId });
+                countView(data.translation_of || resolvedId);
               }
             } else {
               loadError = 'not-found';
@@ -520,7 +507,8 @@ export default function BiographyViewPage() {
     if (currentUserId) {
       setReportOpen(true);
     } else {
-      const returnTo = `/biography/${id}/view?action=report`;
+      const back = new URLSearchParams(token ? { token, action: 'report' } : { action: 'report' });
+      const returnTo = `/biography/${id}/view?${back.toString()}`;
       router.push(`/login?returnTo=${encodeURIComponent(returnTo)}`);
     }
   };

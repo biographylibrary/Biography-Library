@@ -91,7 +91,7 @@ export function OnboardingWizard() {
     const fallback =
       (user.user_metadata?.name as string | undefined)?.trim() ||
       (user.email ?? '').split('@')[0].trim();
-    if (fallback) setAuthorName(fallback);
+    if (fallback) setAuthorName((typed) => typed || fallback);
   }, [user]);
 
   useEffect(() => {

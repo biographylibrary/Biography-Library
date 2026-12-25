@@ -69,7 +69,15 @@ export function LoginScreen() {
       return;
     }
     if (error) {
-      setError(error === 'ACCOUNT_SUSPENDED' ? t.auth.accountSuspended : error);
+      setError(
+        error === 'ACCOUNT_SUSPENDED'
+          ? t.auth.accountSuspended
+          : error === 'INVALID_CREDENTIALS'
+            ? t.auth.invalidCredentials
+            : error === 'TOO_MANY_REQUESTS'
+              ? t.toast.tooManyRequests
+              : t.toast.requestFailed
+      );
       setIsLoading(false);
       return;
     }

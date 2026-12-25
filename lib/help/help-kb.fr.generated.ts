@@ -2,7 +2,7 @@
 
 export const HELP_KB_FR = `# Biography Library — Platform Knowledge Base
 
-Version: 1.30 — 2026-12-24
+Version: 1.31 — 2026-12-25
 
 ## account_and_biography_model
 
@@ -46,7 +46,7 @@ Il n'y a pas de mode conversation séparé. La biographie est une seule page, to
 
 ## editor_interface
 
-L'éditeur n'a pas de barre du haut. Dans le menu de gauche : titre (clic pour renommer), de la même taille que les titres de chapitre, et nom de l'auteur, puis la liste des chapitres, qui se remplit seulement quand un titre de chapitre est marqué. En bas : état d'enregistrement, Importer du texte toujours visible, puis Exporter toujours visible, un filet, puis Outils. Dans Outils : Visibilité (ouvre une fenêtre pour choisir entre Privée par défaut, Famille avec lien copiable permettant de lire sans compte, et Publique avec choix de licence), Mes données ou Qui était cette personne, notes, photos, structure du livre, révision et publication. Sur un original, la langue du texte se choisit dans Outils, Langue du texte ; le bouton Langue à côté de la taille de police y mène. Sur téléphone et tablette, le même menu s'ouvre par l'icône à gauche dans l'en-tête du site. 
+L'éditeur n'a pas de barre du haut. Dans le menu de gauche : titre (clic pour renommer), de la même taille que les titres de chapitre, et nom de l'auteur, puis la liste des chapitres, qui se remplit seulement quand un titre de chapitre est marqué. En bas : état d'enregistrement, Importer du texte ou un audio toujours visible, puis Exporter toujours visible, un filet, puis Outils. Dans Outils : Visibilité (ouvre une fenêtre pour choisir entre Privée par défaut, Famille avec lien copiable permettant de lire sans compte, et Publique avec choix de licence), Mes données ou Qui était cette personne, notes, photos, structure du livre, révision et publication. Sur un original, la langue du texte se choisit dans Outils, Langue du texte ; le bouton Langue à côté de la taille de police y mène. Sur téléphone et tablette, le même menu s'ouvre par l'icône à gauche dans l'en-tête du site. 
 Admin est seulement dans le menu du compte à droite, à toute taille.
  Sur un écran étroit, les styles sont dans le menu Style. Le bouton montre le style choisi jusqu'au changement : Gras, Italique, Titre, Liste •, Liste # ou Citation.
 
@@ -68,7 +68,9 @@ Panneau Structure du livre : avant-propos optionnel (Dédicace, Épigraphe, Pré
 
 ## import_export
 
-Importer du texte est toujours visible, juste avant Exporter. On colle ou téléverse .txt, .rtf ou .docx sur la page ; un fichier .txt, .rtf ou .docx peut peser jusqu'à 5 Mo. Un PDF numérique dont le texte se sélectionne est aussi accepté, jusqu'à 30 Mo. On demande d'abord s'il faut garder la couverture originale. Si oui, cette image est la première page du PDF généré. Si la forme diffère de la page du livre (176×250 mm), on ne l'étire pas : elle reste au centre avec une bordure beige, la même couleur que la quatrième de couverture. Si la forme correspond déjà, elle remplit la page. Gras, italique et titres restent seulement si la police du PDF les enregistre encore. Les titres deviennent des chapitres. Un texte sans titres reste entier. L'intérieur est recomposé en texte, pas en photo des pages. Si le PDF n'est qu'une photo ou un scan, on le dit clairement, sans promettre de reconnaître l'écriture. S'il y a déjà du texte, une question demande de le remplacer ou d'ajouter le nouveau à la fin. Rien n'est choisi d'avance. Importer du texte est toujours visible, juste avant Exporter. L'export est PDF, Word et texte de toute la page. Le fichier exporté vous appartient.
+Importer du texte ou un audio est toujours visible, juste avant Exporter. On colle ou téléverse .txt, .rtf ou .docx sur la page ; un fichier .txt, .rtf ou .docx peut peser jusqu'à 5 Mo. Un PDF numérique dont le texte se sélectionne est aussi accepté, jusqu'à 30 Mo. On demande d'abord s'il faut garder la couverture originale. Si oui, cette image est la première page du PDF généré. Si la forme diffère de la page du livre (176×250 mm), on ne l'étire pas : elle reste au centre avec une bordure beige, la même couleur que la quatrième de couverture. Si la forme correspond déjà, elle remplit la page. Gras, italique et titres restent seulement si la police du PDF les enregistre encore. Les titres deviennent des chapitres. Un texte sans titres reste entier. L'intérieur est recomposé en texte, pas en photo des pages. Si le PDF n'est qu'une photo ou un scan, on le dit clairement, sans promettre de reconnaître l'écriture. S'il y a déjà du texte, une question demande de le remplacer ou d'ajouter le nouveau à la fin. Rien n'est choisi d'avance. Importer du texte ou un audio est toujours visible, juste avant Exporter. L'export est PDF, Word et texte de toute la page. Le fichier exporté vous appartient.
+
+« Choisir un enregistrement audio » accepte un message vocal ou un enregistrement fait hors de l’app : les formats les plus courants des téléphones (M4A, MP3, WAV, OGG, AMR et autres), jusqu’à 2 heures et 300 Mo, un seul à la fois. Un long enregistrement est divisé aux pauses, transformé en texte et montré en aperçu avant d’être ajouté à la page. Dans « Raconter », sous chaque question, « Utiliser un enregistrement que j’ai déjà » fait de même et le texte va dans ce sujet. Notre serveur, en Suisse, convertit le fichier et le supprime aussitôt après ; Infomaniak le transforme en texte. Les fonctions d’IA doivent être activées.
 
 ## translations
 
@@ -82,7 +84,7 @@ Voir memorial_review_window : 30 jours via provisional_until, pas un statut prov
 
 ## faq
 
-FAQ : Un compte = une biographie (autobiographie OU mémorial). Il en faut une autre ? Compte séparé avec un autre e-mail. Les nouveaux comptes sont sur liste d’attente et voient seulement la date d’inscription, jamais le numéro de file. Pas de biographie d’un ami vivant. Notes privées, non exportées. La biographie est une seule page. Echo est dessous ; fermer la bande noire cache la conversation. Pas de chapitres de vie fixes ni de texte libre. Importer du texte est toujours visible, juste avant Exporter, et accepte Word ou PDF : les titres deviennent des chapitres. Exporter comprend toute la page. La révision ne bloque que si la page est vide. Après le décès, l’autobiographie est figée. Chaque biographie a un identifiant UM permanent. Les mémoriaux publics dans les 30 premiers jours restent au catalogue. Pas d’entraînement IA commercial sur l’archive.
+FAQ : Un compte = une biographie (autobiographie OU mémorial). Il en faut une autre ? Compte séparé avec un autre e-mail. Les nouveaux comptes sont sur liste d’attente et voient seulement la date d’inscription, jamais le numéro de file. Pas de biographie d’un ami vivant. Notes privées, non exportées. La biographie est une seule page. Echo est dessous ; fermer la bande noire cache la conversation. Pas de chapitres de vie fixes ni de texte libre. Importer du texte ou un audio est toujours visible, juste avant Exporter, et accepte Word ou PDF : les titres deviennent des chapitres. Exporter comprend toute la page. La révision ne bloque que si la page est vide. Après le décès, l’autobiographie est figée. Chaque biographie a un identifiant UM permanent. Les mémoriaux publics dans les 30 premiers jours restent au catalogue. Pas d’entraînement IA commercial sur l’archive.
 
 ## offline_manual
 

@@ -28,9 +28,11 @@ In «Racconta» la trascrizione fedele entra nel foglio dopo la rilettura, senza
 
 I nove temi diventano capitoli e ogni racconto va nel suo. Si rilegge un capitolo alla volta o tutta la biografia, anche ad alta voce con la voce di Echo (Mistral, Francia) nelle quattro lingue; le voci del dispositivo restano di riserva. Sotto ogni brano si può dire che cosa correggere, aggiungere, raccontare di nuovo o eliminare: Echo mostra il prima e il dopo e cambia solo con «Va bene così». Stile, ordine delle frasi e foto restano in «Scrivi e racconta».
 
-## Fase 3: importazione dei file audio
+## Fase 3: importazione dei file audio (scritta, da pubblicare)
 
-Si accettano i formati più comuni dei telefoni. Il server li converte in Opus mono a 32 kbit/s e divide i file lunghi nelle pause, ogni 5-10 minuti, con una breve sovrapposizione.
+Si accettano i formati più comuni dei telefoni, fino a 2 ore e 300 MB. Il file arriva al server a pezzi da 900 kB, così resta sotto il limite di nginx e una rete debole non lo fa ricominciare. Il server lo converte con ffmpeg in Opus mono a 32 kbit/s e lo divide tra 4 e 5 minuti, nel mezzo secondo più silenzioso. Il taglio cade nella pausa, quindi non serve la sovrapposizione prevista all'inizio, che avrebbe ripetuto qualche parola. Le parti tornano sul telefono e seguono la stessa strada di una registrazione, copia di sicurezza compresa.
+
+In «Racconta» il testo risponde alla domanda aperta. In «Scrivi e racconta» entra intero nel foglio dalla finestra di importazione, senza passare dalle bozze di Echo.
 
 ## Fase 4: conservazione di brani di voce
 

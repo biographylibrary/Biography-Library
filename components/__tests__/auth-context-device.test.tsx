@@ -100,4 +100,19 @@ describe('AuthProvider e accesso lungo', () => {
     await act(async () => screen.getByText('ovunque').click());
     await waitFor(() => expect(signOutMock).toHaveBeenLastCalledWith({ scope: 'global' }));
   });
+
+  it('quando la sessione si rinnova l\'utente resta lo stesso oggetto: l\'editor non ricarica il testo', async () => {
+    const seen: unknown[] = [];
+    function Watch() {
+      const { user } = useAuth();
+      if (user && seen.at(-1) !== user) seen.push(user);
+      return null;
+    }
+    render(<AuthProvider><Watch /></AuthProvider>);
+    act(() => listener('INITIAL_SESSION', null));
+    await waitFor(() => expect(seen.length).toBeGreaterThan(0));
+    const before = seen.length;
+    act(() => listener('TOKEN_REFRESHED', { ...session, access_token: 'b', user: { id: 'u1' } }));
+    expect(seen).toHaveLength(before);
+  });
 });

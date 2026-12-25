@@ -42,6 +42,25 @@ export type PlaceDraftResult =
   | { ok: true; text: string; mode: 'replaced' | 'appended' | 'dashes' }
   | { ok: false; code: 'replace_not_found' | 'anchor_not_found' };
 
+/**
+ * Una richiesta di sostituire, non un racconto: «cambia la frase» e «puoi correggere» sì,
+ * «abbiamo cambiato casa» e «abbiamo dovuto cambiare vita» no.
+ */
+const REPLACE_REQUEST = new RegExp(
+  '(?<![\\p{L}])(?:' +
+    [
+      // Imperativi e forme cortesi.
+      'sostituisc(?:i|a|ilo|ila|ili|ile)', 'cambi(?:a|alo|ala|ali|ale|ami)?', 'corregg(?:i|a|ilo|ila|ili|ile|imi)', 'rimpiazza(?:lo|la)?',
+      'replace', 'change', 'correct', 'fix',
+      'remplace[rz]?', 'corrige[rz]?', 'modifie[rz]?',
+      'ersetze', 'ersetzen', 'ändere', 'ändern', 'korrigiere', 'korrigieren',
+      // Infinito solo dopo una richiesta, o a inizio frase.
+      '(?:(?:puoi|potresti|vorrei|voglio|devi|dovresti|bisogna|bisognerebbe|si può|senza|da)\\s+|^\\s*)(?:sostituir|cambiar|corregger|rimpiazzar)(?:e|l[oaie])',
+    ].join('|') +
+    ')(?![\\p{L}])',
+  'u'
+);
+
 export type EditIntent = 'dashes_to_commas' | 'replace' | 'append' | 'unknown';
 
 export function classifyEditIntent(instruction: string | undefined): EditIntent {
@@ -50,7 +69,7 @@ export function classifyEditIntent(instruction: string | undefined): EditIntent 
     /trattin|em dash|long dash|tiret/.test(text) || text.includes('—') || text.includes('–');
   const mentionsComma = /virgol|comma|virgule|komma/.test(text);
   if (mentionsDash && mentionsComma) return 'dashes_to_commas';
-  const wantsReplace = /sostitu|replac|cambia|correg|rimpiazz|al posto|remplace|ersetze|ändere/.test(text);
+  const wantsReplace = REPLACE_REQUEST.test(text);
   const wantsAppend = /aggiung|in fondo|add this|add it|append|ajoute|hinzufüg|füge/.test(text);
   if (wantsAppend && !wantsReplace) return 'append';
   if (wantsReplace) return 'replace';

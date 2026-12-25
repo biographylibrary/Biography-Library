@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sweepStaleAnalysisJobs } from '@/lib/server/analysis-jobs';
+import { sweepAudioImports } from '@/lib/server/audio-import';
 import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
 import { cronSkipIfMaintenance } from '@/lib/maintenance/cron';
 
@@ -15,6 +16,7 @@ export async function POST(req: NextRequest) {
   const skipped = await cronSkipIfMaintenance();
   if (skipped) return skipped;
 
+  await sweepAudioImports().catch(() => {});
   try {
     const interrupted = await sweepStaleAnalysisJobs(buildServiceClient());
     return NextResponse.json({ interrupted });

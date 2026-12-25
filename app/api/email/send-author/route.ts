@@ -44,11 +44,22 @@ export async function POST(req: NextRequest) {
   }
 
   const { userId, email, templateId, locale, vars, biographyId } = body;
+  const notificationMessage = body.notificationMessage?.trim().slice(0, 4000);
   if (!userId || !templateId || !ALLOWED_TEMPLATES.has(templateId)) {
     return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
   }
 
   const service = buildServiceClient();
+  // Prima l'avviso nell'app, che la sessione dello staff non può scrivere per un'altra persona.
+  if (notificationMessage) {
+    const { error } = await service
+      .from('user_notifications')
+      .insert({ user_id: userId, message: notificationMessage });
+    if (error) {
+      console.error('[email/send-author] notification', error.message);
+      return NextResponse.json({ error: 'Failed to notify' }, { status: 500 });
+    }
+  }
   let resolvedEmail = email ?? null;
   let resolvedLocale = locale ?? null;
 

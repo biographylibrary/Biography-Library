@@ -6,6 +6,24 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### Audio, phase 3: importing recordings (2026-12-25)
+
+- **Recordings made elsewhere become text** — «Tell» (under each question) and the import dialog accept voice messages and audio files up to 2 hours. `PUT/POST/GET/DELETE /api/audio-import/[id]` receives 900 kB chunks, converts to mono Opus and splits at the quietest point between 4 and 5 minutes (`lib/server/audio-import.ts`); parts then follow the same path as a live recording. **The Docker image now installs ffmpeg.** Files live in a temporary folder and are deleted after use.
+
+### Review fixes (2026-12-25)
+
+- **Text no longer lost** — renewing the session does not reload the editor; the final version and the sheet are one text; every status change saves first; captions, dedication and layout retry until saved; Echo's interrupted replies are reported; import conflict buttons work.
+- **Share link shows the text**, final text follows corrections made in «Tell» — migration `20261226100000_share_link_full_text.sql`.
+- **Back online after a suspension** — no 365-day block, no extra chapter, original publication date kept; reads are counted without touching `updated_at` — migration `20261226110000_republication_without_cooldown.sql`.
+- **Moderation** — a resubmitted correction reopens the report; a decision whose publication fails is undone; the author can read the reason and appeal (`GET /api/moderation/author-status`); staff see the appeal reason; hate or harassment reports are accepted; staff messages are visible.
+- **Access** — password reset works before onboarding is finished; «Sign out everywhere» closes every session; new biographies take the interface language.
+
+### Deleting a biography or an account (2026-12-25)
+
+- **The confirmation word follows the language** — both dialogs compared the text with the English word, so the button stayed off for anyone typing ELIMINA, SUPPRIMER or LÖSCHEN. Spaces and case no longer matter.
+- **Deleting an account works** — the app called `delete_user`, which does not exist; it now calls `delete_user_account`, reads its answer and removes the photos first.
+- **After deleting a biography** — errors stay visible in the dialog, Home reloads and voice copies on the device are removed.
+
 ### Echo's voice and spoken corrections in «Tell» (2026-12-24)
 
 - **Echo's voice reads questions and chapters** — `lib/story/read-aloud.ts` uses `/api/agents/echo/tts` (Mistral, France) in the four app languages, preparing the next part while one plays; local device voices remain the fallback. Privacy, terms and cookie texts updated accordingly.

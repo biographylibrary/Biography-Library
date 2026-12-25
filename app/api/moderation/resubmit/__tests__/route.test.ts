@@ -170,4 +170,21 @@ describe('POST /api/moderation/resubmit', () => {
     auth.mockResolvedValue({ error: 'Authentication required', status: 401 });
     expect((await POST(req())).status).toBe(401);
   });
+
+  it('riapre la segnalazione che aveva chiesto la correzione e toglie il libro con il testo contestato', async () => {
+    db = createFakeDb({
+      biographies: [
+        { id: 'b1', user_id: 'owner-1', status: 'revision_requested', content_freeflow: 'Corretto', final_version: 'Contestato', final_pdf_url: 'x.pdf' },
+      ],
+      moderation_reports: [
+        { id: 'r1', biography_id: 'b1', status: 'decided', decision: 'request_edit', decided_by: 'mod-1', decided_at: 'x', created_at: '2026-01-01' },
+        { id: 'r2', biography_id: 'b1', status: 'decided', decision: 'no_action', decided_by: 'mod-2', decided_at: 'x', created_at: '2026-02-01' },
+      ],
+    });
+    expect((await POST(req())).status).toBe(200);
+    expect(db.tables.biographies[0]).toMatchObject({ final_version: 'Corretto', final_pdf_url: null });
+    expect(db.tables.moderation_reports[0]).toMatchObject({ status: 'unassigned', decision: null, decided_at: null });
+    expect(db.tables.moderation_reports[1].status).toBe('decided');
+    expect(db.tables.user_notifications?.[0]).toMatchObject({ user_id: 'mod-1' });
+  });
 });

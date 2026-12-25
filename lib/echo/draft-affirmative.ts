@@ -12,49 +12,62 @@ export function unicodeWordBoundaries(re: RegExp): RegExp {
   return new RegExp(source, 'iu');
 }
 
-const NEGATION_PATTERNS = [
-  /\b(no|not|never|don't|dont|nope|nah)\b/i,
-  /\b(non|mai|niente)\b/i,
-  /\b(pas|jamais|non)\b/i,
-  /\b(nicht|nein|nie)\b/i,
-  /\b(not now|non ora|pas maintenant|nicht jetzt|later|più tardi|plus tard|später)\b/i,
-].map(unicodeWordBoundaries);
+/**
+ * Vale come conferma (o rinvio) solo una risposta fatta per intero di queste parole. Cercarne una
+ * qualsiasi non basta: «Certo, sono nato a Bellinzona» e «Dopo la guerra siamo tornati» sono racconti,
+ * e scambiarli per una risposta li farebbe sparire.
+ */
+const AFFIRMATIVE_WORDS = [
+  'sì', 'si', 'ok', 'okay', 'va bene', 'certo', 'certamente', "d'accordo", 'perfetto', 'procedi', 'confermo', 'volentieri',
+  'inserisci', 'inseriscilo', 'inseriscila', 'inserire', 'aggiungi', 'aggiungilo', 'aggiungila', 'metti', 'mettilo', 'mettila',
+  'copia', 'copialo', 'copiala',
+  'yes', 'yeah', 'yep', 'sure', 'insert', 'add', 'copy', 'confirm', 'go ahead', 'please',
+  'oui', "d'accord", 'bien sûr', 'insère', 'insérer', 'ajoute', 'confirme', 'vas-y',
+  'ja', 'gerne', 'einverstanden', 'einfügen', 'einfuegen', 'hinzufügen', 'bestätigen', 'füge',
+];
+const DISMISSIVE_WORDS = [
+  'non ora', 'più tardi', 'dopo', 'rimanda', 'not now', 'later', 'pas maintenant', 'plus tard', 'nicht jetzt', 'später',
+];
+/** Parole di contorno: da sole non dicono né sì né no. */
+const FILLER_WORDS = [
+  'pure', 'grazie', 'prego', 'per favore', 'tutto', 'così', 'adesso', 'ora', 'subito', 'magari', 'lo', 'la', 'il', 'nel', 'nella', 'in',
+  'fondo', 'testo', 'bozza', 'libro', 'foglio', 'capitolo', 'biografia', 'questo', 'questa',
+  'it', 'the', 'this', 'that', 'to', 'my', 'text', 'draft', 'book', 'chapter', 'biography', 'thanks', 'thank you', 'now', 'maybe',
+  'merci', "s'il te plaît", "s'il vous plaît", 'le', 'ce', 'cela', 'ça', 'dans', 'texte', 'livre', 'chapitre', 'maintenant',
+  'danke', 'bitte', 'es', 'das', 'den', 'dem', 'diesen', 'buch', 'kapitel', 'jetzt', 'ein', 'hinzu',
+];
 
-const AFFIRMATIVE_PATTERNS = [
-  /^(s[iì]|ok|okay|va bene|certo|procedi|inserisci|aggiungi|metti|copia|confermo)\b/i,
-  /^(yes|yeah|yep|sure|ok|okay|insert|add|copy|confirm|go ahead|please)\b/i,
-  /^(oui|ok|d'accord|insère|insérer|ajoute|confirme)\b/i,
-  /^(ja|ok|einfügen|einfuegen|hinzufügen|bestätigen)\b/i,
-  /\b(inserisci|inserire|aggiungi|copia)\b/i,
-  /\b(insert|add it|copy it)\b/i,
-  /\b(insère|insérer|ajoute)\b/i,
-  /\b(einfügen|einfuegen|hinzufügen)\b/i,
-].map(unicodeWordBoundaries);
+const alternatives = (words: string[]) =>
+  [...words]
+    .sort((x, y) => y.length - x.length)
+    .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|');
 
-const DISMISSIVE_PATTERNS = [
-  /\b(not now|later|più tardi|dopo|non ora|rimanda)\b/i,
-  /\b(pas maintenant|plus tard)\b/i,
-  /\b(nicht jetzt|später)\b/i,
-].map(unicodeWordBoundaries);
-
-function normalize(text: string): string {
-  return text.trim().toLowerCase().replace(/\s+/g, ' ');
+/** La risposta è fatta solo di `words` e di contorno, con almeno una di `words`. */
+function madeOf(words: string[]): (text: string) => boolean {
+  const own = new RegExp(`(?:^| )(?:${alternatives(words)})(?= |$)`, 'u');
+  const whole = new RegExp(`^(?:(?:${alternatives([...words, ...FILLER_WORDS])})(?: |$))+$`, 'u');
+  return (text) => own.test(text) && whole.test(text);
 }
 
-function matchesAny(text: string, patterns: RegExp[]): boolean {
-  return patterns.some((p) => p.test(text));
+const isAffirmative = madeOf(AFFIRMATIVE_WORDS);
+const isDismissive = madeOf(DISMISSIVE_WORDS);
+
+function normalize(text: string): string {
+  return text
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .replace(/[^\p{L}\p{N}' -]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 export function isAffirmativeDraftReply(text: string): boolean {
   const normalized = normalize(text);
-  if (!normalized || normalized.length > 120) return false;
-  if (matchesAny(normalized, NEGATION_PATTERNS)) return false;
-  return matchesAny(normalized, AFFIRMATIVE_PATTERNS);
+  return !isDismissive(normalized) && isAffirmative(normalized);
 }
 
 export function isDismissiveDraftReply(text: string): boolean {
-  const normalized = normalize(text);
-  if (!normalized || normalized.length > 120) return false;
-  if (matchesAny(normalized, AFFIRMATIVE_PATTERNS)) return false;
-  return matchesAny(normalized, DISMISSIVE_PATTERNS);
+  return isDismissive(normalize(text));
 }

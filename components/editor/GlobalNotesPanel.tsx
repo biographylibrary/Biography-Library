@@ -33,10 +33,12 @@ import {
 import { Card } from '@/components/ui/card';
 import { StickyNote, SquareCheck as CheckSquare, Plus, CreditCard as Edit3, Trash2, Calendar as CalendarIcon, CircleAlert as AlertCircle, Filter, ArrowUpDown, X, Check } from 'lucide-react';
 import { format, isPast, isToday } from 'date-fns';
-import { it } from 'date-fns/locale';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
+import { de, enGB, fr, it } from 'date-fns/locale';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+
+const CALENDAR_LOCALES = { it, en: enGB, fr, de };
 
 const GLOBAL_SECTION_KEY = '__global__';
 
@@ -74,7 +76,7 @@ export function GlobalNotesPanel({
   onOpenChange,
   onCountsChange,
 }: GlobalNotesPanelProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [notes, setNotes] = useState<Note[]>([]);
   const [todos, setTodos] = useState<Todo[]>([]);
 
@@ -352,7 +354,7 @@ export function GlobalNotesPanel({
                               <p className="text-sm whitespace-pre-wrap">{note.content}</p>
                               <div className="flex items-center justify-between mt-2 pt-2 border-t">
                                 <span className="text-xs text-muted-foreground">
-                                  {format(new Date(note.created_at), "d MMM yyyy 'alle' HH:mm", { locale: it })}
+                                  {new Date(note.created_at).toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' })}
                                 </span>
                                 <div className="flex gap-1">
                                   <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => { setEditingNoteId(note.id); setEditingNoteContent(note.content); }}
@@ -404,11 +406,11 @@ export function GlobalNotesPanel({
                         <PopoverTrigger asChild>
                           <Button variant="outline" size="sm" className="gap-2 h-9">
                             <CalendarIcon className="h-4 w-4" />
-                            {newTodoDueDate ? format(newTodoDueDate, 'd MMM yyyy', { locale: it }) : t.notesAndTodos.dueDate}
+                            {newTodoDueDate ? newTodoDueDate.toLocaleDateString(language, { dateStyle: 'medium' }) : t.notesAndTodos.dueDate}
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar mode="single" selected={newTodoDueDate} onSelect={setNewTodoDueDate} locale={it} initialFocus />
+                          <Calendar mode="single" selected={newTodoDueDate} onSelect={setNewTodoDueDate} locale={CALENDAR_LOCALES[language]} initialFocus />
                         </PopoverContent>
                       </Popover>
 
@@ -491,11 +493,11 @@ export function GlobalNotesPanel({
                                   <PopoverTrigger asChild>
                                     <Button variant="outline" size="sm" className="gap-2 h-8">
                                       <CalendarIcon className="h-3.5 w-3.5" />
-                                      {editingTodoDueDate ? format(editingTodoDueDate, 'd MMM yyyy', { locale: it }) : t.notesAndTodos.dueDate}
+                                      {editingTodoDueDate ? editingTodoDueDate.toLocaleDateString(language, { dateStyle: 'medium' }) : t.notesAndTodos.dueDate}
                                     </Button>
                                   </PopoverTrigger>
                                   <PopoverContent className="w-auto p-0" align="start">
-                                    <Calendar mode="single" selected={editingTodoDueDate} onSelect={setEditingTodoDueDate} locale={it} initialFocus />
+                                    <Calendar mode="single" selected={editingTodoDueDate} onSelect={setEditingTodoDueDate} locale={CALENDAR_LOCALES[language]} initialFocus />
                                   </PopoverContent>
                                 </Popover>
 
@@ -537,7 +539,7 @@ export function GlobalNotesPanel({
                                       className={cn('gap-1 text-xs', isDueDateOverdue(todo.due_date) && !todo.is_completed && 'border-destructive text-destructive')}
                                     >
                                       <CalendarIcon className="h-3 w-3" />
-                                      {format(new Date(todo.due_date), 'd MMM', { locale: it })}
+                                      {new Date(todo.due_date).toLocaleDateString(language, { day: 'numeric', month: 'short' })}
                                       {isDueDateOverdue(todo.due_date) && !todo.is_completed && <AlertCircle className="h-3 w-3" />}
                                     </Badge>
                                   )}

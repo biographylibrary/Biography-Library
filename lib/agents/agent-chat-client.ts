@@ -9,6 +9,13 @@ export type AgentStreamEvent =
   | { event: 'done'; data: { threadId: string } }
   | { event: 'error'; data: { message: string } };
 
+/** Codice snake_case: l'interfaccia lo traduce, un testo tecnico in inglese no. */
+const ERROR_CODE = /^[a-z][a-z0-9_]*$/;
+
+/**
+ * Lancia un errore anche quando la risposta si interrompe a metà: senza l'evento finale `done`
+ * una frase tronca sembrerebbe completa, e il messaggio dettato andrebbe perso.
+ */
 export async function streamAgentChat(
   params: {
     agentType: AgentType;
@@ -50,6 +57,7 @@ export async function streamAgentChat(
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
+  let finished = false;
 
   while (true) {
     const { done, value } = await reader.read();
@@ -67,12 +75,19 @@ export async function streamAgentChat(
         if (line.startsWith('data:')) dataStr = line.slice(5).trim();
       }
       if (!dataStr) continue;
+      let ev: AgentStreamEvent;
       try {
-        const data = JSON.parse(dataStr);
-        onEvent({ event: eventName, data } as AgentStreamEvent);
+        ev = { event: eventName, data: JSON.parse(dataStr) } as AgentStreamEvent;
       } catch {
-        // skip
+        continue;
       }
+      if (ev.event === 'error') {
+        const code = ev.data.message?.trim() ?? '';
+        throw new Error(ERROR_CODE.test(code) ? code : 'reply_failed');
+      }
+      if (ev.event === 'done') finished = true;
+      onEvent(ev);
     }
   }
+  if (!finished) throw new Error('reply_interrupted');
 }

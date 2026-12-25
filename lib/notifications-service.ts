@@ -62,10 +62,3 @@ export async function markAllNotificationsRead(userId: string): Promise<boolean>
   }
   return !error;
 }
-
-export async function createNotification(userId: string, message: string): Promise<void> {
-  const { error } = await supabase.from('user_notifications').insert({ user_id: userId, message });
-  if (!error) {
-    notifyNotificationsChanged();
-  }
-}
