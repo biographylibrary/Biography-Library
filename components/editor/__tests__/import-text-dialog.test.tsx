@@ -84,3 +84,16 @@ describe('importare una registrazione', () => {
     expect(screen.queryByRole('button', { name: t.audioImport.button })).toBeNull();
   });
 });
+
+describe('incollare un testo', () => {
+  it('un segno come «&» resta com\'era', async () => {
+    show();
+    const box = document.getElementById('paste-text') as HTMLElement;
+    box.innerHTML = 'Rossi &amp; figli';
+    // jsdom non calcola innerText.
+    Object.defineProperty(box, 'innerText', { value: 'Rossi & figli', configurable: true });
+    fireEvent.input(box);
+    fireEvent.click(screen.getByRole('button', { name: t.importDialog.import }));
+    await waitFor(() => expect(screen.getByText('Rossi & figli')).toBeTruthy());
+  });
+});

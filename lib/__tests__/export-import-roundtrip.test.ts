@@ -60,8 +60,9 @@ describe('esporta e reimporta: le parole restano', () => {
     });
 
     it(`testo semplice, ${name}`, async () => {
-      const back = letters(storedToPlainText(await viaTxt(md)));
-      expect(back).toContain(want);
+      // Nel file di testo le voci numerate portano il loro numero.
+      const back = letters(storedToPlainText(await viaTxt(md), { listNumbers: true }));
+      expect(back).toContain(letters(storedToPlainText(md, { listNumbers: true })));
     });
   }
 });

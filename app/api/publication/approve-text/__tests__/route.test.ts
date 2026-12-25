@@ -67,4 +67,21 @@ describe('POST /api/publication/approve-text', () => {
     expect(res.status).toBe(202);
     expect(db.tables.biographies.find((b) => b.id === 'bio-1')?.status).toBe('locked_pending_screening');
   });
+
+  it('allinea il foglio alla versione finale che l\'autore ha approvato', async () => {
+    seed('published');
+    const bio = db.tables.biographies.find((b) => b.id === 'bio-1')!;
+    Object.assign(bio, { biography_mode: 'freeflow', content_freeflow: 'Foglio rimasto indietro.', export_txt_url: 'x' });
+    expect((await POST(req())).status).toBe(202);
+    expect(bio).toMatchObject({ content_freeflow: FINAL, final_version: FINAL, export_txt_url: null });
+  });
+
+  it('biografia bloccata: 409 e nessuna scrittura', async () => {
+    seed('published');
+    db.tables.biographies.find((b) => b.id === 'bio-1')!.is_frozen = true;
+    const res = await POST(req());
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'frozen' });
+    expect(db.log).toHaveLength(0);
+  });
 });

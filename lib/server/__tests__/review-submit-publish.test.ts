@@ -510,3 +510,18 @@ describe('Riprova analisi dopo errore instradato (PASSO 2)', () => {
     });
   });
 });
+
+describe('biografia bloccata dallo staff durante il controllo', () => {
+  it('non va online: decide una persona', async () => {
+    const db = makeDb();
+    screen.mockImplementation(async () => {
+      db.tables.biographies[0].is_frozen = true;
+      return { passages: [], overall_severity: 0 };
+    });
+    const result = await runReviewSubmitScreening(db.client, 'bio-1');
+    expect(result.result).toBe('under_review');
+    expect(db.tables.biographies[0].status).toBe('under_review');
+    expect(log).not.toContain('publish-update');
+    expect(log).not.toContain('um-id');
+  });
+});

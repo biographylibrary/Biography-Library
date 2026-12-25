@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
 import { syncDueArchivePackages } from '@/lib/server/archive-package-store';
+import { retryMissingFiles } from '@/lib/server/after-publication';
 import { cronSkipIfMaintenance } from '@/lib/maintenance/cron';
 
 export const dynamic = 'force-dynamic';
@@ -16,8 +17,12 @@ export async function POST(req: NextRequest) {
   if (skipped) return skipped;
 
   try {
-    const result = await syncDueArchivePackages(buildServiceClient());
-    if (result.failed.length > 0) {
+    const svc = buildServiceClient();
+    const packages = await syncDueArchivePackages(svc);
+    // PDF, testo e Word che non si sono scritti dopo la pubblicazione.
+    const files = await retryMissingFiles(svc);
+    const result = { ...packages, files };
+    if (packages.failed.length > 0 || files.failed.length > 0) {
       return NextResponse.json(result, { status: 500 });
     }
     return NextResponse.json(result);

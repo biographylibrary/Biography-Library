@@ -6,6 +6,22 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### Biography path: import, saved text, publication, files (2026-12-25)
+
+Migration `20261229100000_biography_exports_private.sql`, to be applied **after** the deploy.
+
+- **Import** — text PDFs work again (detached buffer); columns, page numbers, hyphenation, bold and headings; RTF paragraphs and styles; Windows-1252 and UTF-16 text files; text before the first heading is kept; a notice when a Word file contains photos.
+- **Saved text** — «1946. …» at the start of a line stays text; ordered lists keep their first number; adjacent lists stay separate; `--`/`=` lines, trailing `#` and joined emoji survive. Text already saved reads the same.
+- **One text** — sheet and `final_version` are aligned on every submission; files of the previous text are dropped.
+- **Final files** — PDF, text and Word are written after publication (`lib/server/after-publication.ts`), with date and address; the daily archive job retries missing ones. A photo or a book part that cannot be read stops the file instead of leaving it incomplete.
+- **Preservation archive** — a new version whenever the published content changed, on every publication path; an interrupted deposit can be retried.
+- **Frozen biographies** cannot be submitted, approved or published, even when frozen during the automatic check.
+- **Private files** — `/api/biography/[id]/files/[kind]` checks access and returns a five-minute link; deleting a biography or an account removes its files.
+- **Ways out** — back to writing from the PDF review; a published translation can be deleted.
+- **Republication** — `revised_at` and the memorial window are renewed when the text changed.
+- **Book PDF** — nested lists, black text after a page break, long dedications, undistorted custom cover, chapter titles in the book language, about 0.2 MB instead of 10; the export window lists characters the book typeface cannot print; the back cover follows the chosen licence.
+- **Word and text downloads** — byline and date in the language of the text, book parts, links, list numbers; file names keep accents and other scripts.
+
 ### Server memory (2026-12-25)
 
 - **Deploy restarts Docker** between the old and the new container, to give back the memory kept after the build. The second public IPv4, on the Docker node, was removed.

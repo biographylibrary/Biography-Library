@@ -4,13 +4,13 @@ import { startAnalysisJob } from '@/lib/server/analysis-jobs';
 import {
   buildServiceClient,
   checkPerUserThrottle,
-  generateAndStoreExports,
   routeScreeningFailureToManualReview,
   runReviewSubmitScreening,
   STAFF_ROLES,
 } from '@/lib/server/review-submit-pipeline';
 import { editionIdenticalBlock, editionOriginalBlock } from '@/lib/server/edition-publish';
 import { biographyHasCoverPhoto } from '@/lib/server/edition-cover-check';
+import { prepareSubmittedText } from '@/lib/server/publication-text';
 
 type AnyClient = SupabaseClient<any, any, any>;
 
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
 
     const { data: bio } = await serviceClient
       .from('biographies')
-      .select('user_id, status, ai_screening_status')
+      .select('user_id, status, ai_screening_status, is_frozen')
       .eq('id', biographyId)
       .maybeSingle();
 
@@ -88,8 +88,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Biography not found' }, { status: 404 });
     }
 
+    const statusBefore: string = (bio as any).status;
+    const isOwner = (bio as any).user_id === callerId;
+    // In pausa o bloccata: l'autore non la manda avanti (la regola dei sei mesi ha la sua strada).
+    if (isOwner && (bio as any).is_frozen) {
+      return NextResponse.json({ error: 'frozen' }, { status: 409 });
+    }
+
     if (!isStaff) {
-      if ((bio as any).user_id !== callerId) {
+      if (!isOwner) {
         console.warn('[review/submit] 403 — not owner', { timestamp, biographyId, callerId });
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
@@ -131,18 +138,33 @@ export async function POST(req: NextRequest) {
     }
 
     // Lo stato di revisione lo scrive il server: l'autore non può scrivere queste colonne.
-    const { error: statusError } = await serviceClient
+    const { data: moved, error: statusError } = await serviceClient
       .from('biographies')
       .update({ status: 'under_review', ai_screening_status: 'pending' })
-      .eq('id', biographyId);
+      .eq('id', biographyId)
+      .eq('status', statusBefore)
+      .select('id')
+      .maybeSingle();
     if (statusError) {
       console.error('[review/submit] status update failed:', statusError);
       return NextResponse.json({ error: 'Update failed' }, { status: 500 });
     }
+    if (!moved) return NextResponse.json({ error: 'invalid_status' }, { status: 409 });
 
-    generateAndStoreExports(serviceClient, biographyId).catch((err) =>
-      console.error('[review/submit] generateAndStoreExports uncaught:', err)
-    );
+    // Da qui il testo non è più scrivibile: foglio e versione finale diventano uguali prima del controllo.
+    // Chi ripete l'analisi, e lo staff, ricontrollano un testo già bloccato: non si tocca.
+    if (AUTHOR_SUBMIT_STATUSES.has(statusBefore)) {
+      const textError = await prepareSubmittedText(serviceClient, biographyId, statusBefore);
+      if (textError) {
+        console.error('[review/submit] text not aligned:', textError);
+        await serviceClient
+          .from('biographies')
+          .update({ status: statusBefore, ai_screening_status: null })
+          .eq('id', biographyId)
+          .eq('status', 'under_review');
+        return NextResponse.json({ error: 'Update failed' }, { status: 500 });
+      }
+    }
 
     try {
       const { jobId } = await startAnalysisJob(serviceClient, biographyId, 'screening', () =>

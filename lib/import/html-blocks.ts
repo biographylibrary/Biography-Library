@@ -25,12 +25,13 @@ export interface SemanticBlock {
 
 export function decodeHtmlEntities(text: string): string {
   return text
-    .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&nbsp;/g, ' ')
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replace(/&#39;/g, "'")
+    // Per ultima: chi ha scritto «&lt;» come testo deve ritrovarlo, non vederlo diventare «<».
+    .replace(/&amp;/g, '&');
 }
 
 /**

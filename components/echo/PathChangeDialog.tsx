@@ -41,11 +41,12 @@ export function PathChangeDialog({
   onConfirm,
   onCancel,
 }: PathChangeDialogProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [loading, setLoading] = useState(false);
 
   const handleExport = async () => {
     const bioData = {
+      record_language_tag: language,
       title: biographySnapshot.title,
       author_name: biographySnapshot.author_name,
       created_at: biographySnapshot.created_at,

@@ -1,14 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { type BiographyContent } from '@/lib/editor-constants';
-import {
-  generateBiographyPDF,
-  checkBiographyPdfReadiness,
-  getCoverPhotoDisplayUrl,
-} from '@/lib/pdf-export';
+import { generateBiographyPDF, checkBiographyPdfReadiness, type BiographyData } from '@/lib/pdf-export';
+import { biographyFileHref, fetchBiographyFileUrl } from '@/lib/biography-files';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -34,6 +31,7 @@ import { resolveRecordLanguageTag } from '@/lib/record-language';
 import { isPdfScriptCovered } from '@/lib/pdf/covered-scripts';
 import { textLanguageLabels } from '@/lib/text-languages';
 import {
+  BIOGRAPHY_PDF_SELECT,
   BIOGRAPHY_VIEW_SELECT,
   PUBLIC_VIEW_SELECT,
 } from '@/lib/biography-view-select';
@@ -150,6 +148,7 @@ export default function BiographyViewPage() {
   const reportAutoOpenedRef = useRef(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfReady, setPdfReady] = useState<boolean | null>(null);
+  const [isOwner, setIsOwner] = useState(false);
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
   const [resolvedBiographyId, setResolvedBiographyId] = useState<string | null>(null);
   const [bookFront, setBookFront] = useState<BookPart[]>([]);
@@ -159,8 +158,16 @@ export default function BiographyViewPage() {
     !!biography &&
     ((biography.visibility === 'public' && biography.status === 'published') || loadedViaShareToken);
 
-  const hasServerPdf =
-    biography?.status === 'published' && !!biography.final_pdf_url?.trim();
+  const fileHref = (kind: 'pdf' | 'txt' | 'docx', storedUrl: string | null | undefined) =>
+    biography?.status === 'published'
+      ? biographyFileHref(biography.id, kind, storedUrl, loadedViaShareToken ? token : null)
+      : null;
+  const pdfHref = fileHref('pdf', biography?.final_pdf_url);
+  const txtHref = fileHref('txt', biography?.export_txt_url);
+  const docxHref = fileHref('docx', biography?.export_docx_url);
+  const hasServerPdf = pdfHref !== null;
+  /** Chi apre una biografia non pubblica senza link con codice deve farsi riconoscere. */
+  const filesNeedSession = biography?.visibility !== 'public' && !loadedViaShareToken;
 
   const sectionTitlePack = t.sectionTitles;
   const textTag = resolveRecordLanguageTag(biography);
@@ -182,6 +189,7 @@ export default function BiographyViewPage() {
     const load = async () => {
       setIsLoading(true);
       setLoadedViaShareToken(false);
+      setIsOwner(false);
 
       const resolvedId = await resolveId();
       if (!resolvedId) {
@@ -282,8 +290,18 @@ export default function BiographyViewPage() {
       setBiography(data);
       setLoadedViaShareToken(viaToken);
 
-      if (!hasServerPdfFor(data)) {
-        if (data.translation_of) {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const session = sessionData.session;
+      if (session && !(data.status === 'published' && data.final_pdf_url?.trim())) {
+        // Senza il PDF del server lo può creare solo l'autore, che legge tutte le parti del libro.
+        const { data: own } = await supabase
+          .from('biographies')
+          .select('id')
+          .eq('id', resolvedId)
+          .eq('user_id', session.user.id)
+          .maybeSingle();
+        setIsOwner(!!own);
+        if (own && data.translation_of) {
           // Edizione: la cover via rotta server (RLS client non legge biography_media).
           // Non segnalare «copertina mancante» solo per le policy.
           void (async () => {
@@ -295,23 +313,24 @@ export default function BiographyViewPage() {
             if (!coverUrl) issues.push('missing-cover');
             setPdfReady(issues.length === 0);
           })();
-        } else {
+        } else if (own) {
           checkBiographyPdfReadiness(resolvedId).then((result) => {
             setPdfReady(result.ok);
           });
         }
-      } else {
-        setPdfReady(true);
       }
 
-      const listing = data.listing_cover_url?.trim();
-      if (listing) {
-        setCoverImageUrl(listing);
-      } else if (data.translation_of) {
-        void fetchCoverPhotoUrl(resolvedId, token).then(setCoverImageUrl);
-      } else {
-        getCoverPhotoDisplayUrl(resolvedId).then(setCoverImageUrl);
-      }
+      const listing =
+        data.status === 'published'
+          ? biographyFileHref(resolvedId, 'cover', data.listing_cover_url, viaToken ? token : null)
+          : null;
+      void (async () => {
+        let cover = listing;
+        if (listing && !viaToken && data.visibility !== 'public') {
+          cover = session ? await fetchBiographyFileUrl(listing, session.access_token) : null;
+        }
+        setCoverImageUrl(cover ?? (await fetchCoverPhotoUrl(resolvedId, token)));
+      })();
 
       const sectionTimestamps: Record<string, string> = tokenSectionTimestamps ?? {};
 
@@ -353,10 +372,6 @@ export default function BiographyViewPage() {
 
     load();
   }, [id, token]);
-
-  function hasServerPdfFor(bio: BiographyViewData): boolean {
-    return bio.status === 'published' && !!bio.final_pdf_url?.trim();
-  }
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -441,15 +456,25 @@ export default function BiographyViewPage() {
     }
   };
 
-  const getBiographyExportData = () => ({
-    id: biography!.id,
-    title: biography!.title,
-    author_name: biography!.author_name,
-    subject_name: biography!.subject_name ?? null,
-    biography_type: biography!.biography_type ?? 'autobiography',
-    content: biography!.content,
-    created_at: biography!.created_at,
-  });
+  /** Il racconto intero: la pagina ne carica solo la parte che mostra. */
+  const loadBiographyExportData = async (): Promise<BiographyData> => {
+    const { data, error: loadError } = await supabase
+      .from('biographies')
+      .select(BIOGRAPHY_PDF_SELECT)
+      .eq('id', biography!.id)
+      .maybeSingle();
+    if (loadError || !data) throw new Error('BIOGRAPHY_UNAVAILABLE');
+    return data as unknown as BiographyData;
+  };
+
+  const openFile = async (event: MouseEvent, href: string) => {
+    if (!filesNeedSession) return;
+    event.preventDefault();
+    const { data } = await supabase.auth.getSession();
+    const url = data.session ? await fetchBiographyFileUrl(href, data.session.access_token).catch(() => null) : null;
+    if (url) window.location.assign(url);
+    else toast({ title: t.toast.requestFailed, variant: 'destructive' });
+  };
 
   const handleExportPDF = async () => {
     if (!biography || pdfLoading || hasServerPdf) return;
@@ -481,7 +506,7 @@ export default function BiographyViewPage() {
       }
       setPdfReady(true);
       await generateBiographyPDF(
-        getBiographyExportData(),
+        await loadBiographyExportData(),
         undefined,
         undefined,
         null,
@@ -560,14 +585,14 @@ export default function BiographyViewPage() {
             </h1>
           </div>
           <div className="flex items-center gap-2">
-            {hasServerPdf ? (
+            {pdfHref ? (
               <Button variant="outline" size="sm" asChild className="gap-2">
-                <a href={biography.final_pdf_url!} target="_blank" rel="noopener noreferrer" download>
+                <a href={pdfHref} target="_blank" rel="noopener noreferrer" onClick={(e) => void openFile(e, pdfHref)}>
                   <FileDown className="h-4 w-4" />
                   <span className="hidden sm:inline">{t.view.downloadPdf}</span>
                 </a>
               </Button>
-            ) : (
+            ) : isOwner && isPdfScriptCovered(biography.record_script) ? (
               <Button
                 variant="outline"
                 size="sm"
@@ -589,18 +614,18 @@ export default function BiographyViewPage() {
                 )}
                 <span className="hidden sm:inline">{t.view.downloadPdf}</span>
               </Button>
-            )}
-            {biography.export_txt_url && (
+            ) : null}
+            {txtHref && (
               <Button variant="outline" size="sm" asChild className="gap-2">
-                <a href={biography.export_txt_url} download>
+                <a href={txtHref} onClick={(e) => void openFile(e, txtHref)}>
                   <FileDown className="h-4 w-4" />
                   <span className="hidden sm:inline">{t.view.downloadTxt}</span>
                 </a>
               </Button>
             )}
-            {biography.export_docx_url && (
+            {docxHref && (
               <Button variant="outline" size="sm" asChild className="gap-2">
-                <a href={biography.export_docx_url} download>
+                <a href={docxHref} onClick={(e) => void openFile(e, docxHref)}>
                   <FileDown className="h-4 w-4" />
                   <span className="hidden sm:inline">{t.view.downloadDocx}</span>
                 </a>

@@ -6,6 +6,9 @@ vi.mock('@/lib/agents/purge-agent-memory', () => ({
   purgeAgentMemoryForBiography: (...a: unknown[]) => purge(...a),
 }));
 
+const afterPublication = vi.fn();
+vi.mock('@/lib/server/after-publication', () => ({ afterPublication: async (...a: unknown[]) => afterPublication(...a) }));
+
 const ensureUm = vi.fn();
 vi.mock('@/lib/server/um-id-registry', () => ({ ensureUmIdFor: (...a: unknown[]) => ensureUm(...a) }));
 
@@ -52,6 +55,7 @@ const biographyPatches = (db: FakeDb) =>
 beforeEach(() => {
   purge.mockReset();
   ensureUm.mockReset();
+  afterPublication.mockReset();
   purge.mockResolvedValue(undefined);
 });
 
@@ -99,11 +103,11 @@ describe('applyAdminBiographyAction', () => {
     expect(patch.provisional_until).toBeTruthy();
   });
 
-  it('pubblicazione forzata su una scheda già pubblicata non cambia published_at', async () => {
+  it('una scheda corretta e approvata tiene published_at e riceve revised_at', async () => {
     const db = makeDb({ published_at: '2026-01-01T00:00:00Z', biography_type: 'autobiography' });
     await applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'force_publish', actorId: 's1', now: NOW });
     const { id: _id, ...patch } = biographyPatches(db)[0];
-    expect(patch).toEqual({ status: 'published' });
+    expect(patch).toEqual({ status: 'published', revised_at: NOW.toISOString() });
   });
 
   it('rimuove e ripristina', async () => {
@@ -118,6 +122,7 @@ describe('applyAdminBiographyAction', () => {
     await screened(db);
     await applyAdminBiographyAction(db.client, { biographyId: 'b1', action, actorId: 's1', now: NOW });
     expect(purge).toHaveBeenCalledTimes(1);
+    expect(afterPublication).toHaveBeenCalledWith(db.client, 'b1');
     expect(purge).toHaveBeenCalledWith(db.client, 'b1');
   });
 

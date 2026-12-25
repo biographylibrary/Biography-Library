@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  archiveContentKey,
   archiveFolder,
+  archiveReasonFor,
   buildArchiveEditionsMeta,
   buildBiographyMarkdown,
   buildRecordArchiveFiles,
@@ -95,6 +97,48 @@ async function downloadMedia(
   return { files, captions, mediaPaths };
 }
 
+/** Oltre questo tempo una cartella senza riga nel registro è il resto di un deposito interrotto. */
+const ABANDONED_AFTER_MS = 60 * 60 * 1000;
+
+/** File già presenti nella cartella di una versione, con la data del più recente (null se ignota). */
+async function listVersionFiles(
+  svc: AnyClient,
+  versionDir: string
+): Promise<{ paths: string[]; newest: number | null }> {
+  const paths: string[] = [];
+  const times: number[] = [];
+  for (const dir of [versionDir, `${versionDir}/media`]) {
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await svc.storage.from(BUCKET).list(dir, { limit: 1000, offset });
+      if (error) throw new Error(error.message);
+      const items = data ?? [];
+      for (const item of items) {
+        if (dir === versionDir && item.name === 'media' && item.id == null) continue;
+        paths.push(`${dir}/${item.name}`);
+        times.push(item.created_at ? new Date(item.created_at).getTime() : NaN);
+      }
+      if (items.length < 1000) break;
+    }
+  }
+  const newest = times.length > 0 ? Math.max(...times) : null;
+  return { paths, newest: newest !== null && Number.isNaN(newest) ? null : newest };
+}
+
+/** Riassunto dell'ultima versione conservata; null se non si legge (allora si deposita: meglio una copia in più). */
+async function storedContentKey(svc: AnyClient, versionDir: string): Promise<string | null> {
+  try {
+    const read = async (name: string) => {
+      const { data, error } = await svc.storage.from(BUCKET).download(`${versionDir}/${name}`);
+      if (error || !data) throw new Error(error?.message ?? 'empty');
+      return data.text();
+    };
+    return archiveContentKey(await read('MANIFEST.txt'), await read('metadata.json'));
+  } catch (err) {
+    console.error('[archive-packages] previous version not readable', versionDir, err);
+    return null;
+  }
+}
+
 type PublishedEditionRow = {
   id: string;
   record_language_tag: string | null;
@@ -131,35 +175,42 @@ async function loadEditionCaptions(
 }
 
 /**
- * Deposita una versione del pacchetto dell'ORIGINALE.
+ * Deposita una versione del pacchetto dell'ORIGINALE, se il contenuto è cambiato
+ * rispetto all'ultima conservata.
  * Per `edition_published` il chiamante passa sempre l'id dell'originale.
  */
 export async function syncArchivePackage(
   svc: AnyClient,
   biographyId: string,
-  reason: ArchiveReason
+  requestedReason: ArchiveReason
 ): Promise<{ deposited: boolean; version: number | null }> {
   const { data: bio, error } = await svc
     .from('biographies')
     .select('id, um_id, slug, biography_type, published_at, provisional_until, status')
     .eq('id', biographyId)
     .maybeSingle();
-  if (error || !bio?.um_id) return { deposited: false, version: null };
+  if (error) throw new Error(error.message);
+  if (!bio?.um_id) return { deposited: false, version: null };
   if (bio.status !== 'published') return { deposited: false, version: null };
   if (NOT_ARCHIVED_SLUGS.has((bio.slug as string | null) ?? '')) return { deposited: false, version: null };
 
   const biographyType = bio.biography_type === 'memorial' ? 'memorial' : 'autobiography';
   let provisionalUntil = (bio.provisional_until as string | null) ?? null;
 
-  if (biographyType === 'memorial' && reason === 'publication' && bio.published_at && !provisionalUntil) {
+  if (biographyType === 'memorial' && requestedReason === 'publication' && bio.published_at && !provisionalUntil) {
     provisionalUntil = provisionalUntilOnFirstPublish('memorial', bio.published_at as string);
-    await svc.from('biographies').update({ provisional_until: provisionalUntil }).eq('id', biographyId);
+    const { error: windowErr } = await svc
+      .from('biographies')
+      .update({ provisional_until: provisionalUntil })
+      .eq('id', biographyId);
+    if (windowErr) throw new Error(windowErr.message);
   }
 
-  const { data: versionRows } = await svc
+  const { data: versionRows, error: versionsErr } = await svc
     .from('archive_package_versions')
     .select('version_number, generated_at, manifest_sha256, reason, status')
     .eq('biography_id', biographyId);
+  if (versionsErr) throw new Error(versionsErr.message);
 
   const existing = (versionRows ?? []) as unknown as {
     version_number: number;
@@ -168,22 +219,24 @@ export async function syncArchivePackage(
     reason: ArchiveVersionEntry['reason'];
     status: ArchiveVersionEntry['status'];
   }[];
+  const reason = archiveReasonFor(requestedReason, biographyType, existing.length > 0);
   const decision = decideArchiveDeposit({
     biographyType,
     provisionalUntil,
     now: new Date(),
     existingVersions: existing.map((row) => row.version_number),
-    reason,
+    reason: requestedReason,
   });
   if (!decision.deposit) return { deposited: false, version: null };
 
   const bundle = await loadPermanenceExportBundle(svc, biographyId);
   if (!bundle) return { deposited: false, version: null };
 
-  const { data: mediaRows } = await svc
+  const { data: mediaRows, error: mediaErr } = await svc
     .from('biography_media')
     .select('id, file_url, file_name, caption')
     .eq('biography_id', biographyId);
+  if (mediaErr) throw new Error(mediaErr.message);
   const media = await downloadMedia(
     (mediaRows ?? []) as { id: string; file_url: string; file_name: string | null; caption: string | null }[]
   );
@@ -253,11 +306,12 @@ export async function syncArchivePackage(
     relations: bundle.relations,
     umIdBaseUrl: umIdBaseUrl(),
   });
+  const metadataJson = `${JSON.stringify(metadata, null, 2)}\n`;
   const files: ArchiveFile[] = [
     { path: 'biography.md', bytes: Buffer.from(biographyMd, 'utf8') },
     ...editionFiles,
     ...recordFiles,
-    { path: 'metadata.json', bytes: Buffer.from(`${JSON.stringify(metadata, null, 2)}\n`, 'utf8') },
+    { path: 'metadata.json', bytes: Buffer.from(metadataJson, 'utf8') },
     ...media.files,
   ];
   const manifest = buildManifestText({
@@ -265,6 +319,17 @@ export async function syncArchivePackage(
     files: files.map((file) => ({ path: file.path, sha256: sha256Hex(file.bytes) })),
   });
   const manifestHash = sha256Hex(manifest);
+
+  // Contenuto identico all'ultima versione conservata: nessuna copia nuova.
+  const latestStored = existing
+    .filter((row) => row.status === 'stored')
+    .reduce<number | null>((max, row) => Math.max(max ?? 0, row.version_number), null);
+  if (
+    latestStored !== null &&
+    (await storedContentKey(svc, `${canonical}/v${latestStored}`)) === archiveContentKey(manifest, metadataJson)
+  ) {
+    return { deposited: false, version: null };
+  }
   const versionDir = `${canonical}/v${decision.version}`;
 
   // Guardia contro depositi concorrenti: restringe la corsa, non la elimina (vedi PROGETTO.md).
@@ -279,42 +344,15 @@ export async function syncArchivePackage(
   if (recheckVersions.some((n) => n >= decision.version)) {
     throw new ArchiveVersionConflictError();
   }
-  const { data: listed, error: listErr } = await svc.storage.from(BUCKET).list(versionDir);
-  if (listErr) throw new Error(listErr.message);
-  if ((listed ?? []).length > 0) {
-    throw new ArchiveVersionConflictError();
-  }
-
-  // Se il caricamento si interrompe, la cartella resterebbe occupata e ogni
-  // tentativo successivo finirebbe in conflitto: si tolgono i soli file di questo giro.
-  const stored: string[] = [];
-  try {
-    for (const file of files) {
-      const { error: upErr } = await svc.storage.from(BUCKET).upload(`${versionDir}/${file.path}`, file.bytes, {
-        contentType: file.path.endsWith('.json')
-          ? 'application/json'
-          : file.path.endsWith('.md')
-            ? 'text/markdown; charset=utf-8'
-            : file.path.endsWith('.txt')
-              ? 'text/plain; charset=utf-8'
-              : 'application/octet-stream',
-        upsert: false,
-      });
-      if (upErr) throw new Error(upErr.message);
-      stored.push(`${versionDir}/${file.path}`);
+  // Cartella occupata ma versione non registrata: o un deposito è in corso adesso, o ne è rimasto
+  // il resto di uno interrotto (processo riavviato). Il secondo si toglie, altrimenti non si potrebbe mai riprovare.
+  const leftover = await listVersionFiles(svc, versionDir);
+  if (leftover.paths.length > 0) {
+    if (leftover.newest === null || Date.now() - leftover.newest < ABANDONED_AFTER_MS) {
+      throw new ArchiveVersionConflictError();
     }
-    const { error: manifestErr } = await svc.storage.from(BUCKET).upload(
-      `${versionDir}/MANIFEST.txt`,
-      Buffer.from(manifest, 'utf8'),
-      { contentType: 'text/plain; charset=utf-8', upsert: false }
-    );
-    if (manifestErr) throw new Error(manifestErr.message);
-  } catch (err) {
-    if (stored.length > 0) {
-      const { error: cleanErr } = await svc.storage.from(BUCKET).remove(stored);
-      if (cleanErr) console.error('[archive-packages] cleanup failed', biographyId, cleanErr.message);
-    }
-    throw err;
+    const { error: leftoverErr } = await svc.storage.from(BUCKET).remove(leftover.paths);
+    if (leftoverErr) throw new Error(leftoverErr.message);
   }
 
   const entry: ArchiveVersionEntry = {
@@ -333,27 +371,88 @@ export async function syncArchivePackage(
     reason: row.reason,
     status: row.status,
   }));
-  const index = buildIndexJson(canonical, [...previous, entry]);
-  const { error: indexErr } = await svc.storage.from(BUCKET).upload(`${canonical}/index.json`, Buffer.from(index, 'utf8'), {
-    contentType: 'application/json',
-    upsert: true,
-  });
-  if (indexErr) throw new Error(indexErr.message);
 
-  const { error: rowErr } = await svc.from('archive_package_versions').insert({
-    biography_id: biographyId,
-    um_id: canonical,
-    version_number: decision.version,
-    generated_at: generatedAt,
-    manifest_sha256: manifestHash,
-    reason,
-    status: 'stored',
-  });
-  if (rowErr) throw new Error(rowErr.message);
+  // O tutto o niente: se un passaggio fallisce si tolgono la riga e i soli file di questo giro,
+  // altrimenti la cartella resterebbe occupata e ogni tentativo successivo finirebbe in conflitto.
+  const stored: string[] = [];
+  let registered = false;
+  try {
+    for (const file of [...files, { path: 'MANIFEST.txt', bytes: Buffer.from(manifest, 'utf8') }]) {
+      const { error: upErr } = await svc.storage.from(BUCKET).upload(`${versionDir}/${file.path}`, file.bytes, {
+        contentType: file.path.endsWith('.json')
+          ? 'application/json'
+          : file.path.endsWith('.md')
+            ? 'text/markdown; charset=utf-8'
+            : file.path.endsWith('.txt')
+              ? 'text/plain; charset=utf-8'
+              : 'application/octet-stream',
+        upsert: false,
+      });
+      if (upErr) throw new Error(upErr.message);
+      stored.push(`${versionDir}/${file.path}`);
+    }
+
+    const { error: rowErr } = await svc.from('archive_package_versions').insert({
+      biography_id: biographyId,
+      um_id: canonical,
+      version_number: decision.version,
+      generated_at: generatedAt,
+      manifest_sha256: manifestHash,
+      reason,
+      status: 'stored',
+    });
+    if (rowErr) throw new Error(rowErr.message);
+    registered = true;
+
+    const index = buildIndexJson(canonical, [...previous, entry]);
+    const { error: indexErr } = await svc.storage.from(BUCKET).upload(`${canonical}/index.json`, Buffer.from(index, 'utf8'), {
+      contentType: 'application/json',
+      upsert: true,
+    });
+    if (indexErr) throw new Error(indexErr.message);
+  } catch (err) {
+    if (registered) {
+      const { error: undoErr } = await svc
+        .from('archive_package_versions')
+        .delete()
+        .eq('biography_id', biographyId)
+        .eq('version_number', decision.version);
+      if (undoErr) {
+        // La riga resta: allora restano anche i file, che sono completi. Manca solo l'indice.
+        console.error('[archive-packages] version kept without index', biographyId, undoErr.message);
+        throw err;
+      }
+    }
+    if (stored.length > 0) {
+      const { error: cleanErr } = await svc.storage.from(BUCKET).remove(stored);
+      if (cleanErr) console.error('[archive-packages] cleanup failed', biographyId, cleanErr.message);
+    }
+    throw err;
+  }
 
   return { deposited: true, version: decision.version };
 }
 
+async function lastPublicationAt(svc: AnyClient, biographyId: string): Promise<number> {
+  const { data, error } = await svc
+    .from('publication_records')
+    .select('created_at')
+    .eq('biography_id', biographyId)
+    .eq('kind', 'publication')
+    .eq('outcome', 'published')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const at = (data as { created_at?: string } | null)?.created_at;
+  return at ? new Date(at).getTime() : 0;
+}
+
+/**
+ * Lavoro giornaliero. Prima versione per chi non l'ha; una nuova per gli originali pubblicati di
+ * nuovo, o con una traduzione pubblicata, dopo l'ultima versione (`syncArchivePackage` la scrive
+ * solo se il contenuto è cambiato).
+ */
 export async function syncDueArchivePackages(svc: AnyClient): Promise<{
   checked: number;
   deposited: number;
@@ -372,74 +471,37 @@ export async function syncDueArchivePackages(svc: AnyClient): Promise<{
     published_at: string | null;
   }[];
   const originals = rows.filter((row) => !row.translation_of);
-  const editions = rows.filter(
-    (row) => typeof row.translation_of === 'string' && row.translation_of.trim()
-  );
 
-  const checkedIds = new Set<string>();
-  let deposited = 0;
-  const failedIds = new Set<string>();
-
-  for (const row of originals) {
-    checkedIds.add(row.id);
-    const reason: ArchiveReason =
-      row.biography_type === 'memorial' ? 'provisional_expired' : 'publication';
-    try {
-      const result = await syncArchivePackage(svc, row.id, reason);
-      if (result.deposited) deposited += 1;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error('[archive-packages] sync failed', row.id, message);
-      failedIds.add(row.id);
-    }
-  }
-
-  // Passata di sicurezza: edizioni pubblicate dopo l'ultima versione del pacchetto.
-  const originalsWithVersions = new Set<string>();
-  const latestGenerated = new Map<string, string>();
-  for (const original of originals) {
+  /** Null se il pacchetto è aggiornato all'ultima pubblicazione. */
+  const dueReason = async (original: (typeof rows)[number]): Promise<ArchiveReason | null> => {
     const { data: versions, error: vErr } = await svc
       .from('archive_package_versions')
       .select('version_number, generated_at')
       .eq('biography_id', original.id);
     if (vErr) throw new Error(vErr.message);
     const list = (versions ?? []) as { version_number: number; generated_at: string }[];
-    if (list.length === 0) continue;
-    originalsWithVersions.add(original.id);
-    const latest = list.reduce((a, b) => (a.version_number >= b.version_number ? a : b));
-    latestGenerated.set(original.id, latest.generated_at);
-  }
-
-  const pendingOriginals = new Set<string>();
-  for (const edition of editions) {
-    const originalId = edition.translation_of!;
-    if (!originalsWithVersions.has(originalId)) continue;
-    const publishedAt = edition.published_at;
-    if (!publishedAt) continue;
-    const generatedAt = latestGenerated.get(originalId);
-    if (!generatedAt) continue;
-    if (new Date(publishedAt).getTime() > new Date(generatedAt).getTime()) {
-      pendingOriginals.add(originalId);
+    if (list.length === 0) return original.biography_type === 'memorial' ? 'provisional_expired' : 'publication';
+    const depositedAt = Math.max(...list.map((row) => new Date(row.generated_at).getTime()));
+    if ((await lastPublicationAt(svc, original.id)) > depositedAt) return 'republication';
+    for (const edition of rows.filter((row) => row.translation_of === original.id)) {
+      const firstPublished = edition.published_at ? new Date(edition.published_at).getTime() : 0;
+      if (Math.max(firstPublished, await lastPublicationAt(svc, edition.id)) > depositedAt) return 'edition_published';
     }
-  }
-
-  for (const originalId of Array.from(pendingOriginals)) {
-    checkedIds.add(originalId);
-    try {
-      const result = await syncArchivePackage(svc, originalId, 'edition_published');
-      if (result.deposited) deposited += 1;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error('[archive-packages] sync failed', originalId, message);
-      failedIds.add(originalId);
-    }
-  }
-
-  return {
-    checked: checkedIds.size,
-    deposited,
-    failed: Array.from(failedIds),
+    return null;
   };
+
+  let deposited = 0;
+  const failed: string[] = [];
+  for (const original of originals) {
+    try {
+      const reason = await dueReason(original);
+      if (reason && (await syncArchivePackage(svc, original.id, reason)).deposited) deposited += 1;
+    } catch (err) {
+      console.error('[archive-packages] sync failed', original.id, err instanceof Error ? err.message : err);
+      failed.push(original.id);
+    }
+  }
+  return { checked: originals.length, deposited, failed };
 }
 
 export { archiveFolder };

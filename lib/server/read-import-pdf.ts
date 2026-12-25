@@ -1,5 +1,5 @@
 import { createCanvas } from '@napi-rs/canvas';
-import { coverFitsB5, fontStyleFlags, spansToHtml, type PdfSpan } from '@/lib/import/pdf-text';
+import { coverFitsB5, fontStyleFlags, pdfPagesToHtml, type PdfSpan } from '@/lib/import/pdf-text';
 import { renderPdfFirstPageToJpegBuffer, loadPdfJs } from '@/lib/server/render-pdf-first-page-jpeg';
 import { brandHex } from '@/lib/ui-palette';
 
@@ -18,11 +18,35 @@ export interface ImportPdfRead {
   coverJpeg: Buffer | null;
 }
 
-async function pageSpans(
-  page: { getTextContent: () => Promise<{ items: unknown[]; styles?: Record<string, { fontFamily?: string }> }> }
-): Promise<PdfSpan[]> {
+type FontStyle = ReturnType<typeof fontStyleFlags>;
+type PdfPage = Awaited<
+  ReturnType<Awaited<ReturnType<Awaited<ReturnType<typeof loadPdfJs>>['getDocument']>['promise']>['getPage']>
+>;
+
+/**
+ * Stile di ogni carattere dal suo nome vero. Il testo estratto porta solo una famiglia generica
+ * («serif»): il nome arriva quando pdf.js prepara la pagina, e lo si chiede solo per caratteri nuovi.
+ */
+async function learnFonts(page: PdfPage, names: string[], known: Map<string, FontStyle>) {
+  const missing = Array.from(new Set(names)).filter((name) => name && !known.has(name));
+  if (!missing.length) return;
+  await page.getOperatorList().catch(() => null);
+  for (const name of missing) {
+    const font = await Promise.race([
+      new Promise<{ name?: string } | null>((resolve) => page.commonObjs.get(name, resolve)),
+      new Promise<null>((resolve) => setTimeout(resolve, 1000, null)),
+    ]);
+    known.set(name, fontStyleFlags(font?.name ?? ''));
+  }
+}
+
+async function pageSpans(page: PdfPage, fonts: Map<string, FontStyle>): Promise<PdfSpan[]> {
   const content = await page.getTextContent();
-  const styles = content.styles ?? {};
+  await learnFonts(
+    page,
+    content.items.map((item) => ('fontName' in item && item.str.trim() ? item.fontName : '')),
+    fonts
+  );
   const spans: PdfSpan[] = [];
   for (const raw of content.items) {
     const item = raw as {
@@ -35,16 +59,15 @@ async function pageSpans(
     if (!item.str || !item.transform) continue;
     const transform = item.transform;
     const size = Math.hypot(transform[2] ?? 0, transform[3] ?? 0) || item.height || 12;
-    const family = styles[item.fontName ?? '']?.fontFamily || item.fontName || '';
-    const flags = fontStyleFlags(family);
+    const flags = fonts.get(item.fontName ?? '');
     spans.push({
       text: item.str,
       x: transform[4] ?? 0,
       y: transform[5] ?? 0,
       width: item.width ?? 0,
       size,
-      bold: flags.bold,
-      italic: flags.italic,
+      bold: flags?.bold ?? false,
+      italic: flags?.italic ?? false,
     });
   }
   return spans;
@@ -74,17 +97,20 @@ async function renderContainedCover(page: any): Promise<Buffer> {
 
 export async function readImportPdf(pdfBytes: ArrayBuffer): Promise<ImportPdfRead> {
   const pdfjs = await loadPdfJs();
-  const data = new Uint8Array(pdfBytes);
+  // pdf.js svuota il buffer che riceve: gli si dà una copia, il file serve ancora per la copertina.
+  const data = new Uint8Array(pdfBytes.slice(0));
   const pdf = await pdfjs.getDocument({ data, useSystemFonts: true }).promise;
 
-  const htmlPages: string[] = [];
+  const pages: PdfSpan[][] = [];
+  const fonts = new Map<string, FontStyle>();
   for (let number = 1; number <= pdf.numPages; number += 1) {
     const page = await pdf.getPage(number);
-    htmlPages.push(spansToHtml(await pageSpans(page)));
+    pages.push(await pageSpans(page, fonts));
+    page.cleanup();
   }
 
-  const htmlAll = htmlPages.filter(Boolean).join('');
-  const htmlAfterCover = htmlPages.slice(1).filter(Boolean).join('');
+  const htmlAll = pdfPagesToHtml(pages);
+  const htmlAfterCover = pdfPagesToHtml(pages, 1);
   const plain = (value: string) => value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   if (plain(htmlAll).length === 0) {
     return {

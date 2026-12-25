@@ -41,7 +41,8 @@ export async function renderPdfFirstPageToJpegBuffer(
   const quality = options?.quality ?? 0.85;
 
   const pdfjs = await loadPdfJs();
-  const data = new Uint8Array(pdfBytes);
+  // Una copia: pdf.js svuota il buffer che riceve e chi chiama può usarlo ancora.
+  const data = new Uint8Array(pdfBytes.slice(0));
   const loadingTask = pdfjs.getDocument({ data, useSystemFonts: true });
   const pdf = await loadingTask.promise;
   const page = await pdf.getPage(1);

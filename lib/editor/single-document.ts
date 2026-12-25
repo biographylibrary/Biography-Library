@@ -3,7 +3,12 @@ import {
   type BiographyContent,
   getSectionData,
 } from '@/lib/editor-constants';
-import { looksLikeStoredHtml, storedToArchiveMarkdown } from '@/lib/archive-markdown';
+import {
+  htmlToArchiveMarkdown,
+  looksLikeStoredHtml,
+  storedToArchiveMarkdown,
+  storedToPlainText,
+} from '@/lib/archive-markdown';
 
 export interface ChapterAnchor {
   index: number;
@@ -15,6 +20,11 @@ function escapeHtml(value: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+/** Riga di titolo in Markdown: i segni che il titolo contiene («#», «[») restano testo. */
+function headingLine(title: string): string {
+  return htmlToArchiveMarkdown(`<h1>${escapeHtml(title.replace(/\s+/g, ' ').trim())}</h1>`);
 }
 
 export function htmlHasText(html: string | null | undefined): boolean {
@@ -34,7 +44,7 @@ export function listChapterAnchors(stored: string | null | undefined): ChapterAn
     const pattern = /<h1\b[^>]*>([\s\S]*?)<\/h1>/gi;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(stored))) {
-      const title = match[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const title = storedToPlainText(match[0]).replace(/\s+/g, ' ').trim();
       if (!title) continue;
       anchors.push({ index: anchors.length, title });
     }
@@ -45,7 +55,8 @@ export function listChapterAnchors(stored: string | null | undefined): ChapterAn
   for (const line of stored.split('\n')) {
     const match = /^#\s+(.+)$/.exec(line.trim());
     if (!match) continue;
-    const title = match[1].replace(/\s+/g, ' ').trim();
+    // Il titolo come si legge, senza i segni di Markdown («&amp;», «\[1943\]»).
+    const title = storedToPlainText(line.trim()).replace(/\s+/g, ' ').trim();
     if (!title) continue;
     anchors.push({ index: anchors.length, title });
   }
@@ -74,7 +85,7 @@ export function sectionsToDocumentMarkdown(
       const body = storedToArchiveMarkdown(section.content || '').trim();
       const title = section.title.trim();
       if (!title) return body;
-      const heading = `# ${title}`;
+      const heading = headingLine(title);
       return body ? `${heading}\n\n${body}` : heading;
     })
     .filter(Boolean)
@@ -90,7 +101,7 @@ export function appendMarkdown(existing: string, incoming: string): string {
 }
 
 export function appendChapter(stored: string, title: string): string {
-  const heading = `# ${title.trim()}`;
+  const heading = headingLine(title);
   const base = storedToArchiveMarkdown(stored).replace(/\s+$/, '');
   if (!base) return heading;
   return `${base}\n\n${heading}\n`;

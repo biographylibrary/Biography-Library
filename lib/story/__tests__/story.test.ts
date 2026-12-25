@@ -121,6 +121,13 @@ describe('unione con un editor aperto altrove', () => {
     expect(merged).toContain('Due mio');
     expect(merged).toContain('Due suo');
   });
+  it('con più separatori uguali ogni novità va al suo posto', () => {
+    const scenes = 'Uno\n\n***\n\nDue\n\n***\n\nTre';
+    expect(mergeSheets(scenes, `${scenes}\n\nMio`, 'Uno\n\n***\n\nDue\n\nTre')).toBe('Uno\n\n***\n\nDue\n\nTre\n\nMio');
+    expect(mergeSheets(scenes, `Mio\n\n${scenes}`, `${scenes}\n\n***\n\nQuattro`)).toBe(
+      `Mio\n\n${scenes}\n\n***\n\nQuattro`
+    );
+  });
   it('senza modifiche locali prende il testo del server; una novità già presente non si ripete', () => {
     expect(mergeSheets(base, base, 'Nuovo')).toBe('Nuovo');
     expect(mergeSheets(base, `${base}\n\nX`, `${base}\n\nX`)).toBe(`${base}\n\nX`);

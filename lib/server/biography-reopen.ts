@@ -1,3 +1,4 @@
+import { CLEARED_FILE_COLUMNS } from '@/lib/server/publication-text';
 import type { AnyClient } from '@/lib/server/service-client';
 
 export type ReopenResult =
@@ -58,7 +59,8 @@ export async function reopenPublishedBiography(
   // Race-safe: solo se è ancora pubblicata e di questo utente.
   const { data: moved, error: updateError } = await service
     .from('biographies')
-    .update({ status: 'draft' })
+    // I file riportano il testo vecchio: si rifanno alla prossima pubblicazione.
+    .update({ status: 'draft', ...CLEARED_FILE_COLUMNS })
     .eq('id', params.biographyId)
     .eq('user_id', params.userId)
     .eq('status', 'published')

@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { brandHex } from '@/lib/ui-palette';
+import { biographyFileHref } from '@/lib/biography-files';
 import {
   buildWorkVersions,
   languageBase,
@@ -208,8 +209,9 @@ function BiographyCard({
 
   useEffect(() => {
     let cancelled = false;
-    if (bio.listing_cover_url?.trim()) {
-      setCover({ url: bio.listing_cover_url.trim(), loaded: true });
+    const listingCover = biographyFileHref(bio.id, 'cover', bio.listing_cover_url);
+    if (listingCover) {
+      setCover({ url: listingCover, loaded: true });
       return () => {
         cancelled = true;
       };

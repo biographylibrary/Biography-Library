@@ -10,12 +10,15 @@ export interface WrappedLine {
   sourceEnd: number;
 }
 
-function measure(doc: jsPDF, text: string): number {
-  return doc.getTextWidth(text);
-}
+/**
+ * Larghezza di `text`, che nel testo di partenza sta fra `start` e `end` (più l'eventuale trattino).
+ * Chi disegna grassetto o corsivo ne passa una sua: con il solo carattere normale le righe in
+ * grassetto uscirebbero dal margine.
+ */
+export type Measure = (text: string, start: number, end: number) => number;
 
 function forceCharBreak(
-  doc: jsPDF,
+  measure: Measure,
   text: string,
   textStart: number,
   maxWidth: number
@@ -30,7 +33,7 @@ function forceCharBreak(
       const mid = Math.floor((lo + hi) / 2);
       const segment = text.slice(i, mid);
       const display = mid < text.length ? `${segment}-` : segment;
-      if (measure(doc, display) <= maxWidth) {
+      if (measure(display, textStart + i, textStart + mid) <= maxWidth) {
         best = mid;
         lo = mid + 1;
       } else {
@@ -50,7 +53,7 @@ function forceCharBreak(
 }
 
 function hyphenateWordIntoLines(
-  doc: jsPDF,
+  measure: Measure,
   word: string,
   wordStart: number,
   maxWidth: number,
@@ -58,10 +61,10 @@ function hyphenateWordIntoLines(
 ): WrappedLine[] {
   const parts = hyphenateWordSyllables(word, language);
   if (parts.length <= 1) {
-    if (measure(doc, word) <= maxWidth) {
+    if (measure(word, wordStart, wordStart + word.length) <= maxWidth) {
       return [{ display: word, sourceStart: wordStart, sourceEnd: wordStart + word.length }];
     }
-    return forceCharBreak(doc, word, wordStart, maxWidth);
+    return forceCharBreak(measure, word, wordStart, maxWidth);
   }
 
   const lines: WrappedLine[] = [];
@@ -73,7 +76,8 @@ function hyphenateWordIntoLines(
     while (idx < parts.length) {
       const next = chunk + parts[idx];
       const withHyphen = idx < parts.length - 1 ? `${next}-` : next;
-      if (measure(doc, withHyphen) <= maxWidth) {
+      const from = wordStart + offsetInWord;
+      if (measure(withHyphen, from, from + next.length) <= maxWidth) {
         chunk = next;
         idx++;
       } else {
@@ -82,7 +86,7 @@ function hyphenateWordIntoLines(
     }
 
     if (!chunk) {
-      const forced = forceCharBreak(doc, parts[idx], wordStart + offsetInWord, maxWidth);
+      const forced = forceCharBreak(measure, parts[idx], wordStart + offsetInWord, maxWidth);
       lines.push(...forced);
       offsetInWord += parts[idx].length;
       idx++;
@@ -102,7 +106,7 @@ function hyphenateWordIntoLines(
 }
 
 function wrapParagraph(
-  doc: jsPDF,
+  measure: Measure,
   para: string,
   baseOffset: number,
   maxWidth: number,
@@ -144,7 +148,7 @@ function wrapParagraph(
     }
 
     const attempt = lineDisplay + word + space;
-    if (measure(doc, attempt) <= maxWidth) {
+    if (measure(attempt, lineStart, baseOffset + i) <= maxWidth) {
       lineDisplay = attempt;
       continue;
     }
@@ -155,7 +159,7 @@ function wrapParagraph(
       continue;
     }
 
-    const wordLines = hyphenateWordIntoLines(doc, word, wordStart, maxWidth, language);
+    const wordLines = hyphenateWordIntoLines(measure, word, wordStart, maxWidth, language);
     for (let h = 0; h < wordLines.length - 1; h++) {
       lines.push(wordLines[h]);
     }
@@ -176,7 +180,8 @@ export function wrapTextToLines(
   doc: jsPDF,
   text: string,
   maxWidth: number,
-  language: string
+  language: string,
+  measure: Measure = (part) => doc.getTextWidth(part)
 ): WrappedLine[] {
   normalizePdfLanguage(language);
   const result: WrappedLine[] = [];
@@ -189,7 +194,7 @@ export function wrapTextToLines(
       continue;
     }
     if (chunk.length > 0) {
-      result.push(...wrapParagraph(doc, chunk, offset, maxWidth, language));
+      result.push(...wrapParagraph(measure, chunk, offset, maxWidth, language));
     }
     offset += chunk.length;
   }

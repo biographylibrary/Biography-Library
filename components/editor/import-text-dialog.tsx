@@ -266,7 +266,8 @@ export function ImportTextDialog({
     setError(null);
     setLoading(true);
     try {
-      const parsed = parsePastedText(pastedText, language);
+      // È sempre l'HTML del riquadro: senza un tag intorno, «&amp;» resterebbe scritto così.
+      const parsed = parsePastedText(`<div>${pastedText}</div>`, language);
       setParsedContent(parsed);
       setQueuedFiles([]);
       setInputMode('preview');

@@ -136,4 +136,19 @@ describe('start-pdf-draft route', () => {
     expect(biographyHasCoverPhotoSpy).toHaveBeenCalledWith(db.client, 'ed-1');
     expect(db.tables.biographies.find((b) => b.id === 'ed-1')?.status).toBe('final_version');
   });
+
+  it('biografia bloccata: 409 e resta in versione finale', async () => {
+    db.tables.biographies[0].is_frozen = true;
+    const { POST } = await import('@/app/api/publication/start-pdf-draft/route');
+    const res = await POST(
+      new NextRequest('http://localhost/api/publication/start-pdf-draft', {
+        method: 'POST',
+        headers: { authorization: 'Bearer jwt' },
+        body: JSON.stringify({ biographyId: 'bio-1' }),
+      })
+    );
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe('frozen');
+    expect(db.tables.biographies[0].status).toBe('final_version');
+  });
 });

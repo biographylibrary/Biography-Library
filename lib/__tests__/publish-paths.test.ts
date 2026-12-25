@@ -38,6 +38,12 @@ describe('percorsi di pubblicazione dal server', () => {
     expect(readFileSync(join(ROOT, file), 'utf8')).toContain('gatedPublish(');
   });
 
+  it.each(GATED_PATHS)('%s: date, file definitivi e archivio passano dalle funzioni comuni', (file) => {
+    const text = readFileSync(join(ROOT, file), 'utf8');
+    expect(text).toContain('afterPublication(');
+    expect(text).not.toContain('syncArchivePackage(');
+  });
+
   it('nessun altro file del server scrive status: \'published\'', () => {
     const writers = SERVER_FILES.filter((file) => {
       if (file === 'lib/server/publication-fingerprint.ts') return false;

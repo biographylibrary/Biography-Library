@@ -1,3 +1,4 @@
+import { wrappingInputRule, type Node } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Link } from '@tiptap/extension-link';
@@ -28,6 +29,26 @@ const ArchiveLink = Link.extend({
 });
 
 /**
+ * L'elenco numerato nasce da solo soltanto con «1. ». Prima bastava un numero qualsiasi: chi scriveva
+ * «1946. Nacque mio fratello» si trovava un elenco al posto dell'anno.
+ */
+const ArchiveStarterKit = StarterKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension) =>
+      extension.name === 'orderedList'
+        ? (extension as Node).extend({
+            addInputRules() {
+              return [
+                wrappingInputRule({ find: /^1\.\s$/, type: this.type, joinPredicate: () => false }),
+              ];
+            },
+          })
+        : extension
+    );
+  },
+});
+
+/**
  * TipTap extensions for the archive document.
  * Load path uses archiveMarkdownToEditorHtml (not TipTap contentType markdown):
  * TipTap Markdown drops block text after a leading ordered/bullet list.
@@ -41,7 +62,7 @@ export function archiveTiptapExtensions(placeholder?: string): Extensions {
         breaks: false,
       },
     }),
-    StarterKit.configure({
+    ArchiveStarterKit.configure({
       heading: { levels: [1, 2, 3] },
       strike: false,
       code: false,
@@ -63,5 +84,9 @@ export function archiveTiptapExtensions(placeholder?: string): Extensions {
 export function archiveMarkdownToEditorHtml(stored: string): string {
   const md = normalizeArchiveMarkdown(stored || '');
   if (!md) return '';
-  return archiveMarkdownToHtml(md);
+  // L'editor vuole un paragrafo in testa a ogni voce: senza, spezza l'elenco in due.
+  return archiveMarkdownToHtml(md).replace(
+    /<li>\s*(?=<(?:ul|ol|blockquote|h[1-3]|hr)\b)/g,
+    '<li><p></p>'
+  );
 }

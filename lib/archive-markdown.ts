@@ -31,7 +31,12 @@ const ARCHIVE_HTML_TAGS = new Set([
   'a',
 ]);
 
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200D\uFEFF]/g;
+/**
+ * Caratteri invisibili che non si salvano. Il legante U+200D resta prima di un'emoji (👨‍👩‍👧):
+ * senza, la famiglia si divide in tre figure.
+ */
+export const CONTROL_CHARS =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B\u200C\uFEFF]|\u200D(?!\p{Extended_Pictographic})/gu;
 
 /** Canonical scene separator in stored Markdown. */
 export const ARCHIVE_HORIZONTAL_RULE = '***';
@@ -39,6 +44,19 @@ export const ARCHIVE_HORIZONTAL_RULE = '***';
 function isSafeHref(href: string): boolean {
   // Archive links: only http(s). Never javascript:, data:, or bare hosts.
   return /^https?:\/\//i.test(href.trim());
+}
+
+/** Indirizzo dentro `(…)`: spazi e parentesi spaiate chiuderebbero il collegamento prima della fine. */
+function markdownHref(href: string): string {
+  let depth = 0;
+  const balanced = Array.from(href).every((ch) => {
+    if (ch === '(') depth += 1;
+    if (ch === ')') depth -= 1;
+    return depth >= 0;
+  });
+  return href.replace(balanced && depth === 0 ? /[\s<>\\]/g : /[\s<>\\()]/g, (ch) =>
+    `%${ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`
+  );
 }
 
 function escapeAttr(value: string): string {
@@ -83,8 +101,22 @@ export function escapeMarkdownBlockLine(line: string): string {
   return escapeMarkdownBlockStart(escapeInlineMd(line));
 }
 
+/**
+ * Dopo un a capo forzato una riga di soli `=` o `-` farebbe della riga sopra un titolo, e una riga
+ * come `--- | ---` una tabella: si protegge il primo segno.
+ */
+function escapeUnderline(line: string): string {
+  return /^\s*(?:=+|(?=[^-]*-)[-:| \t]+)\s*$/.test(line) ? line.replace(/[=\-:|]/, '\\$&') : line;
+}
+
 function finalizeParagraphMd(alreadyInlineEscaped: string): string {
-  return alreadyInlineEscaped.split('\n').map(escapeMarkdownBlockStart).join('\n');
+  return alreadyInlineEscaped
+    .split('\n')
+    .map((line, i) => {
+      const safe = escapeMarkdownBlockStart(line);
+      return i > 0 && safe === line ? escapeUnderline(line) : safe;
+    })
+    .join('\n');
 }
 
 export function looksLikeStoredHtml(text: string): boolean {
@@ -335,7 +367,8 @@ function serializeInline(nodes: Node[]): string {
     if (tag === 'a') {
       const href = (node.getAttribute('href') ?? '').trim();
       if (inner && isSafeHref(href)) {
-        pieces.push(`[${inner.replace(/\]/g, '\\]')}](${href})`);
+        // Le parentesi quadre del testo sono già protette da escapeInlineMd.
+        pieces.push(`[${inner}](${markdownHref(href)})`);
       } else {
         pieces.push(inner);
       }
@@ -348,7 +381,11 @@ function serializeInline(nodes: Node[]): string {
 
 type ListItemBlock =
   | { kind: 'paragraph'; nodes: Node[] }
-  | { kind: 'list'; el: HTMLElement };
+  | { kind: 'list'; el: HTMLElement }
+  | { kind: 'block'; el: HTMLElement };
+
+/** Blocchi che dentro una voce si scrivono come fuori, rientrati: citazione, titolo, separatore. */
+const LIST_ITEM_BLOCK_TAGS = /^(?:blockquote|h[1-6]|hr|div)$/;
 
 /**
  * List-item children in document order: each <p> (or loose inline run) and each
@@ -369,6 +406,11 @@ function listItemBlocks(li: HTMLElement): ListItemBlock[] {
     if (isElement(child) && (tagName(child) === 'ul' || tagName(child) === 'ol')) {
       flushLoose();
       blocks.push({ kind: 'list', el: child });
+      continue;
+    }
+    if (isElement(child) && LIST_ITEM_BLOCK_TAGS.test(tagName(child))) {
+      flushLoose();
+      blocks.push({ kind: 'block', el: child });
       continue;
     }
     if (isElement(child) && tagName(child) === 'p') {
@@ -401,10 +443,43 @@ function serializeListItemParagraph(nodes: Node[]): string {
   return finalizeParagraphMd(body);
 }
 
-/** Nested list whose first line is only a marker would setext-underline the parent head. */
-function nestedListStartsWithEmptyMarker(nestedMd: string): boolean {
+/**
+ * Sotto-elenco che senza una riga vuota prima si leggerebbe come testo della voce: il primo segno è
+ * vuoto (sottolineerebbe la riga sopra) o è un numero diverso da 1.
+ */
+function nestedListNeedsBlankLine(nestedMd: string): boolean {
   const firstLine = nestedMd.split('\n')[0] ?? '';
-  return /^[ \t]*(?:[-*+]|\d+\.)[ \t]*$/.test(firstLine);
+  return (
+    /^[ \t]*(?:[-*+]|\d+[.)])[ \t]*$/.test(firstLine) || /^[ \t]*(?!1[.)])\d+[.)][ \t]/.test(firstLine)
+  );
+}
+
+/** I segni dell'elenco: `-` e `1.`, oppure `*` e `1)` per quello subito dopo un altro dello stesso tipo. */
+type ListStyle = { tag: string; alternate: boolean } | null;
+
+/** Due elenchi vicini con gli stessi segni per Markdown sono uno solo: il secondo cambia segno. */
+function nextListStyle(tag: string, previous: ListStyle): NonNullable<ListStyle> {
+  return { tag, alternate: previous?.tag === tag && !previous.alternate };
+}
+
+function serializeList(list: HTMLElement, listIndent: string, style: NonNullable<ListStyle>): string {
+  const items = list.childNodes.filter(
+    (child): child is HTMLElement => isElement(child) && tagName(child) === 'li'
+  );
+  const start = Number.parseInt(list.getAttribute('start') ?? '', 10);
+  // Markdown ammette al massimo nove cifre.
+  const first = start >= 0 && start < 1e8 ? start : 1;
+  return items
+    .flatMap((li, index) => {
+      const marker =
+        tagName(list) === 'ol'
+          ? `${first + index}${style.alternate ? ')' : '.'} `
+          : style.alternate
+            ? '* '
+            : '- ';
+      return serializeListItemLines(li, listIndent, marker);
+    })
+    .join('\n');
 }
 
 /**
@@ -422,14 +497,35 @@ function serializeListItemLines(
   const lines: string[] = [];
   let markerEmitted = false;
   let headParagraphDone = false;
+  let previousList: ListStyle = null;
 
   const emitMarker = (head: string) => {
-    lines.push(`${listIndent}${marker}${head}`);
+    // «- --» e «* ***» per Markdown sono separatori, non voci d'elenco.
+    const safe = head.replace(/^-(?=[- \t]*(?:\n|$))/, '\\-');
+    lines.push(`${listIndent}${marker}${marker === '* ' && safe === ARCHIVE_HORIZONTAL_RULE ? '---' : safe}`);
     markerEmitted = true;
     headParagraphDone = true;
   };
 
+  /** Dopo un segno senza testo una riga vuota chiuderebbe la voce: il blocco va sulla stessa riga. */
+  const onlyBareMarker = () => lines.length === 1 && lines[0].trim() === marker.trim();
+
   for (const block of blocks) {
+    if (block.kind === 'block') {
+      const md = serializeBlocks([block.el]);
+      if (!md) continue;
+      previousList = null;
+      const [head, ...rest] = md.split('\n');
+      if (!headParagraphDone || onlyBareMarker()) {
+        lines.length = 0;
+        emitMarker(head);
+      } else {
+        lines.push('', `${childListIndent}${head}`);
+      }
+      for (const line of rest) lines.push(line ? `${childListIndent}${line}` : '');
+      continue;
+    }
+
     if (block.kind === 'paragraph') {
       const md = serializeListItemParagraph(block.nodes);
       if (!headParagraphDone) {
@@ -437,6 +533,14 @@ function serializeListItemLines(
         continue;
       }
       if (!md) continue;
+      previousList = null;
+      if (onlyBareMarker()) {
+        lines.length = 0;
+        const [head, ...rest] = md.split('\n');
+        emitMarker(head);
+        lines.push(...rest.map((line) => `${childListIndent}${line}`));
+        continue;
+      }
       lines.push('');
       for (const line of md.split('\n')) {
         lines.push(`${childListIndent}${line}`);
@@ -445,11 +549,13 @@ function serializeListItemLines(
     }
 
     if (!markerEmitted) emitMarker('');
-    const nestedMd = serializeBlocks([block.el], childListIndent).trimEnd();
+    const style = nextListStyle(tagName(block.el), previousList);
+    const nestedMd = serializeList(block.el, childListIndent, style).trimEnd();
     if (!nestedMd) continue;
+    previousList = style;
     const prev = lines[lines.length - 1] ?? '';
     const prevIsBareMarker = prev.trim() === marker.trim();
-    if (nestedListStartsWithEmptyMarker(nestedMd) && prev !== '' && !prevIsBareMarker) {
+    if (nestedListNeedsBlankLine(nestedMd) && prev !== '' && !prevIsBareMarker) {
       lines.push('');
     }
     lines.push(nestedMd);
@@ -471,11 +577,16 @@ function serializeHeadingInline(nodes: Node[]): string {
   return serializeInline(nodes)
     .replace(/\\\n/g, '\n')
     .replace(/[ \t]*\n[ \t]*/g, ' ')
-    .trim();
+    .trim()
+    // I `#` in fondo («Sonata in do #») per Markdown chiudono il titolo e sparirebbero.
+    .replace(/(^|\s)(#+)$/, '$1\\$2');
 }
 
 function serializeBlocks(nodes: Node[], listIndent = ''): string {
   const parts: string[] = [];
+  /** L'ultimo elenco scritto, se dopo non è venuto altro. */
+  let previousList: ListStyle = null;
+  let partsAtList = 0;
 
   for (const node of nodes) {
     if (node.nodeType === NodeType.TEXT_NODE) {
@@ -524,15 +635,13 @@ function serializeBlocks(nodes: Node[], listIndent = ''): string {
       continue;
     }
     if (tag === 'ul' || tag === 'ol') {
-      const items = node.childNodes.filter(
-        (child): child is HTMLElement => isElement(child) && tagName(child) === 'li'
-      );
-      const lines: string[] = [];
-      items.forEach((li, index) => {
-        const marker = tag === 'ol' ? `${index + 1}. ` : '- ';
-        lines.push(...serializeListItemLines(li, listIndent, marker));
-      });
-      if (lines.length) parts.push(lines.join('\n'));
+      const style = nextListStyle(tag, parts.length === partsAtList ? previousList : null);
+      const list = serializeList(node, listIndent, style);
+      if (list) {
+        parts.push(list);
+        previousList = style;
+        partsAtList = parts.length;
+      }
       continue;
     }
     if (tag === 'li') {
@@ -570,14 +679,20 @@ const THEMATIC_BREAK_LINE =
 export function normalizeArchiveHorizontalRules(markdown: string): string {
   const lines = (markdown ?? '').replace(/\r\n/g, '\n').split('\n');
   const out: string[] = [];
+  let inList = false;
   for (const line of lines) {
     if (THEMATIC_BREAK_LINE.test(line)) {
       while (out.length && out[out.length - 1] === '') out.pop();
+      // Dentro una voce d'elenco il separatore tiene il rientro, altrimenti spezzerebbe l'elenco.
+      const indent: string = inList ? (/^ {2,3}/.exec(line)?.[0] ?? '') : '';
       if (out.length) out.push('');
-      out.push(ARCHIVE_HORIZONTAL_RULE);
+      out.push(`${indent}${ARCHIVE_HORIZONTAL_RULE}`);
       out.push('');
+      inList = indent !== '';
       continue;
     }
+    if (/^(?:[-*+]|\d+[.)])(?: |$)/.test(line)) inList = true;
+    else if (/^\S/.test(line) && !out[out.length - 1]) inList = false;
     out.push(line);
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -600,6 +715,9 @@ function sanitizeArchiveHtml(html: string): string {
     if (tag === 'b') tag = 'strong';
     if (tag === 'i') tag = 'em';
     if (!ARCHIVE_HTML_TAGS.has(tag)) return '';
+    // Un elenco che non parte da 1 («1946. …») tiene il suo numero.
+    const start = !slash && tag === 'ol' ? /\bstart="(\d+)"/.exec(attrs)?.[1] : undefined;
+    if (start) return `<ol start="${start}">`;
     if (tag === 'br') return '<br>';
     if (tag === 'hr') return '<hr>';
     if (slash) return `</${tag}>`;
@@ -607,7 +725,8 @@ function sanitizeArchiveHtml(html: string): string {
       const hrefMatch = /href\s*=\s*(["'])(.*?)\1/i.exec(attrs);
       const href = hrefMatch?.[2] ?? '';
       if (!isSafeHref(href)) return '';
-      return `<a href="${escapeAttr(href)}">`;
+      // markdown-it ha già scritto `&amp;`: riscriverlo cambierebbe l'indirizzo a ogni riapertura.
+      return `<a href="${escapeAttr(href.replace(/&amp;/g, '&'))}">`;
     }
     return `<${tag}>`;
   });
@@ -681,10 +800,24 @@ export function htmlParagraphPlainText(html: string): string {
   return walk(root.childNodes);
 }
 
-export function storedToPlainText(stored: string): string {
+/** Scrive il numero davanti alle voci: senza, «1946. Nacque…» perderebbe l'anno nei file di testo. */
+function withListNumbers(html: string): string {
+  if (!/<ol\b/i.test(html)) return html;
+  const root = parse(html);
+  for (const list of root.querySelectorAll('ol')) {
+    const start = Number.parseInt(list.getAttribute('start') ?? '1', 10);
+    list.childNodes
+      .filter((child): child is HTMLElement => isElement(child) && tagName(child) === 'li')
+      .forEach((li, i) => li.insertAdjacentHTML('afterbegin', `${start + i}. `));
+  }
+  return root.toString();
+}
+
+export function storedToPlainText(stored: string, options: { listNumbers?: boolean } = {}): string {
   const raw = stored ?? '';
   if (!raw.trim()) return '';
-  const html = storedToSafeHtml(raw);
+  const safeHtml = storedToSafeHtml(raw);
+  const html = options.listNumbers ? withListNumbers(safeHtml) : safeHtml;
   // Empty HTML (e.g. <p style="…"></p>) must not fall back to the raw markup.
   if (!html) {
     return looksLikeStoredHtml(raw) ? '' : nfc(raw.trim());

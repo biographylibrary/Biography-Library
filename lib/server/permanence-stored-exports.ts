@@ -56,6 +56,14 @@ export class EditionIdentityUnavailableError extends Error {
   }
 }
 
+/** Errore se la scheda o le parti del libro non si riescono a leggere: meglio nessun file che uno incompleto. */
+export class PermanenceSourceUnavailableError extends Error {
+  constructor(source: 'biography' | 'book_parts', reason: string) {
+    super(`${source}_unavailable: ${reason}`);
+    this.name = 'PermanenceSourceUnavailableError';
+  }
+}
+
 export type PermanenceExportBundle = {
   bio: PermanenceExportBiography;
   events: PermanenceExportEvent[];
@@ -63,11 +71,12 @@ export type PermanenceExportBundle = {
   bookParts: { front: BookPart[]; back: BookPart[] };
 };
 
+/** Null solo se la scheda non esiste; una lettura fallita lancia un errore. */
 export async function loadPermanenceExportBundle(
   svc: AnyClient,
   biographyId: string
 ): Promise<PermanenceExportBundle | null> {
-  const [{ data: row, error }, { data: structure }] = await Promise.all([
+  const [{ data: row, error }, { data: structure, error: structureError }] = await Promise.all([
     svc.from('biographies').select(BIO_SELECT).eq('id', biographyId).maybeSingle(),
     svc
       .from('biography_book_structure')
@@ -76,7 +85,9 @@ export async function loadPermanenceExportBundle(
       .maybeSingle(),
   ]);
 
-  if (error || !row) return null;
+  if (error) throw new PermanenceSourceUnavailableError('biography', error.message);
+  if (!row) return null;
+  if (structureError) throw new PermanenceSourceUnavailableError('book_parts', structureError.message);
 
   const base = row as unknown as PermanenceExportBiography & {
     translation_of?: string | null;
@@ -179,7 +190,9 @@ export async function generateAndStorePermanenceTextExports(
       export_txt_url: txtUrl,
       export_docx_url: docxUrl,
     })
-    .eq('id', biographyId);
+    .eq('id', biographyId)
+    // Se nel frattempo la scheda non è più pubblicata, questi file non si offrono.
+    .eq('status', 'published');
 
   if (updateError) {
     throw new Error(`export url update failed: ${updateError.message}`);

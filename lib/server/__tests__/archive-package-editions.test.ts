@@ -111,6 +111,8 @@ function makeClient(input: {
   dueRows?: Array<Record<string, unknown>>;
   versionsByBio?: Record<string, Array<Record<string, unknown>>>;
   trackSyncIds?: string[];
+  /** Ultima pubblicazione scritta nel registro, per scheda. */
+  publishedAtByBio?: Record<string, string>;
 }) {
   const uploaded: Array<{ path: string; bytes: Buffer }> = [];
   const removed: string[] = [];
@@ -239,7 +241,8 @@ function makeClient(input: {
                     : bioId === input.originalId
                       ? [...versions]
                       : [];
-                  if (call >= 2 && input.conflictOnRecheckIds?.includes(bioId)) {
+                  // Il giro giornaliero legge le versioni una volta in più, per sapere se serve un deposito.
+                  if (call >= (input.dueRows ? 3 : 2) && input.conflictOnRecheckIds?.includes(bioId)) {
                     const maxExisting =
                       list.length === 0
                         ? 0
@@ -264,6 +267,20 @@ function makeClient(input: {
               return { error: null };
             },
           };
+        }
+        if (table === 'publication_records') {
+          const chain: Record<string, unknown> = {};
+          let bioId = '';
+          chain.select = chain.order = chain.limit = () => chain;
+          chain.eq = (col: string, value: string) => {
+            if (col === 'biography_id') bioId = value;
+            return chain;
+          };
+          chain.maybeSingle = async () => ({
+            data: input.publishedAtByBio?.[bioId] ? { created_at: input.publishedAtByBio[bioId] } : null,
+            error: null,
+          });
+          return chain;
         }
         if (table === 'biography_media') {
           return {
@@ -587,7 +604,7 @@ describe('syncArchivePackage — edizioni', () => {
 });
 
 describe('syncDueArchivePackages — edizioni mancanti', () => {
-  it('edizione dopo ultima versione → passa; già inclusa no; senza versioni no', async () => {
+  it('traduzione o ripubblicazione dopo l\'ultima versione, o nessuna versione: passa; già inclusa: no', async () => {
     const trackSyncIds: string[] = [];
     const { client } = makeClient({
       originalId: 'orig-pending',
@@ -607,6 +624,12 @@ describe('syncDueArchivePackages — edizioni mancanti', () => {
         },
         {
           id: 'orig-no-ver',
+          biography_type: 'autobiography',
+          translation_of: null,
+          published_at: '2026-09-01T00:00:00.000Z',
+        },
+        {
+          id: 'orig-republished',
           biography_type: 'autobiography',
           translation_of: null,
           published_at: '2026-09-01T00:00:00.000Z',
@@ -632,7 +655,11 @@ describe('syncDueArchivePackages — edizioni mancanti', () => {
           { version_number: 1, generated_at: '2026-10-01T00:00:00.000Z' },
         ],
         'orig-no-ver': [],
+        'orig-republished': [
+          { version_number: 1, generated_at: '2026-09-02T00:00:00.000Z' },
+        ],
       },
+      publishedAtByBio: { 'orig-republished': '2026-10-05T00:00:00.000Z' },
       trackSyncIds,
     });
 
@@ -667,7 +694,7 @@ describe('syncDueArchivePackages — edizioni mancanti', () => {
                   },
                 };
               }
-              return inner.select(cols);
+              return (inner as { select: (c: string) => unknown }).select(cols);
             },
           };
         }
@@ -676,14 +703,12 @@ describe('syncDueArchivePackages — edizioni mancanti', () => {
     };
 
     const result = await syncDueArchivePackages(wrapped as never);
-    // Tre originali unici: orig-pending è sincronizzato due volte ma contato una.
-    expect(result.checked).toBe(3);
+    expect(result.checked).toBe(4);
     expect(result.failed).toEqual([]);
     expect(trackSyncIds).toEqual([
       'orig-pending',
-      'orig-included',
       'orig-no-ver',
-      'orig-pending',
+      'orig-republished',
     ]);
   });
 

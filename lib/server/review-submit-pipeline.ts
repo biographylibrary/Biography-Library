@@ -32,6 +32,9 @@ import type {
   PreprintSuggestion,
 } from '@/lib/server/preprint-check';
 import { STAFF_ROLES } from '@/lib/server/staff-roles';
+import { afterPublication } from '@/lib/server/after-publication';
+import { publicationDates } from '@/lib/server/publication-dates';
+import { runAfterResponse } from '@/lib/server/run-after-response';
 
 export const SUBMIT_THROTTLE_WINDOW_SECS = 60;
 export const SUBMIT_THROTTLE_MAX = 3;
@@ -599,8 +602,9 @@ export async function runScreeningForReview(
 }
 
 /**
- * Rimette la biografia nelle mani dell'autore. Torna alla versione finale solo se è identica al
- * foglio: altrimenti l'autore correggerebbe un testo e ne pubblicherebbe un altro.
+ * Rimette la biografia nelle mani dell'autore, da dove l'aveva inviata: dalla versione finale
+ * (testo identico al foglio) o dalla bozza, se l'invio era diretto. Un testo diverso dal foglio
+ * torna in bozza: altrimenti l'autore correggerebbe un testo e ne pubblicherebbe un altro.
  * `null` se nel frattempo lo stato è cambiato: allora decide una persona.
  */
 async function returnToAuthor(
@@ -609,12 +613,15 @@ async function returnToAuthor(
 ): Promise<'draft' | 'final_version' | null> {
   const { data } = await client
     .from('biographies')
-    .select('final_version, content_freeflow')
+    .select('status, final_version, content_freeflow')
     .eq('id', biographyId)
     .maybeSingle();
-  const row = data as { final_version?: string | null; content_freeflow?: string | null } | null;
+  const row = data as { status?: string; final_version?: string | null; content_freeflow?: string | null } | null;
   const final = row?.final_version?.trim() ?? '';
-  const returnedTo = final.length >= 50 && final === (row?.content_freeflow?.trim() ?? '') ? 'final_version' : 'draft';
+  const returnedTo =
+    row?.status === 'locked_pending_screening' && final.length >= 50 && final === (row?.content_freeflow?.trim() ?? '')
+      ? 'final_version'
+      : 'draft';
   const { data: updated, error } = await client
     .from('biographies')
     .update({ status: returnedTo, ai_screening_status: null })
@@ -766,31 +773,40 @@ export async function runReviewSubmitScreening(
 
     const { data: priorBio } = await serviceClient
       .from('biographies')
-      .select('biography_type, published_at, provisional_until, translation_of')
+      .select('translation_of, is_frozen')
       .eq('id', biographyId)
       .maybeSingle();
-    const prior = priorBio as {
-      biography_type?: string | null;
-      published_at?: string | null;
-      provisional_until?: string | null;
-      translation_of?: string | null;
-    } | null;
-    // Valori prima della pubblicazione: il client finto muta la riga in loco.
-    const priorPublishedAt = prior?.published_at ?? null;
-    const priorTranslationOf =
-      typeof prior?.translation_of === 'string' && prior.translation_of.trim()
-        ? prior.translation_of
-        : null;
+    const prior = priorBio as { translation_of?: string | null; is_frozen?: boolean | null } | null;
+    const translationOf = prior?.translation_of || null;
 
-    if (prior?.translation_of) {
+    // Lo staff può bloccarla mentre il controllo automatico lavora: allora decide una persona.
+    if (prior?.is_frozen) {
+      return routeToManualReview({
+        serviceClient,
+        biographyId,
+        authorId,
+        contentLanguage,
+        priorStatus,
+        previousReviewerId,
+        previousReportId,
+        isRescreen,
+        aiScreeningStatus: 'pending',
+        reportDescription: 'Frozen during screening — routed to manual review',
+        reportSummary: 'Staff froze this biography while the automatic check was running, so it was not published. A person must decide.',
+        screeningDetail: 'incomplete',
+        message: 'frozen_during_screening',
+      });
+    }
+
+    if (translationOf) {
       const { editionMayPublish } = await import('@/lib/server/edition-publish');
       const { data: original } = await serviceClient
         .from('biographies')
         .select('status')
-        .eq('id', prior.translation_of)
+        .eq('id', translationOf)
         .maybeSingle();
       if (!editionMayPublish({
-        translationOf: prior.translation_of,
+        translationOf,
         originalStatus: (original as { status?: string } | null)?.status ?? null,
       })) {
         const { data: held, error: holdError } = await serviceClient
@@ -813,17 +829,11 @@ export async function runReviewSubmitScreening(
       const { ensureUmIdFor } = await import('@/lib/server/um-id-registry');
       await ensureUmIdFor(serviceClient, biographyId);
     }
-    const publishedAt = prior?.published_at ?? new Date().toISOString();
-    const publishPatch: Record<string, string> = {
+    const publishPatch = {
       status: 'published',
       ai_screening_status: 'passed',
+      ...(await publicationDates(serviceClient, biographyId, new Date().toISOString())),
     };
-    if (!prior?.published_at) publishPatch.published_at = publishedAt;
-    if (!prior?.translation_of && prior?.biography_type === 'memorial' && !prior.provisional_until && !prior.published_at) {
-      const { provisionalUntilOnFirstPublish } = await import('@/lib/provisional-window');
-      const until = provisionalUntilOnFirstPublish('memorial', publishedAt);
-      if (until) publishPatch.provisional_until = until;
-    }
 
     const published = await gatedPublish(
       serviceClient,
@@ -844,22 +854,7 @@ export async function runReviewSubmitScreening(
       throw new Error(`publish_failed: ${published.error}`);
     }
 
-    if (!priorTranslationOf) {
-      try {
-        const { syncArchivePackage } = await import('@/lib/server/archive-package-store');
-        await syncArchivePackage(serviceClient, biographyId, 'publication');
-      } catch (err) {
-        console.error('[review-submit-pipeline] archive package failed (non-blocking):', err);
-      }
-    } else if (!priorPublishedAt) {
-      // Prima pubblicazione automatica di un'edizione: nuova versione del pacchetto dell'originale.
-      try {
-        const { syncArchivePackage } = await import('@/lib/server/archive-package-store');
-        await syncArchivePackage(serviceClient, priorTranslationOf, 'edition_published');
-      } catch (err) {
-        console.error('[review-submit-pipeline] archive package failed (non-blocking):', err);
-      }
-    }
+    runAfterResponse(() => afterPublication(serviceClient, biographyId));
 
     await clearAuthorCheck(serviceClient, biographyId);
 

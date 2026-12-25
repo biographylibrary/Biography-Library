@@ -387,7 +387,8 @@ export async function latestScreening(client: AnyClient, biographyId: string): P
   };
 }
 
-async function latestPublished(
+/** L'ultima pubblicazione riuscita. */
+export async function latestPublished(
   client: AnyClient,
   biographyId: string
 ): Promise<{ id: string; fingerprint: string } | null> {

@@ -17,6 +17,7 @@ const DIMENSIONS_SQL = read('migrations/20261006110000_biography_media_dimension
 const SERVER_ONLY_SQL = read('migrations/20261006120000_storage_biography_photos_server_only_writes.sql');
 const ROLLBACK_SQL = read('rollback/20261006_storage_biography_photos_rollback.sql');
 const EXPORTS_BUCKET_SQL = read('migrations/20260403001236_create_biography_exports_storage_bucket.sql');
+const PRIVATE_EXPORTS_SQL = read('migrations/20261229100000_biography_exports_private.sql');
 const DROP_EXPORTS_LIST_SQL = read('migrations/20261023190000_drop_public_list_biography_exports.sql');
 
 /** Le definizioni lette da pg_policies in produzione il 6 ottobre 2026 (Irlanda gckmusbozgbclokvbnwx; cutover → frycyhvhuifznxzamenn). */
@@ -265,5 +266,19 @@ describe('20261006120000: la scrittura diretta nel bucket si chiude', () => {
     expect(await policies()).toEqual(PRODUCTION_POLICIES);
     expect((await bucket())[0]).toMatchObject({ file_size_limit: null });
     expect(await errorOf(() => insertObject(U.author, `${U.author}/bio/dopo-il-ritorno.jpg`))).toBeNull();
+  });
+});
+
+describe('20261229100000: biography-exports privato', () => {
+  it('chiude solo quel contenitore', async () => {
+    await db.exec(BUCKET_SQL);
+    await db.exec(EXPORTS_BUCKET_SQL);
+    const open = async () =>
+      (await db.query<{ id: string; public: boolean }>(`select id, public from storage.buckets order by id`)).rows;
+    const before = await open();
+    expect(before.find((b) => b.id === 'biography-exports')?.public).toBe(true);
+    await db.exec(PRIVATE_EXPORTS_SQL);
+    await db.exec(PRIVATE_EXPORTS_SQL); // idempotente
+    expect(await open()).toEqual(before.map((b) => (b.id === 'biography-exports' ? { ...b, public: false } : b)));
   });
 });

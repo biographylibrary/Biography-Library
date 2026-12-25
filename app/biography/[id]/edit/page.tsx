@@ -318,7 +318,7 @@ export default function BiographyEditorPage() {
     aiError?: boolean;
   } | null>(null);
   const [publicationActionLoading, setPublicationActionLoading] = useState<
-    'start' | 'approve' | 'prepare' | null
+    'start' | 'approve' | 'prepare' | 'cancel' | null
   >(null);
   const [publicationActionError, setPublicationActionError] = useState<string | null>(null);
   const [showSubmitForReviewDialog, setShowSubmitForReviewDialog] = useState(false);
@@ -1507,6 +1507,9 @@ export default function BiographyEditorPage() {
     toast.info(t.editor.textLockedForStatus);
   }, [t]);
 
+  /** Perché la biografia non si può mandare avanti: pausa dei sei mesi o blocco dello staff. */
+  const frozenNotice = pausedForTime ? t.completion.pausedNotice : t.admin.frozenBannerMessage;
+
   /**
    * Da `published` a `draft` per scrivere un nuovo capitolo: lo stato lo scrive il server
    * (POST /api/biography/reopen), che controlla anche i 365 giorni fra un capitolo e l'altro.
@@ -1559,6 +1562,39 @@ export default function BiographyEditorPage() {
     }
   }, [id, t, flushEditorSave]);
 
+  /** Dalla bozza PDF alla scrittura: questo stato lo cambia solo il server. */
+  const handleCancelPdfDraft = useCallback(async () => {
+    setPublicationActionLoading('cancel');
+    setPublicationActionError(null);
+    try {
+      await flushEditorSave();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const res = await fetch('/api/publication/cancel-pdf-draft', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ biographyId: id }),
+      });
+      if (!res.ok) throw new Error(`cancel_pdf_draft_${res.status}`);
+      setBiographyStatus('draft');
+      setStatus('draft');
+      setPdfDraftIteration(null);
+      setDraftAiFeedback(null);
+      setBiography((prev) => (prev ? { ...prev, status: 'draft', pdf_draft_iteration: null } : prev));
+      setShowReviewPublicationDialog(false);
+      toast.success(t.editor.reviewPublication.backToWritingDone);
+    } catch (err) {
+      console.error('Error leaving the PDF draft:', err);
+      toast.error(t.toast.requestFailed);
+    } finally {
+      setPublicationActionLoading(null);
+    }
+  }, [id, t, flushEditorSave]);
+
   const handleSubmitForReview = useCallback(async () => {
     if (!user?.id) return;
     setIsSubmittingForReview(true);
@@ -1605,7 +1641,9 @@ export default function BiographyEditorPage() {
               ? t.textLanguage.translationIdentical
               : apiResult.error === 'missing_cover'
                 ? coverPhotoWarning
-                : res.status === 429
+                : apiResult.error === 'frozen'
+                  ? frozenNotice
+                  : res.status === 429
                   ? t.toast.tooManyRequests
                   : t.toast.requestFailed
         );
@@ -1636,7 +1674,7 @@ export default function BiographyEditorPage() {
     } finally {
       setIsSubmittingForReview(false);
     }
-  }, [id, user, t, biographyStatus, watchScreeningJob, coverPhotoWarning, flushEditorSave]);
+  }, [id, user, t, biographyStatus, watchScreeningJob, coverPhotoWarning, frozenNotice, flushEditorSave]);
 
   const handleOpenSubmitDialog = useCallback(async () => {
     setSubmitPreflightError(null);
@@ -1781,20 +1819,20 @@ export default function BiographyEditorPage() {
       });
       const apiResult = await res.json().catch(() => ({}));
       if (!res.ok) {
+        const messages: Record<string, string | null> = {
+          original_not_published: t.textLanguage.originalNotPublished,
+          translation_identical_to_original: t.textLanguage.translationIdentical,
+          drafts_required: t.editor.reviewPublication.approveDisabledHint,
+          missing_cover: coverPhotoWarning,
+          photo_unavailable: t.exportDialog.photoUnavailable,
+          book_parts_unavailable: t.exportDialog.bookPartsUnavailable,
+          final_pdf_failed: t.editor.reviewPublication.finalPdfFailed,
+          text_changed: t.editor.reviewPublication.textChanged,
+          frozen: frozenNotice,
+        };
         const msg =
-          apiResult?.error === 'original_not_published'
-            ? t.textLanguage.originalNotPublished
-            : apiResult?.error === 'translation_identical_to_original'
-            ? t.textLanguage.translationIdentical
-            : typeof apiResult?.message === 'string'
-            ? apiResult.message
-            : apiResult?.error === 'drafts_required'
-              ? t.editor.reviewPublication.approveDisabledHint
-              : apiResult?.error === 'missing_cover'
-                ? coverPhotoWarning
-                : apiResult?.error === 'final_pdf_failed'
-                  ? (typeof apiResult?.message === 'string' ? apiResult.message : t.toast.requestFailed)
-                  : t.toast.requestFailed;
+          messages[String(apiResult?.error)] ??
+          (typeof apiResult?.message === 'string' ? apiResult.message : t.toast.requestFailed);
         setPublicationActionError(msg);
         toast.error(msg);
         return;
@@ -1804,15 +1842,6 @@ export default function BiographyEditorPage() {
         toast.error(t.toast.requestFailed);
         return;
       }
-
-      const finalPdfUrlFromApi =
-        typeof (apiResult as { finalPdfUrl?: string }).finalPdfUrl === 'string'
-          ? (apiResult as { finalPdfUrl: string }).finalPdfUrl
-          : null;
-      const listingCoverFromApi =
-        typeof (apiResult as { listingCoverUrl?: string | null }).listingCoverUrl === 'string'
-          ? (apiResult as { listingCoverUrl: string }).listingCoverUrl
-          : null;
 
       setRevisionPassages([]);
       setRevisionNote(null);
@@ -1830,10 +1859,6 @@ export default function BiographyEditorPage() {
               ai_screening_status: 'pending',
               pdf_draft_iteration: null,
               draft_ai_feedback: null,
-              final_pdf_url: finalPdfUrlFromApi ?? prev.final_pdf_url,
-              ...(listingCoverFromApi
-                ? { listing_cover_url: listingCoverFromApi }
-                : {}),
             } as Biography)
           : prev
       );
@@ -1847,11 +1872,9 @@ export default function BiographyEditorPage() {
   }, [
     user,
     id,
-    t.editor.reviewPublication.approveDisabledHint,
+    t,
     coverPhotoWarning,
-    t.toast.requestFailed,
-    t.textLanguage.originalNotPublished,
-    t.textLanguage.translationIdentical,
+    frozenNotice,
     watchScreeningJob, flushEditorSave]);
 
   const handleTextLanguageChange = useCallback(async (tag: string) => {
@@ -2107,7 +2130,7 @@ export default function BiographyEditorPage() {
         <div className="shrink-0 notice-bar tone-info px-4 py-2 flex items-center gap-3">
           <SnowflakeIcon className="h-4 w-4 shrink-0" />
           <p className="text-xs">
-            {pausedForTime ? t.completion.pausedNotice : t.admin.frozenBannerMessage}
+            {frozenNotice}
           </p>
         </div>
       )}
@@ -2135,6 +2158,15 @@ export default function BiographyEditorPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={publicationActionLoading !== null}
+                onClick={() => void handleCancelPdfDraft()}
+              >
+                {t.editor.reviewPublication.backToWriting}
+              </Button>
               <Button
                 type="button"
                 variant="outline"
@@ -2334,7 +2366,7 @@ export default function BiographyEditorPage() {
                 variant="outline"
                 size="sm"
                 className="shrink-0"
-                disabled={isSubmittingForReview}
+                disabled={isSubmittingForReview || isFrozen}
                 onClick={() => void handleSubmitForReview()}
               >
                 {isSubmittingForReview ? (
@@ -2509,9 +2541,7 @@ export default function BiographyEditorPage() {
                 : undefined
             }
             showTextLanguagePanel={showTextLanguagePanel}
-            canDeleteEdition={
-              Boolean(translationOf) && biographyStatus === 'draft' && !publishedAt
-            }
+            canDeleteEdition={Boolean(translationOf) && !isFrozen}
             onDeleteEdition={() => setShowDeleteEditionDialog(true)}
           />
         </aside>
@@ -2816,6 +2846,8 @@ export default function BiographyEditorPage() {
         completedSections={completedSections}
         contentFreeflow={contentFreeflow}
         biographyStatus={biographyStatus}
+        frozenNotice={isFrozen && biographyStatus !== 'published' ? frozenNotice : null}
+        onBackToWriting={() => void handleCancelPdfDraft()}
         isPreflightChecking={isPreflightChecking}
         publicationActionLoading={publicationActionLoading}
         canApproveFinalPdf={canApproveFinalPdfFromDraftFeedback}

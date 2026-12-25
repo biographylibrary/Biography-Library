@@ -32,6 +32,15 @@ describe('single document', () => {
     expect(listChapterAnchors(next)).toEqual([{ index: 0, title: 'Capitolo' }]);
   });
 
+  it('mostra i titoli come si leggono, senza segni di Markdown', () => {
+    const content = getEmptyContent();
+    content.family = { text: '<p>Mia madre</p>', todo: false, audioTranscript: '' };
+    for (const title of ['Casa & famiglia [1943]', '1946. La guerra', 'Sonata in do #']) {
+      expect(listChapterAnchors(composeSingleDocument(content, '', () => title))).toEqual([{ index: 0, title }]);
+      expect(listChapterAnchors(appendChapter('', title))).toEqual([{ index: 0, title }]);
+    }
+  });
+
   it('reads chapter titles from the saved text', () => {
     expect(listChapterAnchors('# Infanzia\n\nEro piccolo.\n\n## Non un capitolo')).toEqual([
       { index: 0, title: 'Infanzia' },

@@ -6,7 +6,7 @@ import {
   isAdminOrSuperAdmin,
   type StaffRole,
 } from '@/lib/server/admin-api-auth';
-import { removeUserPhotos } from '@/lib/server/user-files';
+import { removeUserExports, removeUserPhotos } from '@/lib/server/user-files';
 import { revokeVoiceConsent } from '@/lib/server/voice-clips';
 import { sendAccountDeletedEmail } from '@/lib/server/account-emails';
 
@@ -44,10 +44,11 @@ export async function DELETE(_req: NextRequest, props: { params: Promise<{ userI
     }
   }
 
-  // I file non spariscono con le righe: foto e brani di voce si tolgono prima.
+  // I file non spariscono con le righe: foto, brani di voce e PDF si tolgono prima.
   try {
     await revokeVoiceConsent(service, targetId);
     await removeUserPhotos(service, targetId);
+    await removeUserExports(service, targetId);
   } catch (e) {
     console.error('[admin/delete user] files', e);
     return NextResponse.json({ error: 'Failed to delete files' }, { status: 500 });

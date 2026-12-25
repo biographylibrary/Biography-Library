@@ -1,11 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { eraseNotice, versionToErase, type StoredVersion } from '@/lib/erase-prior-content';
 import { buildIndexJson, type ArchiveVersionEntry } from '@/lib/archive-package';
+import { BIOGRAPHY_FILES, biographyFilePath, type BiographyFileKind } from '@/lib/biography-files';
+import { CLEARED_FILE_COLUMNS } from '@/lib/server/publication-text';
 import { toCanonical } from '@/lib/um-id';
 
 type AnyClient = SupabaseClient<any, any, any>;
-
-const EXPORT_KEYS = ['final.pdf', 'biography.txt', 'biography.docx', 'listing-cover.jpg'];
 
 async function listKeys(svc: AnyClient, prefix: string): Promise<string[]> {
   const { data, error } = await svc.storage.from('archive').list(prefix);
@@ -105,17 +105,14 @@ export async function erasePriorContent(
   if (legacyErr) throw new Error(legacyErr.message);
   removed.push('content_html_legacy');
 
-  const exportKeys = EXPORT_KEYS.map((name) => `biography-exports/${biographyId}/${name}`);
+  const exportKeys = (Object.keys(BIOGRAPHY_FILES) as BiographyFileKind[]).map((kind) =>
+    biographyFilePath(biographyId, kind)
+  );
   const { error: exportErr } = await svc.storage.from('biography-exports').remove(exportKeys);
   if (exportErr) throw new Error(exportErr.message);
   const { error: urlErr } = await svc
     .from('biographies')
-    .update({
-      final_pdf_url: null,
-      export_txt_url: null,
-      export_docx_url: null,
-      listing_cover_url: null,
-    })
+    .update(CLEARED_FILE_COLUMNS)
     .eq('id', biographyId);
   if (urlErr) throw new Error(urlErr.message);
   removed.push('export_pdf');
