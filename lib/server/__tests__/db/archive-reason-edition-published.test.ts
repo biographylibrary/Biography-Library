@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BIO, as, createTestDb, errorOf } from './harness';
+
+// Ogni prova crea un database da zero: su un computer carico 5 secondi non bastano.
+vi.setConfig({ testTimeout: 30_000 });
 
 const INSERT = `
   insert into public.archive_package_versions

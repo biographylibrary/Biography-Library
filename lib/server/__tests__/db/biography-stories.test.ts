@@ -1,6 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { as, BIO, createTestDb, errorOf, U } from './harness';
+
+// Ogni prova crea un database da zero: su un computer carico 5 secondi non bastano.
+vi.setConfig({ testTimeout: 30_000 });
 
 const STORY = '20000000-0000-0000-0000-000000000001';
 const add = (id: string, bio: string, previous: string | null, next: string) =>

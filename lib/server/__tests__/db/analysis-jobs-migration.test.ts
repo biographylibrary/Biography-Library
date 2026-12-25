@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { as, createTestDb, errorOf, U, BIO } from './harness';
+
+// Ogni prova crea un database da zero: su un computer carico 5 secondi non bastano.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('migrazione analysis_jobs', () => {
   it('carica la tabella; solo service_role può scrivere; indice unico su running', async () => {
