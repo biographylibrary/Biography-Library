@@ -20,6 +20,7 @@ on:
       - package-lock.json
       - next.config.js
       - lib/server/photo-processing.ts
+      - lib/server/audio-import.ts
       - 'app/api/biography/**/media/**'
       - .github/workflows/docker-image.yml
   workflow_dispatch:
@@ -59,6 +60,18 @@ jobs:
             if (!meta.isProgressive) fail("il JPEG non è progressivo");
             console.log("OK:", info.width + "x" + info.height, info.format, data.length + " byte, senza metadati, progressivo");
           })().catch((e) => fail(e.message));
+          '
+
+      - name: ffmpeg converts and splits audio in the image, as the import does
+        run: |
+          docker run --rm bl-app:smoke sh -ec '
+          cd /tmp
+          ffmpeg -loglevel error -f lavfi -i sine=440:d=400 -c:a aac -f mp4 source
+          ffmpeg -loglevel error -protocol_whitelist file -format_whitelist mov,mp3,aac,ogg,wav,w64,flac,amr,matroska,asf,caf,aiff -i source \
+            -map 0:a:0 -ac 1 -c:a libopus -b:a 32k -application voip whole.ogg \
+            -map 0:a:0 -ac 1 -ar 8000 -f s16le pipe:1 | wc -c
+          ffmpeg -loglevel error -i whole.ogg -c copy -f segment -segment_times 270 -segment_format ogg -reset_timestamps 1 part-%03d.ogg
+          test -s part-000.ogg && test -s part-001.ogg && ls -l part-*
           '
 
       - name: The photo route loads in the running container

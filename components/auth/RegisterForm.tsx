@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
+import { toast } from 'sonner';
+import { resendConfirmation, resendErrorText } from '@/lib/client/resend-confirmation';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { getProposedRegistrationLanguage } from '@/lib/i18n/detect-browser-language';
 import type { Language } from '@/lib/i18n/translations';
@@ -96,12 +98,10 @@ export function RegisterForm({ embedded = false }: { embedded?: boolean }) {
   const handleResend = async () => {
     setResendLoading(true);
     setResendSuccess(false);
-    const redirectTo = typeof window !== 'undefined'
-      ? `${window.location.origin}/auth/callback`
-      : '/auth/callback';
-    await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectTo } });
+    const { error } = await resendConfirmation(email);
     setResendLoading(false);
-    setResendSuccess(true);
+    if (error) toast.error(resendErrorText(error, t.toast));
+    else setResendSuccess(true);
   };
 
   if (loading) {

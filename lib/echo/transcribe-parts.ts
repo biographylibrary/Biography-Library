@@ -12,6 +12,8 @@ interface TranscribeOptions {
   /** Letto a ogni parte: in un racconto lungo l'accesso si rinnova a metà. */
   getAccessToken: () => string | undefined;
   beforePart?: () => Promise<void>;
+  /** Un file lungo è un muro di testo: si va a capo dove una parte finisce con una frase. */
+  paragraphs?: boolean;
   onPartText?: (part: RecordingPart) => Promise<void>;
 }
 
@@ -43,7 +45,11 @@ export async function transcribeParts(
   const text = ordered
     .map((part) => part.text)
     .filter(Boolean)
-    .join(' ');
+    .reduce<string>((all, next) => {
+      if (!all) return next ?? '';
+      const newParagraph = options.paragraphs && /[.!?…»”"]$/.test(all);
+      return `${all}${newParagraph ? '\n\n' : ' '}${next}`;
+    }, '');
   if (!text) throw new EchoTranscriptionError('No speech detected', 'empty');
   return text;
 }

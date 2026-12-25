@@ -47,8 +47,10 @@ export default function AuthCallbackPage() {
       const code = searchParams.get('code');
       const tokenHash = searchParams.get('token_hash');
       const type = searchParams.get('type');
-      const errorParam = searchParams.get('error');
-      const errorDescription = searchParams.get('error_description');
+      // Supabase mette l'errore nel frammento quando il link è scaduto o già usato.
+      const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
+      const errorParam = searchParams.get('error') ?? hashParams.get('error');
+      const errorDescription = searchParams.get('error_description') ?? hashParams.get('error_description');
 
       if (errorParam) {
         router.replace(`/verify-email?error=${encodeURIComponent(errorDescription ?? errorParam)}`);

@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { matchesConfirmWord } from '@/lib/i18n/confirm-word';
 import { Loader2 } from 'lucide-react';
 
 interface DeleteAccountDialogProps {
@@ -52,7 +53,8 @@ export function DeleteAccountDialog({
     setIsOpen(false);
   };
 
-  const isConfirmValid = isChecked && confirmText.toUpperCase() === 'DELETE MY ACCOUNT';
+  const isConfirmValid =
+    isChecked && matchesConfirmWord(confirmText, t.deleteDialog.accountConfirmWord);
 
   const bioCountMessage = t.deleteDialog.bioCount.replace('{count}', String(biographyCount));
 
@@ -68,13 +70,15 @@ export function DeleteAccountDialog({
           <>
             <AlertDialogHeader>
               <AlertDialogTitle>{t.deleteDialog.accountModal1Title}</AlertDialogTitle>
-              <AlertDialogDescription className="space-y-2">
+              <AlertDialogDescription asChild>
+                <div className="space-y-2">
                 <p>{t.deleteDialog.accountModal1Message}</p>
                 {biographyCount > 0 && (
                   <p className="text-foreground">
                     {bioCountMessage}
                   </p>
                 )}
+              </div>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -96,7 +100,8 @@ export function DeleteAccountDialog({
           <>
             <AlertDialogHeader>
               <AlertDialogTitle>{t.deleteDialog.accountModal2Title}</AlertDialogTitle>
-              <AlertDialogDescription className="space-y-4">
+              <AlertDialogDescription asChild>
+                <div className="space-y-4">
                 <p className="whitespace-pre-line">{t.deleteDialog.accountModal2Message}</p>
 
                 <div className="flex items-start space-x-2 pt-2">
@@ -122,9 +127,14 @@ export function DeleteAccountDialog({
                     value={confirmText}
                     onChange={(e) => setConfirmText(e.target.value)}
                     placeholder={t.deleteDialog.accountInputPlaceholder}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     className="font-mono text-xs"
                   />
                 </div>
+              </div>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

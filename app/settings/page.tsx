@@ -27,6 +27,7 @@ import {
 import { patchOnboarding } from '@/lib/onboarding/onboarding-client';
 import { AppVersion } from '@/components/settings/AppVersion';
 import { TrustedDevices } from '@/components/settings/TrustedDevices';
+import { deleteAccount } from '@/lib/biographies';
 import { deleteAllRecordings } from '@/lib/echo/recording-store';
 import { useOnboardingGate } from '@/components/onboarding/OnboardingGateProvider';
 import {
@@ -172,7 +173,7 @@ export default function SettingsPage() {
     if (!user) return;
     setIsDeleting(true);
     try {
-      const { error } = await supabase.rpc('delete_user');
+      const { error } = await deleteAccount(user.id);
       if (error) throw error;
       await deleteAllRecordings(user.id).catch(() => {});
       await signOut({ redirectToLogin: true });

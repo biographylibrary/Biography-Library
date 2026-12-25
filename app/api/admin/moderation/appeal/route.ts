@@ -67,6 +67,14 @@ export async function POST(req: NextRequest) {
     .eq('appeal_status', 'pending');
   if (appealErr) return NextResponse.json({ error: appealErr.message }, { status: 500 });
 
+  const reopenAppeal = async () => {
+    const { error } = await svc
+      .from('moderation_reports')
+      .update({ appeal_status: 'pending', appeal_decided_at: null })
+      .eq('id', reportId);
+    if (error) console.error('[appeal-decision] appeal not reopened', error.message);
+  };
+
   if (restoredStatus === 'published') {
     const published = await gatedPublish(
       svc,
@@ -79,6 +87,7 @@ export async function POST(req: NextRequest) {
         return bioErr ? bioErr.message : null;
       }
     );
+    if (!published.ok) await reopenAppeal();
     if (!published.ok && published.blocked) {
       return NextResponse.json({ error: published.code, message: published.message }, { status: 409 });
     }
@@ -88,7 +97,10 @@ export async function POST(req: NextRequest) {
       .from('biographies')
       .update({ status: restoredStatus })
       .eq('id', row.biography_id);
-    if (bioErr) return NextResponse.json({ error: bioErr.message }, { status: 500 });
+    if (bioErr) {
+      await reopenAppeal();
+      return NextResponse.json({ error: bioErr.message }, { status: 500 });
+    }
   }
   const restored = restoredStatus != null;
 

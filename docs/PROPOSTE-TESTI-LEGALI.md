@@ -249,6 +249,20 @@ Posizione: nuova riga **dopo** «AI suggestions».
 
 ---
 
+## 16. Privacy e Cookie, «Registrazioni vocali»: file audio importati
+
+**Stato:** approvata il 25 dicembre 2026. Va online insieme all'importazione dei file audio.
+
+**Frase aggiunta IT:** Se scegli un file audio già registrato, lo riceve prima il nostro server, in Svizzera, che lo converte e lo cancella appena ha finito o, se interrompi, entro poche ore.
+
+**EN:** If you choose an audio file you already have, our server in Switzerland receives it first, converts it and deletes it as soon as it has finished or, if you stop, within a few hours.
+
+**FR:** Si vous choisissez un fichier audio déjà enregistré, notre serveur, en Suisse, le reçoit d'abord, le convertit et le supprime dès qu'il a terminé ou, si vous interrompez, en quelques heures.
+
+**DE:** Wenn Sie eine bereits vorhandene Audiodatei wählen, empfängt sie zuerst unser Server in der Schweiz, wandelt sie um und löscht sie, sobald er fertig ist, oder, wenn Sie abbrechen, innerhalb weniger Stunden.
+
+---
+
 ## Altre frasi che contraddicono il codice (solo segnalazione)
 
 1. Tabella retention «AI suggestions» solo «fino all’eliminazione della biografia» vs purge memoria Echo **alla pubblicazione**. Risolta il 19 ottobre 2026: tolta la riga «Suggerimenti dell'IA» e la voce collegata in §3.5, perché il campo che la motivava (revision_history) non ha più scrittori nell'applicazione; la riga «Echo conversation memory» è già nella tabella. Il punto 2 (paragrafo 18) resta aperto, legato al passaggio di Supabase a Zurigo.

@@ -405,8 +405,9 @@ export function EchoChatProvider({
     }
   }, [user, threadId, hasMoreOlder, loadingOlder]);
 
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
 
     const params = new URLSearchParams({ agentType: 'echo', locale: language });
     if (biographyId) params.set('biographyId', biographyId);
@@ -447,7 +448,7 @@ export function EchoChatProvider({
     return () => {
       cancelled = true;
     };
-  }, [user, biographyId, language]);
+  }, [userId, biographyId, language]);
 
   useEffect(() => {
     if (historyLoading) return;
@@ -745,9 +746,6 @@ export function EchoChatProvider({
                 onSectionCompletionChanged?.(ev.data.sectionKey, false);
               }
               onOnboardingEvent?.({ tool: ev.data.tool, data: ev.data });
-            }
-            if (ev.event === 'error') {
-              setError(ev.data.message);
             }
           }
         );

@@ -42,6 +42,11 @@ export const AUTHOR_TEXT_WRITABLE_STATUSES = [
   'revision_requested',
 ] as const;
 
+/** Stati in cui l'autore corregge il testo finale: `final_version` e `content_freeflow` restano uguali. */
+export function isAuthorFinalTextStatus(status: string | null | undefined): boolean {
+  return status === 'final_version' || status === 'pdf_draft';
+}
+
 /**
  * Colonne di testo di `biographies` protette dai trigger a01_ e lette
  * dall'impronta di pubblicazione. Stesso elenco di

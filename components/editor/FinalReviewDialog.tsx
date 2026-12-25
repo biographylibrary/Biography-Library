@@ -97,7 +97,7 @@ export function FinalReviewDialog({
       } = await supabase.auth.getSession();
       if (!session?.user?.id) throw new Error('No valid session found');
 
-      await supabase.from('narrative_structures').upsert(
+      const { error: saveError } = await supabase.from('narrative_structures').upsert(
         {
           biography_id: biographyId,
           user_id: session.user.id,
@@ -109,6 +109,7 @@ export function FinalReviewDialog({
         },
         { onConflict: 'biography_id' }
       );
+      if (saveError) throw saveError;
 
       onApplyStructure(DEFAULT_BIOGRAPHY_SECTION_ORDER, 'chronological', 'Original chronological order');
       onOpenChange(false);

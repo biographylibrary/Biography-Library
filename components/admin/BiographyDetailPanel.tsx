@@ -6,7 +6,6 @@ import { ExternalLink, Snowflake } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
-import { createNotification } from '@/lib/notifications-service';
 import { sendAuthorEmailFromClient } from '@/lib/client/send-author-email';
 import { runAdminBiographyAction } from '@/lib/admin/biography-actions-client';
 import type { EmailTemplateId } from '@/lib/server/email';
@@ -168,8 +167,8 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
         const isFreezing = action === 'freeze';
         await runAdminBiographyAction(biography.id, isFreezing ? 'freeze' : 'unfreeze');
         const notifyMsg = isFreezing ? t.admin.bioNotifyFrozen : t.admin.bioNotifyUnfrozen;
-        await createNotification(biography.author_id, notifyMsg);
         void sendAuthorEmailFromClient({
+          notificationMessage: notifyMsg,
           userId: biography.author_id,
           email: biography.author_email,
           templateId: isFreezing ? 'admin_bio_frozen' : 'admin_bio_unfrozen',
@@ -206,8 +205,6 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
 
       await runAdminBiographyAction(biography.id, action);
 
-      await createNotification(biography.author_id, notifyMsg);
-
       const adminTemplateByAction: Partial<Record<NonNullable<ConfirmAction>, EmailTemplateId>> = {
         force_publish: 'admin_bio_force_published',
         set_draft: 'admin_bio_set_draft',
@@ -217,6 +214,7 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
       const adminTemplate = adminTemplateByAction[action];
       if (adminTemplate) {
         void sendAuthorEmailFromClient({
+          notificationMessage: notifyMsg,
           userId: biography.author_id,
           email: biography.author_email,
           templateId: adminTemplate,
@@ -233,10 +231,7 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
         err && typeof err === 'object' && 'message' in err
           ? String((err as { message: string }).message)
           : '';
-      const title = msg.includes('chapter_cooldown_active')
-        ? t.admin.bioActionChapterCooldownError
-        : t.admin.bioActionError;
-      toast({ title, description: msg || undefined, variant: 'destructive' });
+      toast({ title: t.admin.bioActionError, description: msg || undefined, variant: 'destructive' });
     } finally {
       setSaving(false);
       setConfirmAction(null);

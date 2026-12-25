@@ -125,7 +125,6 @@ export function AdvancedExportDialog({
   const [format, setFormat] = useState<ExportFormat>('pdf-b5-standard');
   const [contentSelection, setContentSelection] = useState<ContentSelection>('all');
   const [selectedSections, setSelectedSections] = useState<string[]>([]);
-  const [includeMetadata, setIncludeMetadata] = useState(false);
   const [includeNotesAndTodos, setIncludeNotesAndTodos] = useState(false);
   const [separateFiles, setSeparateFiles] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -365,7 +364,8 @@ export function AdvancedExportDialog({
     );
   };
 
-  const performExport = async (iterationToUse: number | null) => {
+  /** Vero se il file è stato davvero prodotto. */
+  const performExport = async (iterationToUse: number | null): Promise<boolean> => {
     setIsExporting(true);
     setExportError(null);
     try {
@@ -394,7 +394,7 @@ export function AdvancedExportDialog({
           await exportAsDOCX(finalBio, [], false);
         }
         if (!keepOpenForDraftFlow) onOpenChange(false);
-        return;
+        return true;
       }
 
       if (isFreeFlow) {
@@ -412,15 +412,14 @@ export function AdvancedExportDialog({
           await exportAsDOCX(biography, [], false);
         }
         if (!keepOpenForDraftFlow) onOpenChange(false);
-        return;
+        return true;
       }
 
       const sectionsToExport = getSectionsToExport();
 
       if (sectionsToExport.length === 0) {
-        alert(t.exportDialog.noSectionsError);
-        setIsExporting(false);
-        return;
+        setExportError(t.exportDialog.noSectionsError);
+        return false;
       }
 
       const sections = await Promise.all(
@@ -466,6 +465,7 @@ export function AdvancedExportDialog({
       }
 
       if (!keepOpenForDraftFlow) onOpenChange(false);
+      return true;
     } catch (error: any) {
       if (error?.message === 'MISSING_COVER_PHOTO' || error?.message === 'MISSING_BIOGRAPHY_ID') {
         setReadinessStatus('not-ready');
@@ -476,6 +476,7 @@ export function AdvancedExportDialog({
       } else {
         setExportError(t.exportDialog.exportError);
       }
+      return false;
     } finally {
       setIsExporting(false);
     }
@@ -499,7 +500,8 @@ export function AdvancedExportDialog({
       return;
     }
 
-    await performExport(nextIteration);
+    // Una bozza non riuscita non consuma uno dei giri a disposizione.
+    if (!(await performExport(nextIteration))) return;
 
     // Solo le bozze della fase «revisione PDF» si contano e si registrano. Prima (stato «bozza») il PDF
     // si scarica per controllare l'impaginazione e non è un giro: la rotta risponderebbe 400, e
@@ -933,46 +935,40 @@ export function AdvancedExportDialog({
             </>
             )}
 
-            <Separator />
+            {/* Con il foglio unico queste opzioni non hanno effetto. */}
+            {biography.biography_mode !== 'freeflow' && (
+              <>
+              <Separator />
 
-            <div className="space-y-3">
-              <Label className="text-base">{t.exportDialog.additionalOptions}</Label>
+              <div className="space-y-3">
+                <Label className="text-base">{t.exportDialog.additionalOptions}</Label>
 
-              {biography.biography_mode !== 'freeflow' && !isPdfFormat && (
+                {!isPdfFormat && (
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="separate-files"
+                      checked={separateFiles}
+                      onCheckedChange={(checked) => setSeparateFiles(checked as boolean)}
+                    />
+                    <Label htmlFor="separate-files" className="font-normal cursor-pointer">
+                      {t.exportDialog.separateFiles}
+                    </Label>
+                  </div>
+                )}
+
                 <div className="flex items-center space-x-2">
                   <Checkbox
-                    id="separate-files"
-                    checked={separateFiles}
-                    onCheckedChange={(checked) => setSeparateFiles(checked as boolean)}
+                    id="include-notes-todos"
+                    checked={includeNotesAndTodos}
+                    onCheckedChange={(checked) => setIncludeNotesAndTodos(checked as boolean)}
                   />
-                  <Label htmlFor="separate-files" className="font-normal cursor-pointer">
-                    {t.exportDialog.separateFiles}
+                  <Label htmlFor="include-notes-todos" className="font-normal cursor-pointer">
+                    {t.exportDialog.includeNotesTodos}
                   </Label>
                 </div>
-              )}
-
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="include-metadata"
-                  checked={includeMetadata}
-                  onCheckedChange={(checked) => setIncludeMetadata(checked as boolean)}
-                />
-                <Label htmlFor="include-metadata" className="font-normal cursor-pointer">
-                  {t.exportDialog.includeMetadata}
-                </Label>
               </div>
-
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="include-notes-todos"
-                  checked={includeNotesAndTodos}
-                  onCheckedChange={(checked) => setIncludeNotesAndTodos(checked as boolean)}
-                />
-                <Label htmlFor="include-notes-todos" className="font-normal cursor-pointer">
-                  {t.exportDialog.includeNotesTodos}
-                </Label>
-              </div>
-            </div>
+              </>
+            )}
         </div>
 
         {previewUrl && (

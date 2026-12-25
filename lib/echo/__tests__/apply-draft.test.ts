@@ -212,3 +212,36 @@ describe('draftReplacesText', () => {
     expect(draftReplacesText({}, 'append')).toBe(false);
   });
 });
+
+describe('richiesta di sostituire o racconto?', () => {
+  it.each([
+    'Poi abbiamo cambiato casa e siamo andati a Locarno',
+    'Mi hanno corretto il compito davanti a tutti',
+    'Abbiamo dovuto cambiare vita',
+    'I changed school in 1950',
+  ])('«%s» è un racconto', (text) => {
+    expect(classifyEditIntent(text)).not.toBe('replace');
+  });
+
+  it.each([
+    'Cambia la prima frase',
+    'Puoi correggere il nome di mia zia?',
+    'Vorrei sostituire questo paragrafo',
+    'Correggi: era Locarno',
+    'Replace the last sentence',
+    'Remplace cette phrase',
+    'Ersetze diesen Satz',
+  ])('«%s» è una richiesta', (text) => {
+    expect(classifyEditIntent(text)).toBe('replace');
+  });
+
+  it('un racconto con «cambiato» si aggiunge al foglio e non tocca il paragrafo aperto', () => {
+    const sheet = 'Mio padre lavorava in ferrovia tutto il giorno.';
+    const next = placeDraftInDocument(sheet, 'Nel 1950 siamo andati a Locarno.', {
+      instruction: 'Poi abbiamo cambiato casa',
+      focusText: sheet,
+    });
+    expect(next).toMatchObject({ ok: true, mode: 'appended' });
+    if (next.ok) expect(next.text).toContain(sheet);
+  });
+});

@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic';
 
 const ALLOWED_TYPES = new Set<ReportType>([
   'level1_content',
+  'level2_content',
   'living_person',
   'illegal_content',
   'right_to_oblivion',

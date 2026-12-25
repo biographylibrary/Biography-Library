@@ -10,15 +10,23 @@ import { nfcBiographyWriteFields } from '@/lib/nfc-biography';
 
 type SaveFields = Parameters<typeof nfcBiographyWriteFields>[0];
 
-/** Salvataggio automatico del foglio (funzioni `save` e `flushEditorSave`). */
+/**
+ * Salvataggio automatico del foglio (funzioni `save` e `flushEditorSave`). In versione finale lo
+ * stesso testo va anche in `final_version`: il PDF legge una colonna, la pagina pubblica l'altra.
+ */
 export function buildEditorSavePayload(params: {
   fields: SaveFields;
   isMemorial: boolean;
   visibility: string;
   biographyMode: string;
+  isFinalText?: boolean;
 }): Record<string, unknown> {
   return {
-    ...nfcBiographyWriteFields(params.fields),
+    ...nfcBiographyWriteFields(
+      params.isFinalText
+        ? { ...params.fields, final_version: params.fields.content_freeflow }
+        : params.fields
+    ),
     ...(params.isMemorial ? {} : { subject_name: null }),
     visibility: params.visibility,
     biography_mode: params.biographyMode,
@@ -60,13 +68,14 @@ export function buildLicenseChoicePayload(params: {
   return update;
 }
 
-/** Testo finale combinato: `final_version` (Markdown) e stato `final_version`. */
+/** Testo finale: lo stesso Markdown nel foglio e in `final_version`, e lo stato `final_version`. */
 export function buildFinalVersionPayload(
   text: string,
   narrativeOrder?: string[]
 ): Record<string, unknown> {
   return {
-    ...nfcBiographyWriteFields({ final_version: text }),
+    ...nfcBiographyWriteFields({ final_version: text, content_freeflow: text }),
+    biography_mode: 'freeflow',
     ...(narrativeOrder ? { narrative_order: narrativeOrder } : {}),
     status: 'final_version',
   };

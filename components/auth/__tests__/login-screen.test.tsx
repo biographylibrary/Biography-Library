@@ -222,12 +222,12 @@ describe('LoginScreen', () => {
 
   it('con errore di accesso non attiva signedInHere; con email non confermata va a verify-email', async () => {
     searchParams = new URLSearchParams('signedOut=1');
-    authState.signIn.mockResolvedValue({ error: 'Credenziali non valide' });
+    authState.signIn.mockResolvedValue({ error: 'INVALID_CREDENTIALS' });
 
     const { rerender } = render(<LoginScreen />);
     await submitLogin();
 
-    expect(screen.getByText('Credenziali non valide')).toBeTruthy();
+    expect(screen.getByText(t.auth.invalidCredentials)).toBeTruthy();
     expect(screen.getByRole('button', { name: t.auth.signIn })).toBeTruthy();
     expect((screen.getByRole('button', { name: t.auth.signIn }) as HTMLButtonElement).disabled).toBe(
       false,

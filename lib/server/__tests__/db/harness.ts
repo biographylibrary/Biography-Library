@@ -509,6 +509,8 @@ export async function createTestDb(
     '20261021120000_site_settings_maintenance.sql',
     '20261224100000_trusted_devices.sql',
     '20261225100000_biography_stories.sql',
+    '20261226100000_share_link_full_text.sql',
+    '20261226110000_republication_without_cooldown.sql',
   ];
   const files = all.filter((file) => !options.skip?.includes(file) && (!options.only || options.only.includes(file)));
   // La seconda migrazione legge translation_of, aggiunta dalla prima. Chi usa only o skip
@@ -518,10 +520,12 @@ export async function createTestDb(
   const originalVersionFile = all.find((file) => file.startsWith('20261010120000_'));
   // Senza le edizioni non si applicano il ritiro di content_language né original_version_at
   // (che riparte dal corpo di biographies_server_owned_columns fissato dalle edizioni).
+  // Leggono translation_of anche il link per i familiari e la ripubblicazione.
+  const needsEditions = all.filter((file) => /_share_link_full_text|_republication_without_cooldown/.test(file));
   let applicable = files;
   if (editionsFile && !files.includes(editionsFile)) {
     applicable = applicable.filter(
-      (file) => file !== dropFile && file !== originalVersionFile
+      (file) => file !== dropFile && file !== originalVersionFile && !needsEditions.includes(file)
     );
   }
   // L'ultima fissa il percorso di ricerca di funzioni create da 20260930120000 e 20260930120150:

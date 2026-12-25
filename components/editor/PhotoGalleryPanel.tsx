@@ -3,6 +3,7 @@
 import { uploadBiographyPhoto, PHOTO_UPLOAD_MAX_BYTES, type PhotoUploadErrorCode } from '@/lib/client/biography-photo-upload';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { usePatchSaver } from '@/lib/editor/use-patch-saver';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -498,33 +499,47 @@ export function PhotoGalleryPanel({ biographyId, onClose, embedded }: PhotoGalle
     [handleFileSelect]
   );
 
-  const handleCaptionChange = useCallback(async (id: string, caption: string) => {
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, caption } : i)));
-    await supabase.from('biography_media').update({ caption }).eq('id', id);
-  }, []);
+  /** Modifiche in attesa, una voce per foto e campo: «id|campo». */
+  const { saver, state: saveState } = usePatchSaver<Record<string, string | number>>(async (patch) => {
+    const byPhoto = new Map<string, Record<string, unknown>>();
+    for (const [key, value] of Object.entries(patch)) {
+      const [photoId, field] = key.split('|');
+      byPhoto.set(photoId, { ...byPhoto.get(photoId), [field]: value });
+    }
+    const results = await Promise.all(
+      Array.from(byPhoto, ([photoId, fields]) =>
+        supabase.from('biography_media').update(fields).eq('id', photoId)
+      )
+    );
+    return results.every((result) => !result.error);
+  });
 
-  const handleLayoutChange = useCallback(async (id: string, layout: string) => {
+  const handleCaptionChange = useCallback((id: string, caption: string) => {
+    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, caption } : i)));
+    saver.add({ [`${id}|caption`]: caption }, 0);
+  }, [saver]);
+
+  const handleLayoutChange = useCallback((id: string, layout: string) => {
     setItems((prev) => prev.map((i) => (i.id === id ? { ...i, layout } : i)));
-    await supabase.from('biography_media').update({ layout }).eq('id', id);
-  }, []);
+    saver.add({ [`${id}|layout`]: layout }, 0);
+  }, [saver]);
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!deleteTarget) return;
     const target = deleteTarget;
     setDeleteTarget(null);
 
-    const path = storagePathFromUrl(target.file_url);
-    if (path) {
-      await supabase.storage.from('biography-photos').remove([path]);
-    }
-
+    // Prima la riga, poi il file: al contrario, un errore a metà distruggerebbe la foto e lascerebbe il riquadro.
+    await saver.flush();
     const { error } = await supabase.from('biography_media').delete().eq('id', target.id);
     if (error) {
       setErrorMsg(t.photos.deleteError);
-    } else {
-      setItems((prev) => prev.filter((i) => i.id !== target.id));
+      return;
     }
-  }, [deleteTarget, t]);
+    setItems((prev) => prev.filter((i) => i.id !== target.id));
+    const path = storagePathFromUrl(target.file_url);
+    if (path) await supabase.storage.from('biography-photos').remove([path]);
+  }, [deleteTarget, t, saver]);
 
   const handleDragStart = useCallback((e: React.DragEvent, id: string) => {
     setDraggingId(id);
@@ -537,37 +552,31 @@ export function PhotoGalleryPanel({ biographyId, onClose, embedded }: PhotoGalle
   }, []);
 
   const handleDrop = useCallback(
-    async (e: React.DragEvent, targetId: string) => {
+    (e: React.DragEvent, targetId: string) => {
       e.preventDefault();
       if (!draggingId || draggingId === targetId) return;
 
-      setItems((prev) => {
-        const coverRows = prev
-          .filter((i) => i.layout === 'cover' || i.layout === 'cover_a5')
-          .sort((a, b) => (a.layout === 'cover' ? 0 : 1) - (b.layout === 'cover' ? 0 : 1));
-        const gallery = prev
-          .filter((i) => i.layout !== 'cover' && i.layout !== 'cover_a5')
-          .sort((a, b) => a.display_order - b.display_order);
-        const from = gallery.findIndex((i) => i.id === draggingId);
-        const to = gallery.findIndex((i) => i.id === targetId);
-        if (from === -1 || to === -1) return prev;
-        const nextGallery = [...gallery];
-        const [moved] = nextGallery.splice(from, 1);
-        nextGallery.splice(to, 0, moved);
-        const reordered = nextGallery.map((item, idx) => ({ ...item, display_order: idx }));
+      const coverRows = items
+        .filter((i) => i.layout === 'cover' || i.layout === 'cover_a5')
+        .sort((a, b) => (a.layout === 'cover' ? 0 : 1) - (b.layout === 'cover' ? 0 : 1));
+      const gallery = items
+        .filter((i) => i.layout !== 'cover' && i.layout !== 'cover_a5')
+        .sort((a, b) => a.display_order - b.display_order);
+      const from = gallery.findIndex((i) => i.id === draggingId);
+      const to = gallery.findIndex((i) => i.id === targetId);
+      if (from === -1 || to === -1) return;
+      const nextGallery = [...gallery];
+      const [moved] = nextGallery.splice(from, 1);
+      nextGallery.splice(to, 0, moved);
+      const reordered = nextGallery.map((item, idx) => ({ ...item, display_order: idx }));
 
-        reordered.forEach((item) => {
-          supabase
-            .from('biography_media')
-            .update({ display_order: item.display_order })
-            .eq('id', item.id)
-            .then(() => {});
-        });
-
-        return [...coverRows, ...reordered];
-      });
+      setItems([...coverRows, ...reordered]);
+      saver.add(
+        Object.fromEntries(reordered.map((item) => [`${item.id}|display_order`, item.display_order])),
+        0
+      );
     },
-    [draggingId]
+    [draggingId, items, saver]
   );
 
   const handleDragEnd = useCallback(() => {
@@ -713,6 +722,11 @@ export function PhotoGalleryPanel({ biographyId, onClose, embedded }: PhotoGalle
 
   const panelBody = (
     <>
+      {saveState === 'error' && (
+        <p role="alert" className="text-sm text-destructive">
+          {t.editor.notSavedYet}
+        </p>
+      )}
       {errorMsg && (
         <div className="notice tone-danger text-sm px-3 py-2">
           {errorMsg}

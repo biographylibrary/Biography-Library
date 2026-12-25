@@ -118,7 +118,9 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
     : [];
   const hasUserReportContent =
     report.reporter_id != null || Boolean(report.description?.trim());
-  const isReaderReport = report.reporter_id != null;
+  // Anche una segnalazione arrivata per email viene da un lettore, pur senza account.
+  const isReaderReport =
+    report.reporter_id != null || report.origin === 'in_app' || report.origin === 'email_channel';
   const wasPublished = report.biography_status === 'published';
   const readerReportOnPublished = isReaderReport && wasPublished;
 
@@ -201,7 +203,11 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
         break;
       case 'return':
         decision = 'request_edit';
-        if (readerReportOnPublished || report.biography_status === 'suspended_pending_verification') {
+        if (
+          readerReportOnPublished ||
+          report.biography_status === 'suspended_pending_verification' ||
+          report.biography_status?.startsWith('revision_')
+        ) {
           bioPatch = { status: 'revision_requested' };
           notificationMessage = returnMessage.trim() || t.admin.notifyReturned;
         } else {
@@ -247,7 +253,8 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
     const templateByType: Partial<Record<NonNullable<DialogType>, EmailTemplateId>> = {
       approve: readerReportOnPublished ? undefined : 'publication_published',
       publishWarning: 'publication_published_warning',
-      return: readerReportOnPublished ? undefined : 'publication_returned',
+      // Per una revisione l'email parte già dal server.
+      return: bioPatch?.status === 'draft' ? 'publication_returned' : undefined,
       remove: 'publication_removed',
     };
 
@@ -271,8 +278,12 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
   async function handleSaveNotes() {
     if (!report) return;
     setSavingNotes(true);
-    await saveModeratorNotes(report.id, notes);
+    const { error } = await saveModeratorNotes(report.id, notes);
     setSavingNotes(false);
+    if (error) {
+      toast({ title: t.toast.requestFailed, variant: 'destructive' });
+      return;
+    }
     setNotesSaved(true);
   }
 
@@ -296,7 +307,13 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
 
           <div className="flex-1 overflow-y-auto divide-y divide-border">
             {report.appeal_status === 'pending' && (
-              <div className="px-6 py-4 flex gap-2">
+              <div className="px-6 py-4 flex flex-wrap gap-2">
+                {report.appeal_reason && (
+                  <p className="w-full text-sm whitespace-pre-wrap">
+                    <span className="text-muted-foreground">{t.admin.appealReason}:</span>{' '}
+                    {report.appeal_reason}
+                  </p>
+                )}
                 <Button
                   disabled={submitting}
                   onClick={() => void decideAppeal('upheld')}

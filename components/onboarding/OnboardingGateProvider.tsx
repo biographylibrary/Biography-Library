@@ -13,22 +13,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { isStaffRole } from '@/lib/waitlist';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { isWaitlistStayPath } from '@/lib/waitlist';
 import { fetchOnboardingState, patchOnboarding } from '@/lib/onboarding/onboarding-client';
 import type { Language } from '@/lib/i18n/translations';
 import type { OnboardingProfileState } from '@/lib/onboarding/types';
 
-const PUBLIC_PREFIXES = [
-  '/login',
-  '/register',
-  '/waitlist',
-  '/terms-of-service',
-  '/privacy-policy',
-  '/cookie-policy',
-  '/biographies',
-  '/um-identifier',
-  '/support-us',
-  '/',
-];
+const PUBLIC_PREFIXES = ['/login', '/register', '/biographies'];
 
 const ONBOARDING_EXEMPT = ['/onboarding', '/settings'];
 
@@ -49,6 +39,9 @@ export function useOnboardingGate() {
 }
 
 function isPublicPath(pathname: string): boolean {
+  // Le pagine aperte a chi è in lista d'attesa lo sono anche a chi non ha finito la guida:
+  // senza, chi ha dimenticato la password verrebbe rimandato alla guida e non potrebbe cambiarla.
+  if (pathname === '/' || isWaitlistStayPath(pathname)) return true;
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 

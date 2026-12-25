@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { CreateBiographyModal } from '@/components/dashboard/create-biography-modal';
+import { deleteAllRecordings } from '@/lib/echo/recording-store';
 import { DeleteBiographyDialog } from '@/components/dashboard/delete-biography-dialog';
 import { EchoShell } from '@/components/echo/EchoShell';
 import { WhatsNew } from '@/components/dashboard/WhatsNew';
@@ -18,6 +19,7 @@ import {
   type Biography,
 } from '@/lib/biographies';
 import { Loader as Loader2, CircleAlert as AlertCircle, Mail, CircleCheck as CheckCircle2 } from 'lucide-react';
+import { resendConfirmation, resendErrorText } from '@/lib/client/resend-confirmation';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { toast } from 'sonner';
 export default function DashboardPage() {
@@ -75,7 +77,7 @@ export default function DashboardPage() {
       biographyMode,
       user.user_metadata?.name || user.email || '',
       'autobiography',
-      undefined,
+      language,
       undefined,
       rightsStatementUri ?? null
     );
@@ -98,10 +100,12 @@ export default function DashboardPage() {
     setDeleteError(null);
     const { error } = await deleteBiography(deleteTarget.id, user.id);
     if (!error) {
+      // Anche i racconti rimasti su questo dispositivo appartenevano a quella biografia.
+      await deleteAllRecordings(user.id).catch(() => {});
       setIsDeleting(false);
       setDeleteTarget(null);
       toast.success(t.deleteDialog.successToastBio);
-      router.push('/dashboard');
+      await loadBiographies();
     } else {
       setDeleteError(t.deleteDialog.errorDeleteBio);
       setIsDeleting(false);
@@ -113,9 +117,10 @@ export default function DashboardPage() {
     if (!user?.email) return;
     setResendLoading(true);
     setResendSuccess(false);
-    await supabase.auth.resend({ type: 'signup', email: user.email });
+    const { error } = await resendConfirmation(user.email);
     setResendLoading(false);
-    setResendSuccess(true);
+    if (error) toast.error(resendErrorText(error, t.toast));
+    else setResendSuccess(true);
   };
 
   if (authLoading || !user) {
