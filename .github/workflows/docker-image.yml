@@ -72,7 +72,7 @@ jobs:
             -map 0:a:0 -ac 1 -ar 8000 -f s16le pipe:1 | wc -c
           ffmpeg -loglevel error -i whole.ogg -c copy -f segment -segment_times 270 -segment_format ogg -reset_timestamps 1 part-%03d.ogg
           test -s part-000.ogg && test -s part-001.ogg && ls -l part-*
-          # Brano di voce: dall'inizio di una registrazione arrivata a metà.
+          # Brano di voce da una registrazione arrivata solo a metà. Niente apostrofi qui: chiudono il comando.
           ffmpeg -loglevel error -i whole.ogg -c copy recording.webm && head -c 400000 recording.webm > half
           ffmpeg -loglevel error -protocol_whitelist file -format_whitelist mov,mp3,aac,ogg,wav,w64,flac,amr,matroska,asf,caf,aiff -i half \
             -map 0:a:0 -ss 3 -t 36 -ac 1 -map_metadata -1 -c:a libopus -b:a 48k clip.ogg
