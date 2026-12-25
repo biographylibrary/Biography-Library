@@ -6,6 +6,10 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### Server memory (2026-12-25)
+
+- **Deploy restarts Docker** between the old and the new container, to give back the memory kept after the build. The second public IPv4, on the Docker node, was removed.
+
 ### Notice when a backup is missing (2026-12-25)
 
 - **Email to admins** — the daily report-deadlines job now sends the date of the newest complete backup; if it is 12 hours old or more, or there is none, admins get `backup_late` every day until a new copy exists. No migration, new key or crontab line.

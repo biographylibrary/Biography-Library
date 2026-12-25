@@ -164,6 +164,10 @@ Every merge to `main` triggers `docker build` on the Jelastic node via [`.github
 
 **Automatic (after each deploy):** the workflow runs `docker builder prune` and `docker image prune` to cap cache growth.
 
+**Memory.** `dockerd` keeps the memory it used to build the image (1.3 GB measured, against 240 MB for the app) and Jelastic bills it by the hour, so the workflow restarts Docker between stopping the old container and starting the new one. If the node goes back above about 5 cloudlets at rest, run `systemctl restart docker` by hand: the app stops for a few seconds and comes back by itself.
+
+**Public addresses.** Only the NGINX node has a public IPv4. The Docker node has none on purpose: NGINX reaches it on the internal network, the deploy enters through the Jelastic SSH gateway, and a public address would expose port 80 without HTTPS.
+
 **Manual check (SSH on the node):**
 
 ```bash
