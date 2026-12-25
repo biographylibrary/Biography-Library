@@ -50,4 +50,4 @@ Per chi è già iscritto i 6 mesi partono dall'accettazione delle nuove condizio
 
 ## Ultima fase: pagina per donazioni e iscrizioni
 
-La pagina `/support-us` esiste come segnaposto e dice con chiarezza che donazioni e iscrizioni online non sono ancora attive. Nell'ultima fase si rifinisce: testi, modalità di pagamento, quote e modulo di iscrizione.
+La pagina `/support-us` è scritta ma spenta: finché mancano `SUPPORT_PAGE_LIVE=true` e un IBAN valido sul server, resta il segnaposto. Si accende quando il conto è aperto. I testi promettono che nessuno chiede denaro mentre si scrive: il banner non va quindi mostrato nell'editor né in «Racconta».

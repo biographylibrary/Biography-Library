@@ -1,41 +1,22 @@
-'use client';
+import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { SupportPage } from '@/components/support/SupportPage';
+import { SupportPlaceholder } from '@/components/support/SupportPlaceholder';
+import { translations, type Language } from '@/lib/i18n/translations';
+import { readSupportConfig } from '@/lib/server/support-config';
 
-import { useTranslation } from '@/lib/i18n/i18n-context';
+// L'interruttore e le coordinate si leggono a ogni richiesta, mai durante la compilazione.
+export const dynamic = 'force-dynamic';
 
-const ASSOCIATION_EMAIL = 'support@biographylibrary.org';
+export function generateMetadata(): Metadata {
+  if (!readSupportConfig()) return {};
+  // La lingua vive nel browser; il cookie bl_lang ne è la copia leggibile dal server.
+  const saved = cookies().get('bl_lang')?.value ?? '';
+  const language: Language = saved in translations ? (saved as Language) : 'en';
+  return translations[language].supportUs.meta;
+}
 
-/** Segnaposto: donazioni e iscrizioni si rifiniscono nell'ultima fase (docs/PIANO-AUDIO.md). */
 export default function SupportUsPage() {
-  const { t } = useTranslation();
-  const s = t.supportPage;
-
-  return (
-    <main className="max-w-2xl mx-auto px-4 py-12 sm:py-16 space-y-8">
-      <header className="space-y-3">
-        <h1 className="text-3xl font-serif tracking-tight">{s.title}</h1>
-        <p className="text-lg leading-relaxed">{s.lead}</p>
-      </header>
-
-      <p role="note" className="notice tone-info p-4 text-base leading-relaxed">
-        {s.inPreparation}
-      </p>
-
-      <section className="space-y-2">
-        <h2 className="text-xl font-serif tracking-tight">{s.donateTitle}</h2>
-        <p className="text-base leading-relaxed">{s.donateBody}</p>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="text-xl font-serif tracking-tight">{s.memberTitle}</h2>
-        <p className="text-base leading-relaxed">{s.memberBody}</p>
-      </section>
-
-      <p className="text-base leading-relaxed">
-        {s.contact}{' '}
-        <a className="text-primary hover:underline" href={`mailto:${ASSOCIATION_EMAIL}`}>
-          {ASSOCIATION_EMAIL}
-        </a>
-      </p>
-    </main>
-  );
+  const config = readSupportConfig();
+  return config ? <SupportPage config={config} /> : <SupportPlaceholder />;
 }

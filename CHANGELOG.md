@@ -6,6 +6,10 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### Donations and membership page (2026-12-25)
+
+- **`/support-us` is ready but off** — fees, donation and bank details appear only with `SUPPORT_PAGE_LIVE=true` and a valid `SUPPORT_IBAN`, read on the server at every request (`lib/server/support-config.ts`); otherwise the placeholder stays as it was. TWINT links open RaiseNow in a new tab, a missing or non-https link hides only its button, and the «Prima ora» card ends by itself after 31 December 2027 (Zurich). No data of supporters is stored.
+
 ### Publication review (2026-12-25)
 
 - **Three lanes** — clean text and photos publish by themselves; only minor doubts (all severity 1) go back to the author, who edits and sends again or asks for a person (`lib/server/author-check.ts`, `/api/review/author-check`, `AuthorCheckNotice`); anything else, or a third round, goes to a reviewer. Migration `20261227110000_publication_author_checks.sql`.

@@ -52,7 +52,7 @@ The project uses **Next.js 13 App Router**. Pages are React Server Components by
 | `/dashboard` | User's biography list |
 | `/biography/[id]/edit` | Full editor — server shell hands off to client component tree |
 | `/biography/[id]/view` | Public reader; validates share token for link-only biographies. Server `layout.tsx` sets `alternates` (canonical + hreflang) via anon client; client page owns the body. |
-| `/support-us` | Placeholder for donations and membership |
+| `/support-us` | Donations and membership. Server shell reads `SUPPORT_*` at every request (`lib/server/support-config.ts`): full page only with `SUPPORT_PAGE_LIVE=true` and a valid Swiss IBAN, otherwise the placeholder. Payments happen outside the app (TWINT links, bank transfer); nothing is stored. |
 | `/biographies` | Public catalogue: one card per work (original), language filter/search across editions |
 | `/admin/review` | Human moderation queue (reviewer role+) |
 | `/admin/moderation` | Report management |
