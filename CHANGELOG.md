@@ -6,6 +6,10 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### Notice when a backup is missing (2026-12-25)
+
+- **Email to admins** — the daily report-deadlines job now sends the date of the newest complete backup; if it is 12 hours old or more, or there is none, admins get `backup_late` every day until a new copy exists. No migration, new key or crontab line.
+
 ### Acceptance, six-month rule, invitation to support, voice clips, backups (2026-12-25)
 
 Migration `20261228100000_acceptance_deadline_supporters_voice.sql`, to be applied before the deploy.

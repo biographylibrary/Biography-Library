@@ -618,6 +618,15 @@ function getTemplateInner(
         fr: { subject: '{siteName} — Nous avons reçu votre signalement', paragraphs: ['Bonjour,', 'Nous avons reçu votre signalement sur « {biographyTitle} ».', 'Un réviseur décidera sous 30 jours.'] },
         de: { subject: '{siteName} — Wir haben Ihre Meldung erhalten', paragraphs: ['Hallo,', 'Wir haben Ihre Meldung zu „{biographyTitle}" erhalten.', 'Eine Prüferin oder ein Prüfer entscheidet binnen 30 Tagen.'] },
       });
+    case 'backup_late': {
+      const last = v.lastBackup;
+      return inner(locale, {
+        en: { subject: '{siteName} — Last night’s backup is missing', paragraphs: ['Hello,', 'Last night’s backup did not succeed or did not start.', last ? `The last good copy is from ${last}.` : 'There is no good copy on the server.', 'The app keeps working, but anything written since then has no copy of ours. The reason is on the server, in /var/log/bl-backup.log.', 'This message comes back every day until there is a new copy.'] },
+        it: { subject: '{siteName} — Manca la copia di sicurezza di stanotte', paragraphs: ['Ciao,', 'La copia di sicurezza di stanotte non è riuscita o non è partita.', last ? `L’ultima copia riuscita è del ${last}.` : 'Sul server non c’è nessuna copia riuscita.', 'L’app continua a funzionare, ma ciò che è stato scritto da allora non ha una nostra copia. Il motivo è sul server, in /var/log/bl-backup.log.', 'Questo messaggio torna ogni giorno finché non c’è una copia nuova.'] },
+        fr: { subject: '{siteName} — La sauvegarde de cette nuit manque', paragraphs: ['Bonjour,', 'La sauvegarde de cette nuit a échoué ou n’a pas démarré.', last ? `La dernière copie réussie date du ${last}.` : 'Il n’y a aucune copie réussie sur le serveur.', 'L’application continue de fonctionner, mais ce qui a été écrit depuis n’a pas de copie chez nous. La raison se trouve sur le serveur, dans /var/log/bl-backup.log.', 'Ce message revient chaque jour jusqu’à la prochaine copie.'] },
+        de: { subject: '{siteName} — Die Sicherungskopie von heute Nacht fehlt', paragraphs: ['Hallo,', 'Die Sicherungskopie von heute Nacht ist fehlgeschlagen oder nicht gestartet.', last ? `Die letzte gelungene Kopie ist vom ${last}.` : 'Auf dem Server gibt es keine gelungene Kopie.', 'Die App funktioniert weiter, aber was seither geschrieben wurde, hat keine eigene Kopie. Der Grund steht auf dem Server in /var/log/bl-backup.log.', 'Diese Nachricht kommt jeden Tag wieder, bis es eine neue Kopie gibt.'] },
+      });
+    }
     case 'report_reviewer_reminder':
       return inner(locale, {
         en: { subject: '{siteName} — Report still waiting, day {day}', paragraphs: ['Hello,', 'The report on "{biographyTitle}" is still open.', 'This is the reminder for day {day}. The time limit for a decision is 30 days.', `LINK:${v.caseUrl}|Open the case`] },
