@@ -679,7 +679,7 @@ export default function AdminUsersPage() {
                                     <button
                                       key={code}
                                       type="button"
-                                      disabled={busy || isSelf}
+                                      disabled={busy}
                                       onClick={() => void toggleReviewerLanguage(u.id, code, !active)}
                                       className={`text-[10px] uppercase px-1.5 py-0.5 rounded transition-colors ${
                                         active

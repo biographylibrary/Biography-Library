@@ -30,11 +30,12 @@ export type AnalysisJobRow = {
 export type ScreeningJobOutcome =
   | { result: 'published'; screeningStatus: 'passed'; isRescreen: boolean }
   | { result: 'held_for_original'; screeningStatus: 'passed'; isRescreen: boolean }
+  | { result: 'author_check'; returnedTo: 'draft' | 'final_version'; isRescreen: boolean; flagCount: number }
   | {
       result: 'under_review';
       message?: string;
       isRescreen: boolean;
-      screeningDetail?: 'parse_error' | 'ai_error' | 'flagged' | 'text_changed' | 'incomplete';
+      screeningDetail?: 'parse_error' | 'ai_error' | 'flagged' | 'text_changed' | 'incomplete' | 'photos_unchecked';
       flagCount?: number;
     };
 

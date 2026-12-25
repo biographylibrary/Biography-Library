@@ -6,6 +6,9 @@ vi.mock('@/lib/agents/purge-agent-memory', () => ({
   purgeAgentMemoryForBiography: (...a: unknown[]) => purge(...a),
 }));
 
+const ensureUm = vi.fn();
+vi.mock('@/lib/server/um-id-registry', () => ({ ensureUmIdFor: (...a: unknown[]) => ensureUm(...a) }));
+
 import { applyAdminBiographyAction } from '@/lib/server/admin-biography-actions';
 import { computePublicFingerprint, recordScreening } from '@/lib/server/publication-fingerprint';
 
@@ -48,6 +51,7 @@ const biographyPatches = (db: FakeDb) =>
 
 beforeEach(() => {
   purge.mockReset();
+  ensureUm.mockReset();
   purge.mockResolvedValue(undefined);
 });
 
@@ -193,5 +197,29 @@ describe('impronta del testo nelle azioni dello staff', () => {
     expect(r.error).toContain('publication_record_failed');
     expect(biographyPatches(db)).toHaveLength(0);
     expect(purge).not.toHaveBeenCalled();
+  });
+
+  it('approvando un memorial per la prima volta: identificativo UM e periodo provvisorio', async () => {
+    const db = makeDb({ biography_type: 'memorial' });
+    await screened(db);
+    await applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'approve', actorId: 's1', now: NOW });
+    expect(ensureUm).toHaveBeenCalledTimes(1);
+    expect(db.tables.biographies[0]).toMatchObject({ status: 'published', provisional_until: '2026-10-30T12:00:00.000Z' });
+  });
+
+  it('approvando di nuovo, la data di prima pubblicazione resta quella vera', async () => {
+    const db = makeDb({ published_at: '2025-01-01T00:00:00Z' });
+    await screened(db);
+    await applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'approve', actorId: 's1', now: NOW });
+    expect(db.tables.biographies[0].published_at).toBe('2025-01-01T00:00:00Z');
+  });
+
+  it('senza identificativo UM non si pubblica', async () => {
+    const db = makeDb();
+    await screened(db);
+    ensureUm.mockRejectedValueOnce(new Error('registro giù'));
+    const r = await applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'approve', actorId: 's1', now: NOW });
+    expect(r.error).toContain('registro giù');
+    expect(db.tables.biographies[0].status).toBe('under_review');
   });
 });

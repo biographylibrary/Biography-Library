@@ -1,8 +1,10 @@
 import { createHash } from 'crypto';
 import { chat } from '@/lib/agents/infomaniak-client';
 import {
+  SCREENING_CRITERIA,
   buildScreeningSystemPrompt,
   buildScreeningUserPrompt,
+  delimitBiographyText,
 } from '@/lib/agents/prompts/reviewer';
 import { SCREENING_VERDICT_TOOL } from '@/lib/agents/tools/reviewer-tools';
 import {
@@ -20,29 +22,58 @@ import {
 } from '@/lib/agents/screening/split-markdown-chunks';
 import type { ScreeningPassage, ScreeningResult } from '@/lib/agents/screening/types';
 
-function normalizePassage(raw: unknown): ScreeningPassage | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const p = raw as Record<string, unknown>;
-  const text = typeof p.text === 'string' ? p.text.slice(0, 400) : '';
-  const section_key = typeof p.section_key === 'string' ? p.section_key : 'unknown';
-  const reason = typeof p.reason === 'string' ? p.reason.slice(0, 150) : '';
-  const sev = p.severity;
-  if (!text || !reason || (sev !== 1 && sev !== 2 && sev !== 3)) return null;
-  return { text, section_key, reason, severity: sev };
+/** Motivo usato quando il modello segnala qualcosa ma non spiega che cosa. */
+export const UNEXPLAINED_FLAG_REASON = 'The automatic check raised a flag without explaining it. Read the text.';
+
+function toSeverity(raw: unknown): number | null {
+  const n = typeof raw === 'string' && raw.trim() ? Number(raw) : raw;
+  return typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : null;
 }
 
+/**
+ * Una segnalazione compilata male resta una segnalazione: si completa, non si scarta.
+ * Gravità mancante o fuori scala vale 3, perché nel dubbio decide una persona.
+ */
+function normalizePassage(raw: unknown): ScreeningPassage {
+  const p = (raw && typeof raw === 'object' ? raw : { text: raw }) as Record<string, unknown>;
+  const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const severity = toSeverity(p.severity);
+  return {
+    text: str(p.text, 400),
+    section_key: str(p.section_key, 200) || 'unknown',
+    reason: str(p.reason, 150) || UNEXPLAINED_FLAG_REASON,
+    severity: severity !== null && severity >= 1 && severity <= 3 ? severity : 3,
+  };
+}
+
+/**
+ * `null` = risposta senza un verdetto leggibile: chi chiama non può trattarla come pulita.
+ * «Pulito» è solo un elenco di passaggi presente e vuoto con gravità 0 (o assente).
+ */
 export function normalizeScreeningVerdict(input: unknown): ScreeningResult | null {
   if (!input || typeof input !== 'object') return null;
   const obj = input as Record<string, unknown>;
-  const passages = Array.isArray(obj.passages)
-    ? obj.passages.map(normalizePassage).filter((p): p is ScreeningPassage => p !== null)
-    : [];
-  const overall =
-    typeof obj.overall_severity === 'number' && Number.isFinite(obj.overall_severity)
-      ? Math.max(0, Math.min(3, Math.round(obj.overall_severity)))
-      : passages.reduce((max, p) => Math.max(max, p.severity), 0);
+  const listed = Array.isArray(obj.passages);
+  const passages = listed ? (obj.passages as unknown[]).map(normalizePassage) : [];
+  const declared = toSeverity(obj.overall_severity);
   const summary = typeof obj.summary === 'string' ? obj.summary.slice(0, 500) : undefined;
-  return { passages, overall_severity: overall, summary };
+
+  if (passages.length === 0) {
+    const absent = obj.overall_severity === undefined || obj.overall_severity === null;
+    if (declared !== null && declared > 0) {
+      passages.push({
+        text: '',
+        section_key: 'unknown',
+        reason: summary?.trim().slice(0, 150) || UNEXPLAINED_FLAG_REASON,
+        severity: Math.min(3, declared),
+      });
+    } else if (!listed || (declared === null && !absent) || (declared !== null && declared < 0)) {
+      return null;
+    }
+  }
+
+  const worst = passages.reduce((max, p) => Math.max(max, p.severity), 0);
+  return { passages, overall_severity: Math.max(worst, Math.min(3, declared ?? 0)), summary };
 }
 
 export interface ScreeningUsageOwner {
@@ -88,25 +119,18 @@ async function runLegacyScreeningOnChunk(
     'Respond only with valid JSON. No explanations, no markdown, no code blocks. Only the raw JSON object.';
 
   const userPrompt =
-    'Analyze this biography text for potentially problematic content. ' +
-    'Identify passages that:\n' +
-    '- Make unverified factual claims about living persons\n' +
-    '- Contain potentially defamatory statements\n' +
-    '- Include explicit personal details about third parties without apparent consent\n' +
-    '- Contain hate speech or discriminatory content\n' +
-    '- Make unverified legal or criminal accusations\n\n' +
+    `${SCREENING_CRITERIA}\n\n` +
     'For each problematic passage, include:\n' +
     '- text: the exact sentence (max 400 chars)\n' +
     '- section_key: which section it came from\n' +
-    '- reason: brief explanation (max 150 chars)\n' +
+    '- reason: brief explanation (max 150 chars), in the language of the biography\n' +
     '- severity: 1 (minor), 2 (moderate), or 3 (serious)\n\n' +
     'If no issues are found, return an empty passages array. ' +
     'overall_severity should be the max severity found, or 0.\n\n' +
     'Return ONLY this JSON:\n' +
     '{"passages":[],"overall_severity":0}\n\n' +
-    'Biography:\n' +
     focusNote +
-    chunkText;
+    delimitBiographyText(chunkText);
 
   try {
     const result = await chat({
@@ -151,6 +175,9 @@ async function screenOneChunk(
   }
 
   const userPrompt = buildScreeningUserPrompt(chunk.modelText, focusSectionKeys);
+  // Il modello ha risposto, ma non si capisce che cosa: può essere un rifiuto o una
+  // segnalazione troncata. Un secondo esame «pulito» non basta più a pubblicare.
+  let unreadable = false;
 
   try {
     const result = await chat({
@@ -170,6 +197,7 @@ async function screenOneChunk(
     });
 
     const toolCall = result.tool_calls?.[0];
+    unreadable = Boolean(toolCall?.function?.arguments?.trim() || result.content?.trim());
     if (toolCall?.function?.name === 'submit_screening_verdict') {
       const verdict = normalizeScreeningVerdict(JSON.parse(toolCall.function.arguments));
       if (verdict) return { ok: true, result: attachChunkMeta(verdict, chunk) };
@@ -190,6 +218,7 @@ async function screenOneChunk(
 
   const legacy = await runLegacyScreeningOnChunk(chunk.modelText, focusSectionKeys, owner);
   if (!legacy.ok) return legacy;
+  if (unreadable && legacy.result.passages.length === 0) return { ok: false, parseError: true };
   return { ok: true, result: attachChunkMeta(legacy.result, chunk) };
 }
 

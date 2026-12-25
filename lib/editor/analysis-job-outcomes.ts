@@ -8,11 +8,13 @@ export type ScreeningDetail =
   | 'ai_error'
   | 'parse_error'
   | 'text_changed'
-  | 'incomplete';
+  | 'incomplete'
+  | 'photos_unchecked';
 
 export type ScreeningJobOutcome =
   | { result: 'published'; screeningStatus?: string; isRescreen?: boolean }
   | { result: 'held_for_original'; screeningStatus?: string; isRescreen?: boolean }
+  | { result: 'author_check'; returnedTo: 'draft' | 'final_version'; isRescreen?: boolean }
   | {
       result: 'under_review';
       message?: string;
@@ -39,6 +41,13 @@ export function normalizeScreeningOutcome(raw: unknown): ScreeningJobOutcome | n
       isRescreen: o.isRescreen === true,
     };
   }
+  if (o.result === 'author_check') {
+    return {
+      result: 'author_check',
+      returnedTo: o.returnedTo === 'final_version' ? 'final_version' : 'draft',
+      isRescreen: o.isRescreen === true,
+    };
+  }
   if (o.result === 'under_review') {
     const d = o.screeningDetail;
     const detail: ScreeningDetail | undefined =
@@ -46,7 +55,8 @@ export function normalizeScreeningOutcome(raw: unknown): ScreeningJobOutcome | n
       d === 'ai_error' ||
       d === 'parse_error' ||
       d === 'text_changed' ||
-      d === 'incomplete'
+      d === 'incomplete' ||
+      d === 'photos_unchecked'
         ? d
         : undefined;
     return {
@@ -66,9 +76,9 @@ export function outcomeFromFailedJob(): ScreeningJobOutcome {
 }
 
 export type SubmitOutcomeEffects = {
-  biographyStatus: 'published' | 'under_review' | 'locked_pending_screening' | 'final_version';
+  biographyStatus: 'published' | 'under_review' | 'locked_pending_screening' | 'final_version' | 'draft';
   aiScreeningResult: AiScreeningUi;
-  toast?: { type: 'error' | 'info'; key: 'text_changed' | 'incomplete' | 'held_for_original' };
+  toast?: { type: 'error' | 'info'; key: 'text_changed' | 'incomplete' | 'held_for_original' | 'author_check' };
 };
 
 export function applySubmitOutcome(outcome: ScreeningJobOutcome): SubmitOutcomeEffects {
@@ -79,6 +89,13 @@ export function applySubmitOutcome(outcome: ScreeningJobOutcome): SubmitOutcomeE
       toast: { type: 'info', key: 'held_for_original' },
     };
   }
+  if (outcome.result === 'author_check') {
+    return {
+      biographyStatus: outcome.returnedTo,
+      aiScreeningResult: null,
+      toast: { type: 'info', key: 'author_check' },
+    };
+  }
   if (outcome.result === 'published') {
     return { biographyStatus: 'published', aiScreeningResult: 'passed' };
   }
@@ -86,6 +103,8 @@ export function applySubmitOutcome(outcome: ScreeningJobOutcome): SubmitOutcomeE
   if (d === 'ai_error' || d === 'parse_error') {
     return { biographyStatus: 'under_review', aiScreeningResult: d };
   }
+  // «Riprova analisi» vale anche quando il controllo non ha potuto vedere tutte le foto.
+  if (d === 'photos_unchecked') return { biographyStatus: 'under_review', aiScreeningResult: 'ai_error' };
   if (d === 'text_changed') {
     return {
       biographyStatus: 'under_review',
@@ -118,6 +137,9 @@ export function applyApproveOutcome(outcome: ScreeningJobOutcome): ApproveOutcom
       toast: { type: 'info', key: 'held_for_original' },
     };
   }
+  if (outcome.result === 'author_check') {
+    return { ...applySubmitOutcome(outcome), ai_screening_status: null, loadFlaggedPassages: false };
+  }
   if (outcome.result === 'published') {
     return {
       biographyStatus: 'published',
@@ -132,6 +154,14 @@ export function applyApproveOutcome(outcome: ScreeningJobOutcome): ApproveOutcom
       biographyStatus: 'under_review',
       aiScreeningResult: d,
       ai_screening_status: d,
+      loadFlaggedPassages: false,
+    };
+  }
+  if (d === 'photos_unchecked') {
+    return {
+      biographyStatus: 'under_review',
+      aiScreeningResult: 'ai_error',
+      ai_screening_status: 'ai_error',
       loadFlaggedPassages: false,
     };
   }

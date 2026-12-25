@@ -1,6 +1,6 @@
 # Biography Library — Platform Knowledge Base
 
-Version: 1.31 — 2026-12-25
+Version: 1.34 — 2026-12-25
 
 <!-- internal -->
 Reference language: English. Echo, Help, and platform assistants answer in the user's language using these facts. Update this file whenever product rules or UX change, then run `npm run kb:sync`.
@@ -93,6 +93,18 @@ Each biography receives one permanent UM identifier when it is created. It is ne
 
 <!-- internal -->
 Do not invent a UM identifier.
+<!-- /internal -->
+
+## publication_review
+<!-- public-title: What happens when you publish -->
+
+After you send a biography, an automatic check reads the whole text that will go online: chapters, book parts, captions, names. It also looks at the photos. If it finds nothing to report, the biography is published by itself. If it has only minor doubts, the biography comes back to you: you see which sentence or photo and why, and you can change it and send it again, or ask a person to read it as it is. If a person had already asked for changes, a person also confirms the correction. If there is something more serious, or if the check does not work or is not certain, a person reads the text and decides. In both cases nothing is published in the meantime. Hard memories told soberly, such as war, illness, grief or abuse suffered, are not a reason to stop a biography.
+
+The case goes to a reviewer who reads the language of the text. You receive an email and a notification, in your language, when the review begins and when it ends. If changes are needed you see the reason, and the text can be edited again. If no one who reads the language is available, in an emergency the reviewer can have the text translated automatically, only to decide: the translation is not published.
+
+<!-- internal -->
+Reviewer queue (/admin/review): every under_review biography is visible with the reason (flagged, minor doubts with a review requested by the author, photos not checked, check failed, text changed, incomplete), the assignee and a badge when no reviewer reads the language. "Repeat the check" screens the current text again and publishes it if it passes. Reviewer languages are set in Admin, Users; without a setting, the profile language counts. A case is never assigned to the author of the biography. Reminders on days 7, 21 and 28, then weekly. A review left without an open case for two hours gets one from the daily job.
+Author lane: only severity 1, no human case before, at most two returns, then a person decides (table publication_author_checks, notice in the editor). Emergency translation: in the reading page, only for staff who do not read the language; if someone reads it, their names are shown and a confirmation is required; every use is written in the case.
 <!-- /internal -->
 
 ## memorial_review_window

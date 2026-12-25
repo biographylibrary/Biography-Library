@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { insertNotification } from '@/lib/server/notifications';
 import { normalizeEmailLocale } from '@shared/email/locale';
 import { getNotificationMessage } from '@shared/email/render';
 import { sendTransactionalEmail } from '@shared/email/send';
@@ -35,16 +36,15 @@ export async function notifyUserEmailAndInApp(params: {
   vars?: EmailTemplateVars;
   idempotencyKey?: string;
   notificationMessage?: string;
+  /** Percorso interno a cui porta la notifica nell'app. */
+  link?: string | null;
 }): Promise<void> {
   const locale = normalizeEmailLocale(params.locale);
   const message =
     params.notificationMessage ??
     getNotificationMessage(params.templateId, locale, params.vars);
 
-  await params.supabase.from('user_notifications').insert({
-    user_id: params.userId,
-    message,
-  });
+  await insertNotification(params.supabase, { userId: params.userId, message, link: params.link });
 
   if (params.email) {
     await sendTemplateEmail({

@@ -98,10 +98,10 @@ describe('site legal pages', () => {
         'support@biographylibrary.org'
       );
     }
-    expect(fullText('privacy', 'en')).toContain('does not machine-translate biographies');
-    expect(fullText('privacy', 'it')).toContain('non traduce le biografie in automatico');
-    expect(fullText('privacy', 'fr')).toContain('ne traduit pas les biographies automatiquement');
-    expect(fullText('privacy', 'de')).toContain('übersetzt Biografien nicht maschinell');
+    expect(fullText('privacy', 'en')).toContain('does not publish machine translations of biographies');
+    expect(fullText('privacy', 'it')).toContain('non pubblica traduzioni automatiche delle biografie');
+    expect(fullText('privacy', 'fr')).toContain('ne publie pas de traductions automatiques des biographies');
+    expect(fullText('privacy', 'de')).toContain('veröffentlicht keine maschinellen Übersetzungen von Biografien');
   });
 
   it('privacy non contiene più lo storico dei suggerimenti IA (§3.5 e tabella §16), ma conserva Echo conversation memory e ha 8 righe dati nella tabella', () => {

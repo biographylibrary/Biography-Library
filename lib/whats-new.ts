@@ -13,6 +13,43 @@ export interface News {
 
 export const NEWS: readonly News[] = [
   {
+    at: '2026-12-25T02:18:00Z',
+    text: {
+      it: {
+        title: 'Pubblicare è più chiaro, e controlliamo anche le foto',
+        body: [
+          'Se il controllo automatico ha solo un dubbio lieve, ora ti mostra la frase o la foto. Puoi correggere, oppure chiedere che una persona legga la biografia così com’è.',
+          'Prima della pubblicazione controlliamo in automatico anche le foto, in Svizzera. Se c’è un problema più serio, decide sempre una persona.',
+          'Abbiamo aggiornato l’informativa sulla privacy e i Termini di servizio.',
+        ],
+      },
+      en: {
+        title: 'Publishing is clearer, and we now check photos too',
+        body: [
+          'If the automatic check has only a minor doubt, it now shows you the sentence or the photo. You can change it, or ask a person to read the biography as it is.',
+          'Before publication we also check photos automatically, in Switzerland. If there is a more serious problem, a person always decides.',
+          'We have updated the privacy notice and the Terms of Service.',
+        ],
+      },
+      fr: {
+        title: 'Publier est plus clair, et nous contrôlons aussi les photos',
+        body: [
+          'Si le contrôle automatique n’a qu’un doute léger, il vous montre désormais la phrase ou la photo. Vous pouvez corriger, ou demander qu’une personne lise la biographie telle quelle.',
+          'Avant la publication, nous contrôlons aussi les photos automatiquement, en Suisse. En cas de problème plus sérieux, une personne décide toujours.',
+          'Nous avons mis à jour la politique de confidentialité et les Conditions d’utilisation.',
+        ],
+      },
+      de: {
+        title: 'Veröffentlichen ist klarer, und wir prüfen auch Fotos',
+        body: [
+          'Hat die automatische Prüfung nur einen leichten Zweifel, zeigt sie Ihnen jetzt den Satz oder das Foto. Sie können es ändern oder darum bitten, dass eine Person die Biografie so liest, wie sie ist.',
+          'Vor der Veröffentlichung prüfen wir auch Fotos automatisch, in der Schweiz. Bei einem ernsteren Problem entscheidet immer eine Person.',
+          'Wir haben die Datenschutzerklärung und die Nutzungsbedingungen aktualisiert.',
+        ],
+      },
+    },
+  },
+  {
     at: '2026-12-25T01:00:00Z',
     text: {
       it: {

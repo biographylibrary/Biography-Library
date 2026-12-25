@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCallerStaffContext, isStaffModerator } from '@/lib/server/admin-api-auth';
 import { statusRestoredByAppeal } from '@/lib/public-visibility';
 import { notifyAuthorPublicationEmail } from '@/lib/server/email/publication-helpers';
+import { NOTICES } from '@/lib/server/notifications';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
 import { checkPublishGate, gatedPublish } from '@/lib/server/publication-fingerprint';
 import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
@@ -126,7 +127,7 @@ export async function POST(req: NextRequest) {
         biographyId: row.biography_id,
         templateId: 'report_appeal_result',
         vars: { outcome: words[outcome] },
-        notificationMessage: message,
+        notificationMessage: outcome === 'upheld' ? NOTICES.appealAccepted : NOTICES.appealRejected,
         idempotencyKey: `report-appeal-result/${reportId}`,
       });
     } catch (err) {

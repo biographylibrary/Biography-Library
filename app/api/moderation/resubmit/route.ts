@@ -4,6 +4,8 @@ import {
   REVISION_SCREENING_COULD_NOT_RUN_MESSAGE,
   startAnalysisJob,
 } from '@/lib/server/analysis-jobs';
+import { NOTICES, insertNotification, reportLink, textFor } from '@/lib/server/notifications';
+import { normalizeEmailLocale } from '@shared/email/locale';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
 import { screenRevisionAndAttach } from '@/lib/server/revision-screening';
 import {
@@ -99,9 +101,18 @@ export async function POST(req: NextRequest) {
       .eq('id', reportId);
     if (reopenError) console.error('[moderation/resubmit] report not reopened', reopenError.message);
     if (reviewerId) {
-      await svc.from('user_notifications').insert({
-        user_id: reviewerId,
-        message: 'An author sent the revision you asked for. The report is open again.',
+      const { data: reviewer } = await svc
+        .from('profiles')
+        .select('language')
+        .eq('id', reviewerId)
+        .maybeSingle();
+      await insertNotification(svc, {
+        userId: reviewerId,
+        message: textFor(
+          NOTICES.revisionReceived,
+          normalizeEmailLocale((reviewer as { language?: string | null } | null)?.language)
+        ),
+        link: reportLink(reportId),
       });
     }
     await writeModerationMessage(svc, {

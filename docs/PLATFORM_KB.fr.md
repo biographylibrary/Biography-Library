@@ -1,6 +1,6 @@
 # Biography Library — Base de connaissances de la plateforme
 
-Version: 1.31 — 2026-12-25
+Version: 1.34 — 2026-12-25
 
 <!-- internal -->
 Langue de cette traduction : français. Aligner sur docs/PLATFORM_KB.md (EN). Après toute modification : npm run kb:sync.
@@ -72,6 +72,18 @@ Chaque biographie reçoit un identifiant UM permanent à la création. Il n'est 
 N'en inventez pas.
 <!-- /internal -->
  L'explication publique est sur /um-identifier. L'adresse canonique est https://id.biographylibrary.org/ suivie de l'identifiant. Un identifiant émis répond pour toujours. Si la biographie n'est pas consultable, la page dit que l'identifiant existe et que le contenu n'est pas disponible. L'année UM sert aux dates d'archive (publication, crédits, colophon PDF, pied de page). Ce n'est jamais une année de naissance ou de décès.
+
+## publication_review
+<!-- public-title: Ce qui se passe quand vous publiez -->
+
+Après l’envoi, un contrôle automatique lit tout le texte qui sera mis en ligne : chapitres, parties du livre, légendes, noms. Il regarde aussi les photos. S’il ne trouve rien à signaler, la biographie est publiée d’elle-même. S’il n’a que des doutes légers, la biographie vous revient : vous voyez quelle phrase ou photo et pourquoi, et vous pouvez corriger et l’envoyer à nouveau, ou demander qu’une personne la lise telle quelle. Si une personne avait déjà demandé des modifications, c’est aussi une personne qui confirme la correction. S’il y a quelque chose de plus sérieux, ou si le contrôle échoue ou n’est pas certain, une personne lit le texte et décide. Dans les deux cas, rien n’est publié entre-temps. Les souvenirs difficiles racontés avec sobriété, comme la guerre, la maladie, un deuil ou une violence subie, ne sont pas une raison d’arrêter une biographie.
+
+Le cas est confié à un réviseur qui lit la langue du texte. Vous recevez un e-mail et une notification, dans votre langue, au début et à la fin de la révision. Si des modifications sont nécessaires, vous en voyez la raison et le texte redevient modifiable. Si personne lisant cette langue n’est disponible, en cas d’urgence la personne chargée de la révision peut faire traduire le texte automatiquement, uniquement pour décider : la traduction n’est pas publiée.
+
+<!-- internal -->
+File des réviseurs (/admin/review) : chaque biographie under_review est visible avec le motif (signalée, doutes légers avec révision demandée par l’auteur, photos non contrôlées, contrôle échoué, texte modifié, incomplet), la personne assignée et un avertissement si aucun réviseur ne lit la langue. « Relancer le contrôle » réexamine le texte actuel et le publie s’il le passe. Les langues des réviseurs se règlent dans Administration, Utilisateurs ; à défaut, la langue du profil compte. Un cas n’est jamais assigné à l’auteur de la biographie. Rappels aux jours 7, 21 et 28, puis chaque semaine. Une révision restée deux heures sans cas ouvert en reçoit un par la tâche quotidienne.
+Voie de l’auteur : seulement gravité 1, aucun cas humain auparavant, deux retours au maximum, puis une personne décide (table publication_author_checks, encadré dans l’éditeur). Traduction d’urgence : dans la page de lecture, seulement pour l’équipe qui ne lit pas la langue ; si quelqu’un la lit, les noms s’affichent et une confirmation est demandée ; chaque utilisation est écrite dans le cas.
+<!-- /internal -->
 
 ## memorial_review_window
 <!-- public-title: Les 30 premiers jours pour les mémoriaux -->

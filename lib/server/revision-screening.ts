@@ -81,7 +81,11 @@ export async function screenRevisionAndAttach(
       .eq('id', params.reportId)
       .maybeSingle();
     const previous = (report as { ai_analysis?: Record<string, unknown> | null } | null)?.ai_analysis ?? null;
-    const summary = summaryOf(outcome);
+    const summary =
+      summaryOf(outcome) +
+      (outcome.unexaminedPhotos > 0
+        ? ` ${outcome.unexaminedPhotos} photo(s) could not be examined: look at all the photos.`
+        : '');
 
     await svc
       .from('moderation_reports')

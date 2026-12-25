@@ -4,6 +4,8 @@ import type { ModerationDecision } from '@/lib/moderation/types';
 import type { BiographyDecisionPatch } from '@/lib/moderation/moderation-actions';
 import { purgeAgentMemoryForBiography } from '@/lib/agents/purge-agent-memory';
 import { notifyAuthorPublicationEmail } from '@/lib/server/email/publication-helpers';
+import { NOTICES, insertNotification } from '@/lib/server/notifications';
+import { ensureUmIdFor } from '@/lib/server/um-id-registry';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
 import { provisionalUntilOnFirstPublish, republicationClock } from '@/lib/provisional-window';
 import { checkPublishGate, gatedPublish } from '@/lib/server/publication-fingerprint';
@@ -37,19 +39,6 @@ function invalidDecisionPatch(patch: Record<string, unknown>): string | null {
     return `Invalid patch status: ${String(patch.status)}`;
   }
   return null;
-}
-
-async function insertNotification(
-  client: SupabaseClient,
-  userId: string,
-  message: string,
-): Promise<string | null> {
-  if (!message.trim()) return null;
-  const { error } = await client.from('user_notifications').insert({
-    user_id: userId,
-    message,
-  });
-  return error?.message ?? null;
 }
 
 export async function serverClaimReportReview(
@@ -267,8 +256,8 @@ export async function serverSubmitDecision(params: {
           Object.assign(patch, republicationClock(row.biography_type, now));
         }
         republication = true;
-      } else if (row?.published_at && row.status !== 'under_review') {
-        // Torna online dopo una sospensione: la data di pubblicazione resta quella vera.
+      } else if (row?.published_at) {
+        // Torna online dopo una sospensione o una nuova revisione: la data resta quella vera.
         delete patch.published_at;
       } else if (!translationOf && row?.biography_type === 'memorial' && !row.provisional_until && typeof patch.published_at === 'string') {
         const until = provisionalUntilOnFirstPublish('memorial', patch.published_at);
@@ -280,6 +269,7 @@ export async function serverSubmitDecision(params: {
         service,
         { biographyId, mode: 'human_approval', actorId: moderatorId },
         async () => {
+          if (!translationOf) await ensureUmIdFor(service, biographyId);
           const { error: updateError } = await service.from('biographies').update(patch).eq('id', biographyId);
           return updateError ? updateError.message : null;
         }
@@ -322,7 +312,14 @@ export async function serverSubmitDecision(params: {
     }
   }
 
-  const notifyError = await insertNotification(service, authorId, notificationMessage);
+  const notifyError =
+    bioPatch?.status === 'revision_requested'
+      ? null // La notifica parte con l'email, qui sotto: una sola, non due.
+      : await insertNotification(service, {
+          userId: authorId,
+          message: notificationMessage,
+          link: bioPatch?.status === 'draft' ? `/biography/${biographyId}/edit` : '/dashboard',
+        });
   if (notifyError) return { error: notifyError, conflict: false };
 
   if (bioPatch?.status === 'revision_requested') {
@@ -331,18 +328,14 @@ export async function serverSubmitDecision(params: {
       .update({ author_revision_requested_at: now })
       .eq('id', reportId);
     if (clockErr) return { error: clockErr.message, conflict: false };
-    try {
-      await notifyAuthorPublicationEmail({
-        client: service,
-        authorId,
-        biographyId,
-        templateId: 'report_revision_requested',
-        vars: { reviewerMessage: notificationMessage },
-        notificationMessage: notificationMessage || 'A revision was requested. You have 30 days.',
-      });
-    } catch (err) {
-      console.error('[moderation-decide] revision email', err);
-    }
+    await notifyAuthorPublicationEmail({
+      client: service,
+      authorId,
+      biographyId,
+      templateId: 'report_revision_requested',
+      vars: { reviewerMessage: notificationMessage },
+      notificationMessage: notificationMessage || NOTICES.revisionRequested,
+    });
   }
 
   try {

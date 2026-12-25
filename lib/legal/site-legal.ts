@@ -13,7 +13,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.8 – 25 dicembre 2026"
+        "text": "Versione 1.9 – 25 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -161,7 +161,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Quando carichi le foto, il server le ridimensiona e le comprime e toglie la posizione e gli altri metadati nascosti prima di salvarle."
+        "text": "Quando carichi le foto, il server le ridimensiona e le comprime e toglie la posizione e gli altri metadati nascosti prima di salvarle. Quando chiedi la pubblicazione, una copia ridotta di ogni foto passa dallo stesso controllo automatico del testo, svolto da un modello di Infomaniak in Svizzera. Il controllo cerca contenuti non pubblicabili e dati privati leggibili, come un documento; non serve a riconoscere le persone. La copia ridotta non viene conservata nel nostro archivio."
       },
       {
         "kind": "heading",
@@ -489,7 +489,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Prima della pubblicazione, ogni biografia viene sottoposta a una scansione automatizzata per rilevare contenuti che violano i livelli di moderazione definiti nei Termini di Servizio."
+        "text": "Prima della pubblicazione, ogni biografia viene sottoposta a una scansione automatizzata per rilevare contenuti che violano i livelli di moderazione definiti nei Termini di Servizio. Se serve una revisione e nessun revisore che legga la lingua del testo è disponibile, chi rivede può farlo tradurre in automatico da un modello di Infomaniak in Svizzera, solo per decidere. La traduzione non viene pubblicata né conservata; resta traccia che è stata usata."
       },
       {
         "kind": "heading",
@@ -637,7 +637,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Le traduzioni le scrive l’autore (o chi di fiducia). Biography Library non traduce le biografie in automatico."
+        "text": "Le traduzioni le scrive l’autore (o chi di fiducia). Biography Library non pubblica traduzioni automatiche delle biografie."
       },
       {
         "kind": "paragraph",
@@ -947,7 +947,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.8 – 25 December 2026"
+        "text": "Version 1.9 – 25 December 2026"
       },
       {
         "kind": "heading",
@@ -1095,7 +1095,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "When you upload photos, the server resizes and compresses them and removes location and other hidden metadata before storage."
+        "text": "When you upload photos, the server resizes and compresses them and removes location and other hidden metadata before storage. When you ask to publish, a smaller copy of each photo goes through the same automatic check as the text, carried out by an Infomaniak model in Switzerland. The check looks for content that cannot be published and for readable private data, such as an identity document; it is not used to recognise people. The smaller copy is not kept in our archive."
       },
       {
         "kind": "heading",
@@ -1423,7 +1423,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Before publication, every biography undergoes automated scanning to detect content that violates the moderation levels defined in the Terms of Service."
+        "text": "Before publication, every biography undergoes automated scanning to detect content that violates the moderation levels defined in the Terms of Service. If a review is needed and no reviewer who reads the language of the text is available, the reviewer can have it translated automatically by an Infomaniak model in Switzerland, only in order to decide. The translation is neither published nor kept; a record remains that it was used."
       },
       {
         "kind": "heading",
@@ -1571,7 +1571,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Translations are written by the author (or someone the author trusts). Biography Library does not machine-translate biographies."
+        "text": "Translations are written by the author (or someone the author trusts). Biography Library does not publish machine translations of biographies."
       },
       {
         "kind": "paragraph",
@@ -1881,7 +1881,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.8 – 25 décembre 2026"
+        "text": "Version 1.9 – 25 décembre 2026"
       },
       {
         "kind": "heading",
@@ -2029,7 +2029,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Lorsque vous téléversez des photos, le serveur les redimensionne, les compresse et retire la localisation ainsi que les autres métadonnées cachées avant le stockage."
+        "text": "Lorsque vous téléversez des photos, le serveur les redimensionne, les compresse et retire la localisation ainsi que les autres métadonnées cachées avant le stockage. Lorsque vous demandez la publication, une copie réduite de chaque photo passe par le même contrôle automatique que le texte, effectué par un modèle d'Infomaniak en Suisse. Le contrôle recherche les contenus non publiables et les données privées lisibles, comme un document d'identité ; il ne sert pas à reconnaître les personnes. La copie réduite n'est pas conservée dans nos archives."
       },
       {
         "kind": "heading",
@@ -2357,7 +2357,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Avant publication, chaque biographie fait l'objet d'une analyse automatisée afin de détecter tout contenu violant les niveaux de modération définis dans les Conditions d'utilisation."
+        "text": "Avant publication, chaque biographie fait l'objet d'une analyse automatisée afin de détecter tout contenu violant les niveaux de modération définis dans les Conditions d'utilisation. Si une révision est nécessaire et qu'aucun réviseur lisant la langue du texte n'est disponible, la personne chargée de la révision peut le faire traduire automatiquement par un modèle d'Infomaniak en Suisse, uniquement pour décider. La traduction n'est ni publiée ni conservée ; il reste une trace de son utilisation."
       },
       {
         "kind": "heading",
@@ -2505,7 +2505,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Les traductions sont écrites par l’auteur (ou par une personne de confiance). Biography Library ne traduit pas les biographies automatiquement."
+        "text": "Les traductions sont écrites par l’auteur (ou par une personne de confiance). Biography Library ne publie pas de traductions automatiques des biographies."
       },
       {
         "kind": "paragraph",
@@ -2815,7 +2815,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.8 – 25. Dezember 2026"
+        "text": "Version 1.9 – 25. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -2963,7 +2963,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Wenn Sie Fotos hochladen, verkleinert und komprimiert der Server sie und entfernt vor der Speicherung den Standort sowie andere versteckte Metadaten."
+        "text": "Wenn Sie Fotos hochladen, verkleinert und komprimiert der Server sie und entfernt vor der Speicherung den Standort sowie andere versteckte Metadaten. Wenn Sie die Veröffentlichung beantragen, durchläuft eine verkleinerte Kopie jedes Fotos dieselbe automatische Prüfung wie der Text, durchgeführt von einem Modell von Infomaniak in der Schweiz. Die Prüfung sucht nach nicht veröffentlichbaren Inhalten und lesbaren privaten Daten, etwa einem Ausweis; sie dient nicht dazu, Personen zu erkennen. Die verkleinerte Kopie wird nicht in unserem Archiv gespeichert."
       },
       {
         "kind": "heading",
@@ -3291,7 +3291,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Vor der Veröffentlichung wird jede Biografie einem automatisierten Scan unterzogen, um Inhalte zu erkennen, die gegen die in den Nutzungsbedingungen festgelegten Moderationsstufen verstoßen."
+        "text": "Vor der Veröffentlichung wird jede Biografie einem automatisierten Scan unterzogen, um Inhalte zu erkennen, die gegen die in den Nutzungsbedingungen festgelegten Moderationsstufen verstoßen. Ist eine Prüfung nötig und niemand verfügbar, der die Sprache des Textes liest, kann die prüfende Person ihn von einem Modell von Infomaniak in der Schweiz automatisch übersetzen lassen, nur um zu entscheiden. Die Übersetzung wird weder veröffentlicht noch gespeichert; ihre Verwendung wird vermerkt."
       },
       {
         "kind": "heading",
@@ -3439,7 +3439,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Übersetzungen werden von der Autorin oder dem Autor (oder einer Vertrauensperson) verfasst. Biography Library übersetzt Biografien nicht maschinell."
+        "text": "Übersetzungen werden von der Autorin oder dem Autor (oder einer Vertrauensperson) verfasst. Biography Library veröffentlicht keine maschinellen Übersetzungen von Biografien."
       },
       {
         "kind": "paragraph",
@@ -3751,7 +3751,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.6 – 24 dicembre 2026"
+        "text": "Versione 1.7 – 25 dicembre 2026"
       },
       {
         "kind": "paragraph",
@@ -4091,7 +4091,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Prima della pubblicazione, tutto il testo pubblico di ogni biografia è esaminato da un controllo automatico che lo elabora a segmenti. Non è una revisione umana riga per riga di ogni biografia."
+        "text": "Prima della pubblicazione, tutto il testo pubblico e le foto di ogni biografia sono esaminati da un controllo automatico. Se trova solo dubbi lievi, li mostra all'autore, che può correggere o chiedere una revisione; negli altri casi decide una persona. Non è una revisione umana riga per riga di ogni biografia."
       },
       {
         "kind": "heading",
@@ -4349,7 +4349,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.6 – 24 December 2026"
+        "text": "Version 1.7 – 25 December 2026"
       },
       {
         "kind": "paragraph",
@@ -4689,7 +4689,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Before publication, every biography’s public text is examined by an automated check that processes the whole public text in segments. This is not a human line-by-line review of every biography."
+        "text": "Before publication, every biography’s whole public text and its photos are examined by an automated check. If it finds only minor doubts, it shows them to the author, who can make changes or ask for a review; in all other cases a person decides. This is not a human line-by-line review of every biography."
       },
       {
         "kind": "heading",
@@ -4947,7 +4947,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.6 – 24 décembre 2026"
+        "text": "Version 1.7 – 25 décembre 2026"
       },
       {
         "kind": "paragraph",
@@ -5287,7 +5287,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Avant la publication, l’ensemble du texte public de chaque biographie est examiné par un contrôle automatisé qui traite tout le texte public par segments. Il ne s’agit pas d’une relecture humaine ligne par ligne de chaque biographie."
+        "text": "Avant la publication, l’ensemble du texte public et les photos de chaque biographie sont examinés par un contrôle automatisé. S’il ne trouve que des doutes légers, il les montre à l’auteur, qui peut corriger ou demander une révision ; dans les autres cas, une personne décide. Il ne s’agit pas d’une relecture humaine ligne par ligne de chaque biographie."
       },
       {
         "kind": "heading",
@@ -5545,7 +5545,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.6 – 24. Dezember 2026"
+        "text": "Version 1.7 – 25. Dezember 2026"
       },
       {
         "kind": "paragraph",
@@ -5885,7 +5885,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Vor der Veröffentlichung wird der gesamte öffentliche Text jeder Biografie durch eine automatisierte Prüfung untersucht, die den gesamten öffentlichen Text abschnittsweise verarbeitet. Dies ist keine menschliche Prüfung Zeile für Zeile jeder Biografie."
+        "text": "Vor der Veröffentlichung werden der gesamte öffentliche Text und die Fotos jeder Biografie automatisch geprüft. Findet die Prüfung nur leichte Zweifel, zeigt sie diese der Autorin oder dem Autor, die ändern oder um eine Prüfung durch eine Person bitten können; in allen anderen Fällen entscheidet eine Person. Dies ist keine menschliche Prüfung Zeile für Zeile jeder Biografie."
       },
       {
         "kind": "heading",

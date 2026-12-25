@@ -263,6 +263,52 @@ Posizione: nuova riga **dopo** «AI suggestions».
 
 ---
 
+## 17. Privacy e Condizioni di servizio §11: controllo delle foto, dubbi lievi e traduzione d'emergenza
+
+**Stato:** approvata il 25 dicembre 2026. Va online insieme alle tre corsie di pubblicazione.
+
+**Privacy, foto (frasi aggiunte dopo «prima di salvarle»)**
+
+**IT:** Quando chiedi la pubblicazione, una copia ridotta di ogni foto passa dallo stesso controllo automatico del testo, svolto da un modello di Infomaniak in Svizzera. Il controllo cerca contenuti non pubblicabili e dati privati leggibili, come un documento; non serve a riconoscere le persone. La copia ridotta non viene conservata nel nostro archivio.
+
+**EN:** When you ask to publish, a smaller copy of each photo goes through the same automatic check as the text, carried out by an Infomaniak model in Switzerland. The check looks for content that cannot be published and for readable private data, such as an identity document; it is not used to recognise people. The smaller copy is not kept in our archive.
+
+**FR:** Lorsque vous demandez la publication, une copie réduite de chaque photo passe par le même contrôle automatique que le texte, effectué par un modèle d'Infomaniak en Suisse. Le contrôle recherche les contenus non publiables et les données privées lisibles, comme un document d'identité ; il ne sert pas à reconnaître les personnes. La copie réduite n'est pas conservée dans nos archives.
+
+**DE:** Wenn Sie die Veröffentlichung beantragen, durchläuft eine verkleinerte Kopie jedes Fotos dieselbe automatische Prüfung wie der Text, durchgeführt von einem Modell von Infomaniak in der Schweiz. Die Prüfung sucht nach nicht veröffentlichbaren Inhalten und lesbaren privaten Daten, etwa einem Ausweis; sie dient nicht dazu, Personen zu erkennen. Die verkleinerte Kopie wird nicht in unserem Archiv gespeichert.
+
+**Privacy, controllo prima della pubblicazione (frasi aggiunte in fondo)**
+
+**IT:** Se serve una revisione e nessun revisore che legga la lingua del testo è disponibile, chi rivede può farlo tradurre in automatico da un modello di Infomaniak in Svizzera, solo per decidere. La traduzione non viene pubblicata né conservata; resta traccia che è stata usata.
+
+**EN:** If a review is needed and no reviewer who reads the language of the text is available, the reviewer can have it translated automatically by an Infomaniak model in Switzerland, only in order to decide. The translation is neither published nor kept; a record remains that it was used.
+
+**FR:** Si une révision est nécessaire et qu'aucun réviseur lisant la langue du texte n'est disponible, la personne chargée de la révision peut le faire traduire automatiquement par un modèle d'Infomaniak en Suisse, uniquement pour décider. La traduction n'est ni publiée ni conservée ; il reste une trace de son utilisation.
+
+**DE:** Ist eine Prüfung nötig und niemand verfügbar, der die Sprache des Textes liest, kann die prüfende Person ihn von einem Modell von Infomaniak in der Schweiz automatisch übersetzen lassen, nur um zu entscheiden. Die Übersetzung wird weder veröffentlicht noch gespeichert; ihre Verwendung wird vermerkt.
+
+**Privacy, traduzioni (sostituisce «non traduce le biografie in automatico»)**
+
+**IT:** Biography Library non pubblica traduzioni automatiche delle biografie.
+
+**EN:** Biography Library does not publish machine translations of biographies.
+
+**FR:** Biography Library ne publie pas de traductions automatiques des biographies.
+
+**DE:** Biography Library veröffentlicht keine maschinellen Übersetzungen von Biografien.
+
+**Condizioni di servizio, §11 (sostituisce la descrizione del solo testo)**
+
+**IT:** tutto il testo pubblico e le foto di ogni biografia sono esaminati da un controllo automatico. Se trova solo dubbi lievi, li mostra all'autore, che può correggere o chiedere una revisione; negli altri casi decide una persona.
+
+**EN:** every biography’s whole public text and its photos are examined by an automated check. If it finds only minor doubts, it shows them to the author, who can make changes or ask for a review; in all other cases a person decides.
+
+**FR:** l’ensemble du texte public et les photos de chaque biographie sont examinés par un contrôle automatisé. S’il ne trouve que des doutes légers, il les montre à l’auteur, qui peut corriger ou demander une révision ; dans les autres cas, une personne décide.
+
+**DE:** werden der gesamte öffentliche Text und die Fotos jeder Biografie automatisch geprüft. Findet die Prüfung nur leichte Zweifel, zeigt sie diese der Autorin oder dem Autor, die ändern oder um eine Prüfung durch eine Person bitten können; in allen anderen Fällen entscheidet eine Person.
+
+---
+
 ## Altre frasi che contraddicono il codice (solo segnalazione)
 
 1. Tabella retention «AI suggestions» solo «fino all’eliminazione della biografia» vs purge memoria Echo **alla pubblicazione**. Risolta il 19 ottobre 2026: tolta la riga «Suggerimenti dell'IA» e la voce collegata in §3.5, perché il campo che la motivava (revision_history) non ha più scrittori nell'applicazione; la riga «Echo conversation memory» è già nella tabella. Il punto 2 (paragrafo 18) resta aperto, legato al passaggio di Supabase a Zurigo.
