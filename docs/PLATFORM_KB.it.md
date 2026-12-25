@@ -1,6 +1,6 @@
 # Biography Library — Base di conoscenza della piattaforma
 
-Version: 1.31 — 2026-12-25
+Version: 1.34 — 2026-12-25
 
 <!-- internal -->
 Lingua di questa traduzione: italiano. Allineare a docs/PLATFORM_KB.md (EN). Dopo ogni modifica: npm run kb:sync.
@@ -72,6 +72,18 @@ Ogni biografia riceve un identificativo UM permanente alla creazione. Non si sos
 Non inventarne uno.
 <!-- /internal -->
  La spiegazione pubblica è su /um-identifier. L'indirizzo canonico è https://id.biographylibrary.org/ seguito dall'identificativo. Un identificativo emesso risponde per sempre. Se la biografia non è consultabile, la pagina dice che l'identificativo esiste e che il contenuto non è disponibile. L'anno UM serve alle date d'archivio (pubblicazione, crediti, colophon PDF, piè di pagina). Non è mai un anno di nascita o di morte.
+
+## publication_review
+<!-- public-title: Che cosa succede quando pubblichi -->
+
+Dopo l’invio, un controllo automatico legge tutto il testo che andrà online: capitoli, parti del libro, didascalie, nomi. Guarda anche le foto. Se non trova nulla da segnalare, la biografia si pubblica da sola. Se ha solo dubbi lievi, la biografia torna a te: vedi quale frase o foto e perché, e puoi correggere e inviarla di nuovo, oppure chiedere che una persona la legga così com’è. Se una persona aveva già chiesto modifiche, è una persona a confermare la correzione. Se c’è qualcosa di più serio, oppure se il controllo non riesce o non è sicuro, una persona legge il testo e decide. In entrambi i casi nel frattempo non si pubblica nulla. I ricordi difficili raccontati con sobrietà, come la guerra, la malattia, un lutto o una violenza subita, non sono un motivo per fermare una biografia.
+
+Il caso va a un revisore che legge la lingua del testo. Ricevi un’email e una notifica, nella tua lingua, quando la revisione comincia e quando finisce. Se servono modifiche vedi il motivo e il testo torna modificabile. Se non è disponibile nessuno che legga la lingua, in caso di emergenza chi rivede può far tradurre il testo in automatico, solo per decidere: la traduzione non viene pubblicata.
+
+<!-- internal -->
+Coda dei revisori (/admin/review): si vede ogni biografia under_review con il motivo (segnalata, dubbi lievi con revisione chiesta dall’autore, foto non controllate, controllo non riuscito, testo cambiato, incompleto), l’assegnatario e un avviso se nessun revisore legge la lingua. «Ripeti il controllo» riesamina il testo attuale e lo pubblica se lo supera. Le lingue dei revisori si impostano in Amministrazione, Utenti; se mancano vale la lingua del profilo. Un caso non viene mai assegnato all’autore della biografia. Promemoria ai giorni 7, 21 e 28, poi ogni settimana. Una revisione rimasta due ore senza un caso aperto ne riceve uno dal lavoro quotidiano.
+Corsia dell’autore: solo gravità 1, nessun caso umano precedente, al massimo due ritorni, poi decide una persona (tabella publication_author_checks, riquadro nell’editor). Traduzione d’emergenza: nella pagina di lettura, solo per lo staff che non legge la lingua; se qualcuno la legge si vedono i nomi e serve una conferma; ogni uso resta scritto nel caso.
+<!-- /internal -->
 
 ## memorial_review_window
 <!-- public-title: I primi 30 giorni per i memorial -->

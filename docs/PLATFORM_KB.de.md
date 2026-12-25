@@ -1,6 +1,6 @@
 # Biography Library — Plattform-Wissensbasis
 
-Version: 1.31 — 2026-12-25
+Version: 1.34 — 2026-12-25
 
 <!-- internal -->
 Sprache dieser Übersetzung: Deutsch. An docs/PLATFORM_KB.md (EN) ausrichten. Nach jeder Änderung: npm run kb:sync.
@@ -72,6 +72,18 @@ Jede Biografie erhält bei der Erstellung eine dauerhafte UM-Kennung. Sie wird w
 Erfinden Sie keine.
 <!-- /internal -->
  Die öffentliche Erklärung steht unter /um-identifier. Die kanonische Adresse ist https://id.biographylibrary.org/ gefolgt von der Kennung. Eine ausgegebene Kennung antwortet für immer. Ist die Biografie nicht einsehbar, sagt die Seite, dass die Kennung existiert und der Inhalt nicht verfügbar ist. Das UM-Jahr gilt für Archivdaten (Veröffentlichung, Impressum, PDF-Kolophon, Fußzeile). Es ist nie ein Geburts- oder Sterbejahr.
+
+## publication_review
+<!-- public-title: Was beim Veröffentlichen geschieht -->
+
+Nach dem Absenden liest eine automatische Prüfung den ganzen Text, der online gehen soll: Kapitel, Buchteile, Bildunterschriften, Namen. Sie sieht sich auch die Fotos an. Findet sie nichts zu melden, wird die Biografie von selbst veröffentlicht. Hat sie nur leichte Zweifel, kommt die Biografie zu Ihnen zurück: Sie sehen, um welchen Satz oder welches Foto es geht und warum, und können es ändern und erneut senden oder darum bitten, dass eine Person sie so liest, wie sie ist. Hatte eine Person bereits Änderungen verlangt, bestätigt auch eine Person die Korrektur. Gibt es etwas Ernsteres, schlägt die Prüfung fehl oder ist sie nicht sicher, liest eine Person den Text und entscheidet. In beiden Fällen wird in der Zwischenzeit nichts veröffentlicht. Schwere Erinnerungen, die sachlich erzählt sind, etwa Krieg, Krankheit, Trauer oder erlittene Gewalt, sind kein Grund, eine Biografie anzuhalten.
+
+Der Fall geht an jemanden, der die Sprache des Textes liest. Sie erhalten zu Beginn und am Ende der Prüfung eine E-Mail und eine Benachrichtigung in Ihrer Sprache. Sind Änderungen nötig, sehen Sie den Grund, und der Text lässt sich wieder bearbeiten. Ist niemand verfügbar, der die Sprache liest, kann die prüfende Person den Text im Notfall automatisch übersetzen lassen, nur um zu entscheiden: Die Übersetzung wird nicht veröffentlicht.
+
+<!-- internal -->
+Prüfliste (/admin/review): Jede Biografie im Status under_review ist sichtbar, mit Grund (markiert, leichte Zweifel mit erbetener Prüfung, Fotos nicht geprüft, Prüfung fehlgeschlagen, Text geändert, unvollständig), zuständiger Person und Hinweis, wenn niemand die Sprache liest. «Prüfung wiederholen» prüft den aktuellen Text erneut und veröffentlicht ihn, wenn er besteht. Prüfsprachen werden unter Verwaltung, Benutzer gesetzt; sonst zählt die Profilsprache. Ein Fall wird nie der Autorin oder dem Autor der Biografie zugewiesen. Erinnerungen an Tag 7, 21 und 28, danach wöchentlich. Eine Prüfung ohne offenen Fall erhält nach zwei Stunden einen durch die tägliche Aufgabe.
+Weg über die Autorin oder den Autor: nur Schweregrad 1, kein früherer Fall bei einer Person, höchstens zwei Rückgaben, dann entscheidet eine Person (Tabelle publication_author_checks, Hinweis im Editor). Notübersetzung: auf der Leseseite, nur für Teammitglieder, die die Sprache nicht lesen; liest sie jemand, erscheinen die Namen und eine Bestätigung ist nötig; jede Verwendung wird im Fall vermerkt.
+<!-- /internal -->
 
 ## memorial_review_window
 <!-- public-title: Die ersten 30 Tage für Gedenkbücher -->

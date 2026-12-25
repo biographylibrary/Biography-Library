@@ -24,6 +24,17 @@ function ModerationContent() {
 
   const { reports, unassignedCount, loading: reportsLoading, error, refresh } = useModerationReports(filters);
 
+  // Arrivo da un'email o da una notifica: il caso si apre da solo, una volta.
+  const [linkedId, setLinkedId] = useState(() =>
+    typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('report')
+  );
+  useEffect(() => {
+    const linked = linkedId ? reports.find((r) => r.id === linkedId) : null;
+    if (!linked) return;
+    setSelectedReport(linked);
+    setLinkedId(null);
+  }, [reports, linkedId]);
+
   useEffect(() => {
     if (!selectedReport) return;
     const fresh = reports.find((r) => r.id === selectedReport.id);

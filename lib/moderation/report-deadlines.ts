@@ -1,6 +1,8 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const REVIEWER_REMINDER_DAYS = [7, 21, 28] as const;
+/** Dopo il 28° giorno un caso aperto si ricorda ogni settimana, finché qualcuno decide. */
+export const REVIEWER_OVERDUE_EVERY_DAYS = 7;
 export const AUTHOR_REMINDER_DAYS = [7, 25] as const;
 export const REVIEWER_DECISION_DAYS = 30;
 export const AUTHOR_REVISION_DAYS = 30;
@@ -29,6 +31,18 @@ export function dueDayReminders(
     if (now.getTime() >= start + day * DAY_MS) due.push(day);
   });
   return due;
+}
+
+/** Giorno da indicare nel promemoria settimanale di un caso oltre i 30 giorni, o null se non è il momento. */
+export function overdueReminderDay(
+  createdAt: string,
+  now: Date,
+  lastReminder28: string | null,
+  lastOverdueReminder: string | null,
+): number | null {
+  if (!lastReminder28 || !isPastDays(createdAt, now, REVIEWER_DECISION_DAYS)) return null;
+  if (!isPastDays(lastOverdueReminder ?? lastReminder28, now, REVIEWER_OVERDUE_EVERY_DAYS)) return null;
+  return Math.floor((now.getTime() - startMs(createdAt)) / DAY_MS);
 }
 
 export function isPastDays(startedAt: string, now: Date, days: number): boolean {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { appealWindowOpen } from '@/lib/moderation/report-deadlines';
 import { getAuthenticatedUser } from '@/lib/server/onboarding-api-auth';
 import { sendTemplateEmail } from '@/lib/server/email';
+import { reportLink } from '@/lib/server/notifications';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
 import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
 import { PLATFORM_STAFF_ROLES } from '@/lib/server/staff-roles';
@@ -72,7 +73,8 @@ export async function POST(req: NextRequest) {
   const { data: staff } = await svc
     .from('profiles')
     .select('id, email, language')
-    .in('role', [...PLATFORM_STAFF_ROLES]);
+    .in('role', [...PLATFORM_STAFF_ROLES])
+    .eq('account_status', 'active');
   for (const person of staff ?? []) {
     const reviewer = person as { email?: string | null; language?: string | null };
     if (!reviewer.email) continue;
@@ -81,7 +83,10 @@ export async function POST(req: NextRequest) {
         to: reviewer.email,
         templateId: 'report_appeal_opened',
         locale: reviewer.language,
-        vars: { biographyTitle: (bio as { title?: string | null }).title ?? '' },
+        vars: {
+          biographyTitle: (bio as { title?: string | null }).title ?? '',
+          casePath: reportLink(row.id),
+        },
         idempotencyKey: `report-appeal-opened/${row.id}/${reviewer.email}`,
       });
     } catch (err) {

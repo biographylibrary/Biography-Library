@@ -230,10 +230,12 @@ draft → submitted → ai_screening → pending_review → published
 
 1. Throttle check: max 3 submissions per 60 seconds per user.
 2. Biography and all section content is fetched (service role).
-3. AI screening prompt is built containing all text.
-4. Infomaniak AI returns flagged passages: `{text, section_key, reason, severity (1–3)}`.
+3. AI screening prompt is built containing all text. In parallel every photo (cover and gallery) is shrunk and examined on its own by the same model (`lib/server/photo-screening.ts`, `run-photo-screening.ts`); a photo without a readable outcome → a person (`photos_unchecked`).
+4. An answer without a readable verdict is never treated as clean. Infomaniak AI returns flagged passages: `{text, section_key, reason, severity (1–3)}`.
 5. **No flags** → biography status set to `published`, notification sent to user.
-6. **Flags found** → `moderation_reports` row created with AI analysis JSONB; biography set to `pending_review`; assigned to the reviewer with the fewest open reports (load balancing).
+6. **Only minor doubts** (every passage severity 1, no earlier human case, at most two returns) → nothing published; back to the author in `final_version` or `draft`, passages in `publication_author_checks` (service role only), shown by `AuthorCheckNotice`. The author edits and resubmits, or asks for a person (`POST /api/review/author-check`: text locked first, then text fingerprint and photo files compared).
+   **Any other flag** → `moderation_reports` row created with AI analysis JSONB; biography set to `pending_review`; assigned by `pickReviewer` (`lib/server/reviewer-assignment.ts`): active staff who read the text's language, never the author, then the fewest open reports. `ai_analysis.language_match = false` when nobody reads it.
+   **Emergency translation**: `POST /api/admin/review/[id]/translate`, staff who do not read the language only; confirmation if an active reviewer reads it; trace as internal message; nothing stored.
 7. **AI error** → manual review path; report created with `ai_screening_status = 'ai_error'`.
 8. **Fallen / interrupted / unstartable screening job** (block 3c) → same manual review path via `routeScreeningFailureToManualReview` (atomic claim on `pending`); cron `POST /api/cron/analysis-jobs` runs the stale sweep without requiring the editor. Revision-correction jobs (`reportId` in context) and `preprint_check` do not open new reports.
 9. **Writings the PDF engine does not cover** (Latn, Cyrl, Grek only) go from `final_version` to `locked_pending_screening` through `POST /api/publication/approve-text`. The author confirms the text online; the confirmation is stored in `final_pdf_approved_at`. No `pdf_draft`, no `final_pdf_url`. An edition is published only when its original is already `published`; otherwise the screening result is `held_for_original` and the row stays locked.
@@ -256,7 +258,7 @@ All decisions are written to `admin_action_log`. The user receives a `user_notif
 
 ### Re-submission
 
-On re-submission after `returned`, the AI screens the **whole text** again (since 30 September 2026 there are no targeted re-screenings: a guarantee about the published text cannot rest on part of it). The old report is closed by the new screening.
+On re-submission after `returned` a person always confirms (cause `after_request`), even when the AI finds nothing. The AI screens the **whole text** again (since 30 September 2026 there are no targeted re-screenings: a guarantee about the published text cannot rest on part of it). The old report is closed by the new screening.
 
 ### Frozen biographies
 

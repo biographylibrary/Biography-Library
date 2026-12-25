@@ -9,6 +9,20 @@ import {
 import { getChapterCooldownState } from '@/lib/biography-chapter-cooldown';
 
 describe('analysis-job-outcomes', () => {
+  it('dubbi lievi: la biografia torna modificabile, qualunque sia la strada dell’invio', () => {
+    const outcome = normalizeScreeningOutcome({ result: 'author_check', returnedTo: 'final_version', isRescreen: false });
+    const expected = { biographyStatus: 'final_version', aiScreeningResult: null, toast: { key: 'author_check' } };
+    expect(applySubmitOutcome(outcome!)).toMatchObject(expected);
+    expect(applyApproveOutcome(outcome!)).toMatchObject({ ...expected, ai_screening_status: null });
+    expect(normalizeScreeningOutcome({ result: 'author_check', returnedTo: 'altro' })).toMatchObject({ returnedTo: 'draft' });
+  });
+
+  it('foto non controllate: l’autore può riprovare', () => {
+    const outcome = normalizeScreeningOutcome({ result: 'under_review', screeningDetail: 'photos_unchecked' });
+    expect(applySubmitOutcome(outcome!).aiScreeningResult).toBe('ai_error');
+    expect(applyApproveOutcome(outcome!)).toMatchObject({ aiScreeningResult: 'ai_error', ai_screening_status: 'ai_error' });
+  });
+
   it('normalize + applySubmit per ogni esito', () => {
     expect(applySubmitOutcome({ result: 'held_for_original', screeningStatus: 'passed' })).toMatchObject({
       biographyStatus: 'final_version',

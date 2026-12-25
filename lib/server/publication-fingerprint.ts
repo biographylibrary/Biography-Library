@@ -490,7 +490,13 @@ export async function gatedPublish(
     return { ok: false, blocked: false, error: `publication_record_failed:${error?.message ?? 'no row'}` };
   }
 
-  const publishError = await doPublish();
+  let publishError: string | null;
+  try {
+    publishError = await doPublish();
+  } catch (err) {
+    // Il tentativo resta registrato come fallito, non «in corso» per sempre.
+    publishError = err instanceof Error ? err.message : 'publish_failed';
+  }
   const { error: finishError } = await client
     .from('publication_records')
     .update({ outcome: publishError ? 'failed' : 'published' })

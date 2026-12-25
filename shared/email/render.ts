@@ -91,6 +91,9 @@ function varsWithDefaults(
     echoUrl: `${siteUrl}/dashboard`,
     loginUrl: `${siteUrl}/login`,
     contactsUrl: 'https://biographylibrary.org/contacts',
+    moderationUrl: `${siteUrl}/admin/moderation`,
+    caseUrl: `${siteUrl}${String(vars.casePath ?? '/admin/moderation')}`,
+    reviewUrl: `${siteUrl}${String(vars.reviewPath ?? '/admin/review')}`,
     biographyTitle: String(vars.biographyTitle ?? ''),
     reviewerMessage: String(vars.reviewerMessage ?? ''),
     availableDate: String(vars.availableDate ?? ''),
@@ -103,13 +106,17 @@ function varsWithDefaults(
   };
 }
 
+/** Sostituisce {nome} con il valore. Un segnaposto senza valore sparisce: non deve mai arrivare a chi legge. */
+function fill(text: string, v: Record<string, string>, format: (value: string) => string): string {
+  return text.replace(/\{([a-zA-Z]+)\}/g, (_match, key: string) => format(v[key] ?? ''));
+}
+
 function renderParagraphs(paragraphs: string[], v: Record<string, string>): string {
   return paragraphs
+    .filter((p) => p.trim())
     .map((p) => {
-      let text = p;
-      for (const [key, val] of Object.entries(v)) {
-        text = text.replace(new RegExp(`\\{${key}\\}`, 'g'), val);
-      }
+      // I valori (titoli, note) li scrivono le persone: sono testo, mai codice della pagina.
+      const text = p.startsWith('HTML:') ? p : fill(p, v, esc);
       if (text.startsWith('LINK:')) {
         const rest = text.slice(5);
         const pipe = rest.indexOf('|');
@@ -125,6 +132,60 @@ function renderParagraphs(paragraphs: string[], v: Record<string, string>): stri
     .join('');
 }
 
+const REVIEW_CAUSE_TEXT: Record<string, Record<EmailLocale, string>> = {
+  flagged: {
+    en: 'The automatic check flagged one or more passages.',
+    it: 'Il controllo automatico ha segnalato uno o più passaggi.',
+    fr: 'Le contrôle automatique a signalé un ou plusieurs passages.',
+    de: 'Die automatische Prüfung hat eine oder mehrere Stellen markiert.',
+  },
+  check_failed: {
+    en: 'The automatic check did not work: the whole text needs to be read.',
+    it: 'Il controllo automatico non è riuscito: va letto tutto il testo.',
+    fr: 'Le contrôle automatique n’a pas abouti : il faut lire tout le texte.',
+    de: 'Die automatische Prüfung ist fehlgeschlagen: Der ganze Text muss gelesen werden.',
+  },
+  text_changed: {
+    en: 'The text changed while it was being checked.',
+    it: 'Il testo è cambiato durante il controllo.',
+    fr: 'Le texte a changé pendant le contrôle.',
+    de: 'Der Text hat sich während der Prüfung geändert.',
+  },
+  incomplete: {
+    en: 'The automatic check did not cover the whole text, which needs to be read in full.',
+    it: 'Il controllo automatico non ha coperto tutto il testo, che va letto per intero.',
+    fr: 'Le contrôle automatique n’a pas couvert tout le texte, qu’il faut lire en entier.',
+    de: 'Die automatische Prüfung hat nicht den ganzen Text erfasst. Er muss vollständig gelesen werden.',
+  },
+  photos_unchecked: {
+    en: 'The automatic check could not examine some photos: all the photos need to be looked at.',
+    it: 'Il controllo automatico non è riuscito a esaminare alcune foto: vanno guardate tutte.',
+    fr: 'Le contrôle automatique n’a pas pu examiner certaines photos : il faut toutes les regarder.',
+    de: 'Die automatische Prüfung konnte einige Fotos nicht untersuchen: Alle Fotos müssen angesehen werden.',
+  },
+  after_request: {
+    en: 'Changes had been requested: the automatic check found nothing, but a person must confirm the correction.',
+    it: 'Erano state chieste modifiche: il controllo automatico non ha trovato nulla, ma la correzione va confermata da una persona.',
+    fr: 'Des modifications avaient été demandées : le contrôle automatique n’a rien trouvé, mais une personne doit confirmer la correction.',
+    de: 'Es waren Änderungen verlangt worden: Die automatische Prüfung hat nichts gefunden, aber eine Person muss die Korrektur bestätigen.',
+  },
+  author_request: {
+    en: 'The automatic check has minor doubts and the author asked for a person to decide.',
+    it: 'Il controllo automatico ha dubbi lievi e l’autore ha chiesto che decida una persona.',
+    fr: 'Le contrôle automatique a des doutes légers et l’auteur a demandé qu’une personne décide.',
+    de: 'Die automatische Prüfung hat leichte Zweifel, und es wurde um die Entscheidung einer Person gebeten.',
+  },
+};
+
+function languageName(tag: string | undefined, locale: EmailLocale): string {
+  if (!tag) return '';
+  try {
+    return new Intl.DisplayNames([locale], { type: 'language' }).of(tag) ?? tag;
+  } catch {
+    return tag;
+  }
+}
+
 export function renderEmailTemplate(params: {
   templateId: EmailTemplateId;
   locale: EmailLocale;
@@ -138,7 +199,7 @@ export function renderEmailTemplate(params: {
   const content = getTemplateInner(params.templateId, params.locale, v);
   const bodyHtml = renderParagraphs(content.paragraphs, v);
   return {
-    subject: content.subject.replace(/\{siteName\}/g, siteName),
+    subject: fill(content.subject, v, (value) => value.replace(/\s+/g, ' ').trim()),
     html: wrapEmailHtml({
       siteName,
       siteUrl,
@@ -448,6 +509,13 @@ function getTemplateInner(
         fr: { subject: '{siteName} — Biographie renvoyée pour modifications', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » nécessite des modifications avant publication.', v.reviewerMessage ? `HTML:<strong>Note du réviseur :</strong> ${esc(v.reviewerMessage)}` : '', `LINK:${v.editorUrl}|Ouvrir l'éditeur`] },
         de: { subject: '{siteName} — Biografie zur Überarbeitung zurückgegeben', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" benötigt Änderungen vor der Veröffentlichung.', v.reviewerMessage ? `HTML:<strong>Hinweis des Prüfers:</strong> ${esc(v.reviewerMessage)}` : '', `LINK:${v.editorUrl}|Editor öffnen`] },
       });
+    case 'publication_author_check':
+      return inner(locale, {
+        en: { subject: '{siteName} — A few points to check before publication', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" is almost ready. The automatic check has a few minor doubts, so it has not been published yet.', 'Open it to see them. You can change those points and send it again, or ask a person to review it as it is.', `LINK:${v.editorUrl}|Open the biography`] },
+        it: { subject: '{siteName} — Alcuni punti da guardare prima della pubblicazione', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" è quasi pronta. Il controllo automatico ha qualche dubbio lieve, quindi non è ancora stata pubblicata.', 'Aprila per vederli. Puoi correggere quei punti e inviarla di nuovo, oppure chiedere che una persona la legga così com’è.', `LINK:${v.editorUrl}|Apri la biografia`] },
+        fr: { subject: '{siteName} — Quelques points à regarder avant la publication', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » est presque prête. Le contrôle automatique a quelques doutes légers : elle n’a donc pas encore été publiée.', 'Ouvrez-la pour les voir. Vous pouvez corriger ces points et l’envoyer à nouveau, ou demander qu’une personne la lise telle quelle.', `LINK:${v.editorUrl}|Ouvrir la biographie`] },
+        de: { subject: '{siteName} — Einige Stellen vor der Veröffentlichung ansehen', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}“ ist fast fertig. Die automatische Prüfung hat einige leichte Zweifel, deshalb wurde sie noch nicht veröffentlicht.', 'Öffnen Sie sie, um sie zu sehen. Sie können diese Stellen ändern und sie erneut senden oder darum bitten, dass eine Person sie so liest, wie sie ist.', `LINK:${v.editorUrl}|Biografie öffnen`] },
+      });
     case 'publication_removed':
       return inner(locale, {
         en: { subject: '{siteName} — Biography removed', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" has been removed and is no longer publicly visible.', `LINK:${v.contactsUrl}|Contact support`] },
@@ -455,13 +523,17 @@ function getTemplateInner(
         fr: { subject: '{siteName} — Biographie supprimée', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » a été supprimée et n\'est plus visible publiquement.', `LINK:${v.contactsUrl}|Contacter le support`] },
         de: { subject: '{siteName} — Biografie entfernt', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" wurde entfernt und ist nicht mehr öffentlich sichtbar.', `LINK:${v.contactsUrl}|Support kontaktieren`] },
       });
-    case 'reviewer_assigned':
+    case 'reviewer_assigned': {
+      const cause = REVIEW_CAUSE_TEXT[v.reviewCause]?.[locale] ?? '';
+      const language = languageName(v.contentLanguage, locale);
+      const noReader = v.languageMatch === 'no';
       return inner(locale, {
-        en: { subject: '{siteName} — Biography assigned for review', paragraphs: ['Hello,', 'A biography has been assigned to you for review: "{biographyTitle}".', `LINK:${v.dashboardUrl}|Open moderation queue`] },
-        it: { subject: '{siteName} — Biografia assegnata per revisione', paragraphs: ['Ciao,', 'Ti è stata assegnata una biografia da revisionare: "{biographyTitle}".', `LINK:${v.dashboardUrl}|Apri coda moderazione`] },
-        fr: { subject: '{siteName} — Biographie assignée pour révision', paragraphs: ['Bonjour,', 'Une biographie vous a été assignée pour révision : « {biographyTitle} ».', `LINK:${v.dashboardUrl}|Ouvrir la file de modération`] },
-        de: { subject: '{siteName} — Biografie zur Prüfung zugewiesen', paragraphs: ['Hallo,', 'Ihnen wurde eine Biografie zur Prüfung zugewiesen: „{biographyTitle}".', `LINK:${v.dashboardUrl}|Moderations-Warteschlange öffnen`] },
+        en: { subject: '{siteName} — Biography to review: {biographyTitle}', paragraphs: ['Hello,', 'A biography has been assigned to you for review: "{biographyTitle}".', cause, language ? `Language of the text: ${language}.` : '', noReader ? 'No reviewer reads this language. If you do not know it well, ask someone who does. In an emergency, the page where you read the text can translate it.' : '', `LINK:${v.reviewUrl}|Open the biography to review`] },
+        it: { subject: '{siteName} — Biografia da rivedere: {biographyTitle}', paragraphs: ['Ciao,', 'Ti è stata assegnata una biografia da rivedere: "{biographyTitle}".', cause, language ? `Lingua del testo: ${language}.` : '', noReader ? 'Nessun revisore legge questa lingua. Se non la conosci bene, chiedi a chi la conosce. In caso di emergenza, la pagina di lettura può tradurre il testo.' : '', `LINK:${v.reviewUrl}|Apri la biografia da rivedere`] },
+        fr: { subject: '{siteName} — Biographie à réviser : {biographyTitle}', paragraphs: ['Bonjour,', 'Une biographie vous a été assignée pour révision : « {biographyTitle} ».', cause, language ? `Langue du texte : ${language}.` : '', noReader ? 'Aucun réviseur ne lit cette langue. Si vous ne la connaissez pas bien, demandez à quelqu’un qui la connaît. En cas d’urgence, la page de lecture peut traduire le texte.' : '', `LINK:${v.reviewUrl}|Ouvrir la biographie à réviser`] },
+        de: { subject: '{siteName} — Biografie zu prüfen: {biographyTitle}', paragraphs: ['Hallo,', 'Ihnen wurde eine Biografie zur Prüfung zugewiesen: „{biographyTitle}“.', cause, language ? `Sprache des Textes: ${language}.` : '', noReader ? 'Niemand im Team liest diese Sprache. Wenn Sie sie nicht gut beherrschen, fragen Sie jemanden, der sie kennt. Im Notfall kann die Leseseite den Text übersetzen.' : '', `LINK:${v.reviewUrl}|Biografie zur Prüfung öffnen`] },
       });
+    }
     case 'admin_bio_force_published':
       return inner(locale, {
         en: { subject: '{siteName} — Biography published by admin', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" has been published by an administrator.', `LINK:${v.dashboardUrl}|View dashboard`] },
@@ -520,10 +592,10 @@ function getTemplateInner(
       });
     case 'report_immediate_reviewer':
       return inner(locale, {
-        en: { subject: '{siteName} — High-priority report', paragraphs: ['Hello,', 'A report about a living person or illegal content arrived. The biography was suspended and is no longer public.', 'The author has 14 days to send a death certificate or an equivalent document.'] },
-        it: { subject: '{siteName} — Segnalazione ad alta priorità', paragraphs: ['Ciao,', 'È arrivata una segnalazione per persona in vita o contenuto illegale. La scheda è stata sospesa e non è più pubblica.', 'L’autore ha 14 giorni per inviare un certificato di morte o un documento equivalente.'] },
-        fr: { subject: '{siteName} — Signalement prioritaire', paragraphs: ['Bonjour,', 'Un signalement pour personne vivante ou contenu illégal est arrivé. La fiche a été suspendue et n’est plus publique.', 'L’auteur a 14 jours pour envoyer un certificat de décès ou un document équivalent.'] },
-        de: { subject: '{siteName} — Meldung mit hoher Priorität', paragraphs: ['Hallo,', 'Eine Meldung zu einer lebenden Person oder zu illegalem Inhalt ist eingegangen. Die Biografie wurde ausgesetzt und ist nicht mehr öffentlich.', 'Die Autorin oder der Autor hat 14 Tage Zeit für eine Sterbeurkunde oder ein gleichwertiges Dokument.'] },
+        en: { subject: '{siteName} — High-priority report', paragraphs: ['Hello,', 'A report about a living person or illegal content arrived. The biography was suspended and is no longer public.', 'The author has 14 days to send a death certificate or an equivalent document.', `LINK:${v.caseUrl}|Open the case`] },
+        it: { subject: '{siteName} — Segnalazione ad alta priorità', paragraphs: ['Ciao,', 'È arrivata una segnalazione per persona in vita o contenuto illegale. La scheda è stata sospesa e non è più pubblica.', 'L’autore ha 14 giorni per inviare un certificato di morte o un documento equivalente.', `LINK:${v.caseUrl}|Apri il caso`] },
+        fr: { subject: '{siteName} — Signalement prioritaire', paragraphs: ['Bonjour,', 'Un signalement pour personne vivante ou contenu illégal est arrivé. La fiche a été suspendue et n’est plus publique.', 'L’auteur a 14 jours pour envoyer un certificat de décès ou un document équivalent.', `LINK:${v.caseUrl}|Ouvrir le cas`] },
+        de: { subject: '{siteName} — Meldung mit hoher Priorität', paragraphs: ['Hallo,', 'Eine Meldung zu einer lebenden Person oder zu illegalem Inhalt ist eingegangen. Die Biografie wurde ausgesetzt und ist nicht mehr öffentlich.', 'Die Autorin oder der Autor hat 14 Tage Zeit für eine Sterbeurkunde oder ein gleichwertiges Dokument.', `LINK:${v.caseUrl}|Fall öffnen`] },
       });
     case 'report_receipt':
       return inner(locale, {
@@ -534,10 +606,10 @@ function getTemplateInner(
       });
     case 'report_reviewer_reminder':
       return inner(locale, {
-        en: { subject: '{siteName} — Report still waiting, day {day}', paragraphs: ['Hello,', 'The report on "{biographyTitle}" is still open.', 'This is the reminder for day {day} of the 30 days to decide.'] },
-        it: { subject: '{siteName} — Segnalazione ancora aperta, giorno {day}', paragraphs: ['Ciao,', 'La segnalazione su "{biographyTitle}" è ancora aperta.', 'Questo è il promemoria del giorno {day} sui 30 per decidere.'] },
-        fr: { subject: '{siteName} — Signalement encore ouvert, jour {day}', paragraphs: ['Bonjour,', 'Le signalement sur « {biographyTitle} » est encore ouvert.', 'Ceci est le rappel du jour {day} sur les 30 jours pour décider.'] },
-        de: { subject: '{siteName} — Meldung noch offen, Tag {day}', paragraphs: ['Hallo,', 'Die Meldung zu „{biographyTitle}" ist noch offen.', 'Dies ist die Erinnerung am Tag {day} der 30 Tage bis zur Entscheidung.'] },
+        en: { subject: '{siteName} — Report still waiting, day {day}', paragraphs: ['Hello,', 'The report on "{biographyTitle}" is still open.', 'This is the reminder for day {day}. The time limit for a decision is 30 days.', `LINK:${v.caseUrl}|Open the case`] },
+        it: { subject: '{siteName} — Segnalazione ancora aperta, giorno {day}', paragraphs: ['Ciao,', 'La segnalazione su "{biographyTitle}" è ancora aperta.', 'Questo è il promemoria del giorno {day}. Il termine per decidere è di 30 giorni.', `LINK:${v.caseUrl}|Apri il caso`] },
+        fr: { subject: '{siteName} — Signalement encore ouvert, jour {day}', paragraphs: ['Bonjour,', 'Le signalement sur « {biographyTitle} » est encore ouvert.', 'Ceci est le rappel du jour {day}. Le délai pour décider est de 30 jours.', `LINK:${v.caseUrl}|Ouvrir le cas`] },
+        de: { subject: '{siteName} — Meldung noch offen, Tag {day}', paragraphs: ['Hallo,', 'Die Meldung zu „{biographyTitle}" ist noch offen.', 'Dies ist die Erinnerung am Tag {day}. Die Frist für eine Entscheidung beträgt 30 Tage.', `LINK:${v.caseUrl}|Fall öffnen`] },
       });
     case 'report_revision_requested':
       return inner(locale, {
@@ -562,10 +634,10 @@ function getTemplateInner(
       });
     case 'report_appeal_opened':
       return inner(locale, {
-        en: { subject: '{siteName} — An author filed an appeal', paragraphs: ['Hello,', 'The author of "{biographyTitle}" filed an appeal.', 'The biography stays in the state of the decision until you decide the appeal.'] },
-        it: { subject: '{siteName} — Un autore ha presentato ricorso', paragraphs: ['Ciao,', 'L’autore di "{biographyTitle}" ha presentato ricorso.', 'La scheda resta nello stato della decisione finché non decidete il ricorso.'] },
-        fr: { subject: '{siteName} — Un auteur a formé un recours', paragraphs: ['Bonjour,', 'L’auteur de « {biographyTitle} » a formé un recours.', 'La fiche reste dans l’état de la décision jusqu’à votre décision sur le recours.'] },
-        de: { subject: '{siteName} — Einspruch eingegangen', paragraphs: ['Hallo,', 'Die Autorin oder der Autor von „{biographyTitle}" hat Einspruch eingelegt.', 'Die Biografie bleibt im Zustand der Entscheidung, bis Sie über den Einspruch entscheiden.'] },
+        en: { subject: '{siteName} — An author filed an appeal', paragraphs: ['Hello,', 'The author of "{biographyTitle}" filed an appeal.', 'The biography stays in the state of the decision until you decide the appeal.', `LINK:${v.caseUrl}|Open the case`] },
+        it: { subject: '{siteName} — Un autore ha presentato ricorso', paragraphs: ['Ciao,', 'L’autore di "{biographyTitle}" ha presentato ricorso.', 'La scheda resta nello stato della decisione finché non decidete il ricorso.', `LINK:${v.caseUrl}|Apri il caso`] },
+        fr: { subject: '{siteName} — Un auteur a formé un recours', paragraphs: ['Bonjour,', 'L’auteur de « {biographyTitle} » a formé un recours.', 'La fiche reste dans l’état de la décision jusqu’à votre décision sur le recours.', `LINK:${v.caseUrl}|Ouvrir le cas`] },
+        de: { subject: '{siteName} — Einspruch eingegangen', paragraphs: ['Hallo,', 'Die Autorin oder der Autor von „{biographyTitle}" hat Einspruch eingelegt.', 'Die Biografie bleibt im Zustand der Entscheidung, bis Sie über den Einspruch entscheiden.', `LINK:${v.caseUrl}|Fall öffnen`] },
       });
     case 'report_appeal_result':
       return inner(locale, {
@@ -592,6 +664,13 @@ export function getNotificationMessage(
   vars?: EmailTemplateVars,
 ): string {
   const rendered = renderEmailTemplate({ templateId, locale, vars });
-  const innerText = rendered.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const innerText = rendered.html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
   return innerText.slice(0, 500);
 }

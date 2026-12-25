@@ -17,6 +17,7 @@ export type EmailTemplateId =
   | 'publication_published'
   | 'publication_published_warning'
   | 'publication_returned'
+  | 'publication_author_check'
   | 'publication_removed'
   | 'reviewer_assigned'
   | 'report_immediate_author'

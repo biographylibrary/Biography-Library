@@ -1,6 +1,8 @@
 import { provisionalUntilOnFirstPublish } from '@/lib/provisional-window';
 import { purgeAgentMemoryForBiography } from '@/lib/agents/purge-agent-memory';
 import { gatedPublish, type GateFailureCode } from '@/lib/server/publication-fingerprint';
+import { editionOriginalBlock } from '@/lib/server/edition-publish';
+import { ensureUmIdFor } from '@/lib/server/um-id-registry';
 import type { AnyClient } from '@/lib/server/service-client';
 
 /**
@@ -46,13 +48,11 @@ export async function applyAdminBiographyAction(
   const { biographyId, action, actorId } = params;
   const nowIso = (params.now ?? new Date()).toISOString();
   let patch: Record<string, unknown>;
+  let isEdition = false;
 
   switch (action) {
     case 'claim_review':
       patch = { reviewed_by: actorId, reviewed_at: nowIso };
-      break;
-    case 'approve':
-      patch = { status: 'published', published_at: nowIso, reviewed_by: null, reviewed_at: null };
       break;
     case 'reject':
       patch = { status: 'draft', reviewed_by: null, reviewed_at: null };
@@ -70,18 +70,36 @@ export async function applyAdminBiographyAction(
     case 'remove':
       patch = { status: 'removed' };
       break;
+    case 'approve':
     case 'force_publish': {
       const { data } = await service
         .from('biographies')
-        .select('published_at, biography_type')
+        .select('published_at, biography_type, provisional_until, translation_of')
         .eq('id', biographyId)
         .maybeSingle();
-      const row = data as { published_at: string | null; biography_type: string | null } | null;
+      const row = data as {
+        published_at: string | null;
+        biography_type: string | null;
+        provisional_until?: string | null;
+        translation_of?: string | null;
+      } | null;
       if (!row) return { error: 'Biography not found' };
-      patch = { status: 'published' };
+      isEdition = Boolean(row.translation_of);
+      if (action === 'approve') {
+        const block = await editionOriginalBlock(service, biographyId);
+        if (block) return { error: block.message };
+      }
+      patch = {
+        status: 'published',
+        ...(action === 'approve' ? { reviewed_by: null, reviewed_at: null } : {}),
+      };
+      // La data di prima pubblicazione resta quella vera anche dopo una nuova revisione.
       if (!row.published_at) {
         patch.published_at = nowIso;
-        const until = provisionalUntilOnFirstPublish(row.biography_type, nowIso);
+        const until =
+          isEdition || row.provisional_until
+            ? null
+            : provisionalUntilOnFirstPublish(row.biography_type, nowIso);
         if (until) patch.provisional_until = until;
       }
       break;
@@ -102,6 +120,8 @@ export async function applyAdminBiographyAction(
         actorId,
       },
       async () => {
+        // Come nella pubblicazione automatica: nessuna biografia pubblica senza identificativo UM.
+        if (!isEdition) await ensureUmIdFor(service, biographyId);
         const { error: updateError } = await service.from('biographies').update(patch).eq('id', biographyId);
         return updateError ? updateError.message : null;
       }

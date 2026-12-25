@@ -5,6 +5,7 @@ import {
   DOCUMENTATION_DAYS,
   REVIEWER_REMINDER_DAYS,
   dueDayReminders,
+  overdueReminderDay,
   isPastDays,
   reportClosedAt,
   reporterPiiDue,
@@ -13,6 +14,8 @@ import {
 } from '@/lib/moderation/report-deadlines';
 import { notifyAuthorPublicationEmail } from '@/lib/server/email/publication-helpers';
 import { sendTemplateEmail } from '@/lib/server/email';
+import { NOTICES, reportLink, reviewLink, revisionReminderNotice } from '@/lib/server/notifications';
+import { openScreeningReport } from '@/lib/server/review-submit-pipeline';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
 import { PLATFORM_STAFF_ROLES } from '@/lib/server/staff-roles';
 
@@ -26,6 +29,7 @@ type ReportRow = {
   appeal_decided_at: string | null;
   status: string;
   report_type: string;
+  origin: string | null;
   reporter_id: string | null;
   reporter_email: string | null;
   reporter_name: string | null;
@@ -35,6 +39,7 @@ type ReportRow = {
   reviewer_reminder_7_sent_at: string | null;
   reviewer_reminder_21_sent_at: string | null;
   reviewer_reminder_28_sent_at: string | null;
+  reviewer_overdue_reminder_at: string | null;
   author_reminder_7_sent_at: string | null;
   author_reminder_25_sent_at: string | null;
   documentation_overdue_noted_at: string | null;
@@ -63,7 +68,8 @@ async function staffPeople(svc: AnyClient): Promise<Array<{ id: string; email: s
   const { data } = await svc
     .from('profiles')
     .select('id, email, language')
-    .in('role', [...PLATFORM_STAFF_ROLES]);
+    .in('role', [...PLATFORM_STAFF_ROLES])
+    .eq('account_status', 'active');
   return (data ?? []) as Array<{ id: string; email: string | null; language: string | null }>;
 }
 
@@ -79,6 +85,7 @@ export async function runReportDeadlines(svc: AnyClient, now = new Date()): Prom
   overdue: number;
   documentationNoted: number;
   piiErased: number;
+  repaired: number;
 }> {
   const summary = {
     receipts: 0,
@@ -87,17 +94,20 @@ export async function runReportDeadlines(svc: AnyClient, now = new Date()): Prom
     overdue: 0,
     documentationNoted: 0,
     piiErased: 0,
+    repaired: 0,
   };
   const nowIso = now.toISOString();
   const staff = await staffPeople(svc);
+  summary.repaired = await reopenForgottenReviews(svc, now);
 
   const { data, error } = await svc
     .from('moderation_reports')
     .select(`
-      id, biography_id, created_at, decided_at, appeal_decided_at, status, report_type,
+      id, biography_id, created_at, decided_at, appeal_decided_at, status, report_type, origin,
       reporter_id, reporter_email, reporter_name, assigned_to, receipt_sent_at,
       author_revision_requested_at,
       reviewer_reminder_7_sent_at, reviewer_reminder_21_sent_at, reviewer_reminder_28_sent_at,
+      reviewer_overdue_reminder_at,
       author_reminder_7_sent_at, author_reminder_25_sent_at,
       documentation_overdue_noted_at, reporter_pii_erased_at,
       biographies!biography_id ( status, user_id, title )
@@ -144,6 +154,17 @@ export async function runReportDeadlines(svc: AnyClient, now = new Date()): Prom
         });
         summary.reviewerReminders += 1;
       }
+      const overdueDay = overdueReminderDay(
+        raw.created_at,
+        now,
+        raw.reviewer_reminder_28_sent_at,
+        raw.reviewer_overdue_reminder_at,
+      );
+      if (overdueDay !== null) {
+        await remindReviewers(staff, raw, overdueDay);
+        await mark(svc, raw.id, 'reviewer_overdue_reminder_at', nowIso);
+        summary.reviewerReminders += 1;
+      }
     }
 
     if (bio?.status === 'revision_requested' && raw.author_revision_requested_at && bio.user_id) {
@@ -168,7 +189,7 @@ export async function runReportDeadlines(svc: AnyClient, now = new Date()): Prom
             authorId: bio.user_id,
             biographyId: raw.biography_id,
             templateId: 'report_revision_overdue',
-            notificationMessage: 'The 30 days to send the revision passed. The biography stays out of the public catalog.',
+            notificationMessage: NOTICES.revisionOverdue,
           });
         } catch (err) {
           console.error('[report-deadlines] overdue email', err);
@@ -186,7 +207,7 @@ export async function runReportDeadlines(svc: AnyClient, now = new Date()): Prom
               biographyId: raw.biography_id,
               templateId: 'report_author_revision_reminder',
               vars: { day: String(day) },
-              notificationMessage: `Reminder: ${day} of 30 days to send the revision.`,
+              notificationMessage: revisionReminderNotice(day),
               idempotencyKey: `report-author-reminder/${raw.id}/${day}`,
             });
           } catch (err) {
@@ -248,6 +269,66 @@ export async function runReportDeadlines(svc: AnyClient, now = new Date()): Prom
   return summary;
 }
 
+/** Uno screening normale finisce in pochi minuti: dopo due ore senza esito si è perso. */
+const STUCK_REVIEW_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * Rete di sicurezza: una biografia in revisione senza un caso aperto non avvisa nessuno e
+ * resta ferma. Le si apre un caso, così arriva a una persona. Non pubblica mai niente.
+ */
+async function reopenForgottenReviews(svc: AnyClient, now: Date): Promise<number> {
+  const { data: waiting, error } = await svc
+    .from('biographies')
+    .select('id, user_id, record_language_tag, ai_screening_status, updated_at')
+    .in('status', ['under_review', 'locked_pending_screening']);
+  if (error) {
+    console.error('[report-deadlines] stuck reviews', error.message);
+    return 0;
+  }
+  let repaired = 0;
+  for (const bio of (waiting ?? []) as Array<{
+    id: string;
+    user_id: string;
+    record_language_tag: string | null;
+    ai_screening_status: string | null;
+    updated_at: string;
+  }>) {
+    if (now.getTime() - Date.parse(bio.updated_at) < STUCK_REVIEW_MS) continue;
+    const { data: open, error: openError } = await svc
+      .from('moderation_reports')
+      .select('id')
+      .eq('biography_id', bio.id)
+      .in('status', ['unassigned', 'assigned', 'in_review'])
+      .limit(1);
+    if (openError || (open ?? []).length > 0) continue;
+    try {
+      await openScreeningReport({
+        serviceClient: svc,
+        biographyId: bio.id,
+        authorId: bio.user_id,
+        contentLanguage: bio.record_language_tag || 'en',
+        previousReviewerId: null,
+        cause: bio.ai_screening_status === 'flagged' ? 'flagged' : 'check_failed',
+        description: 'Biography waiting for review without an open case',
+        summary: 'The automatic check left no open case. Read the whole text.',
+        notifyAuthor: false,
+      });
+      await svc
+        .from('biographies')
+        .update({
+          status: 'under_review',
+          ai_screening_status: bio.ai_screening_status === 'flagged' ? 'flagged' : 'ai_error',
+        })
+        .eq('id', bio.id)
+        .in('status', ['under_review', 'locked_pending_screening']);
+      repaired += 1;
+    } catch (err) {
+      console.error('[report-deadlines] stuck review not reopened', { biographyId: bio.id, err });
+    }
+  }
+  return repaired;
+}
+
 async function sendReceipt(svc: AnyClient, row: ReportRow): Promise<boolean> {
   let email = row.reporter_email;
   let locale: string | null = null;
@@ -285,7 +366,14 @@ async function remindReviewers(
         to: person.email,
         templateId: 'report_reviewer_reminder',
         locale: person.language,
-        vars: { day: String(day), biographyTitle: bioOf(row)?.title ?? '' },
+        vars: {
+          day: String(day),
+          biographyTitle: bioOf(row)?.title ?? '',
+          casePath:
+            row.origin === 'screening' && bioOf(row)?.status === 'under_review'
+              ? reviewLink(row.biography_id)
+              : reportLink(row.id),
+        },
         idempotencyKey: `report-reviewer-reminder/${row.id}/${person.id}/${day}`,
       });
     } catch (err) {

@@ -1,5 +1,7 @@
 'use client';
 
+import { AuthorCheckNotice } from '@/components/editor/AuthorCheckNotice';
+import { photoLabel } from '@/lib/review/highlight';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
@@ -427,6 +429,7 @@ export default function BiographyEditorPage() {
         if (effects.toast?.key === 'text_changed') toast.error(t.editor.screeningTextChanged);
         else if (effects.toast?.key === 'incomplete') toast.info(t.editor.screeningTooLong);
         else if (effects.toast?.key === 'held_for_original') toast.info(t.textLanguage.heldForOriginal);
+        else if (effects.toast?.key === 'author_check') toast.info(t.editor.authorCheck.title);
         if (effects.biographyStatus === 'published') {
           await syncPublishedBiographyFields();
           toast.success(
@@ -451,8 +454,9 @@ export default function BiographyEditorPage() {
           ? ({
               ...prev,
               status: effects.biographyStatus,
-              ai_screening_status: (effects.aiScreeningResult ??
-                prev.ai_screening_status) as Biography['ai_screening_status'],
+              ai_screening_status: (effects.toast?.key === 'author_check'
+                ? null
+                : effects.aiScreeningResult ?? prev.ai_screening_status) as Biography['ai_screening_status'],
               ...(effects.biographyStatus === 'published'
                 ? { published_at: new Date().toISOString() }
                 : {}),
@@ -462,6 +466,7 @@ export default function BiographyEditorPage() {
       if (effects.toast?.key === 'text_changed') toast.error(t.editor.screeningTextChanged);
       else if (effects.toast?.key === 'incomplete') toast.info(t.editor.screeningTooLong);
       else if (effects.toast?.key === 'held_for_original') toast.info(t.textLanguage.heldForOriginal);
+      else if (effects.toast?.key === 'author_check') toast.info(t.editor.authorCheck.title);
       if (effects.biographyStatus === 'published') {
         await syncPublishedBiographyFields();
       }
@@ -470,6 +475,7 @@ export default function BiographyEditorPage() {
       t.editor.screeningTextChanged,
       t.editor.screeningTooLong,
       t.textLanguage.heldForOriginal,
+      t.editor.authorCheck.title,
       language,
       loadFlaggedPassagesFromReport,
       syncPublishedBiographyFields,
@@ -2344,6 +2350,17 @@ export default function BiographyEditorPage() {
           </div>
         )}
 
+      <AuthorCheckNotice
+        biographyId={id}
+        active={!statusLocksText && !isFrozen}
+        onBeforeAsk={flushEditorSave}
+        onResend={() => void handleOpenSubmitDialog()}
+        onAsked={() => {
+          setBiographyStatus('under_review');
+          setAiScreeningResult('flagged');
+        }}
+      />
+
       {isRevisionMode && (
         <div className="shrink-0 notice-bar tone-warning px-4 py-3">
           <div className="max-w-5xl mx-auto">
@@ -2359,7 +2376,9 @@ export default function BiographyEditorPage() {
                       <Lock className="h-3 w-3 shrink-0 mt-0.5" />
                       <span>
                         <span>
-                          {t.sectionTitles[p.section_key as keyof typeof t.sectionTitles] ||
+                          {photoLabel(p.section_key, { photo: t.editor.authorCheck.photo, cover: t.editor.authorCheck.cover }) ||
+                            t.sectionTitles[p.section_key as keyof typeof t.sectionTitles] ||
+                            t.admin.reviewBlocks[p.section_key] ||
                             p.section_key}
                         </span>
                         {': '}

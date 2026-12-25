@@ -6,6 +6,7 @@ import {
   type EmailTemplateId,
 } from '@/lib/server/email';
 import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { NOTICES, insertNotification, textFor } from '@/lib/server/notifications';
 import { isPlatformStaffRole } from '@/lib/server/staff-roles';
 
 const ALLOWED_TEMPLATES = new Set<EmailTemplateId>([
@@ -51,26 +52,35 @@ export async function POST(req: NextRequest) {
 
   const service = buildServiceClient();
   // Prima l'avviso nell'app, che la sessione dello staff non può scrivere per un'altra persona.
-  if (notificationMessage) {
-    const { error } = await service
-      .from('user_notifications')
-      .insert({ user_id: userId, message: notificationMessage });
-    if (error) {
-      console.error('[email/send-author] notification', error.message);
-      return NextResponse.json({ error: 'Failed to notify' }, { status: 500 });
-    }
-  }
-  let resolvedEmail = email ?? null;
-  let resolvedLocale = locale ?? null;
+  // Email e avviso seguono la lingua di chi li riceve, non quella di chi ha deciso.
+  const { data: profile } = await service
+    .from('profiles')
+    .select('email, language')
+    .eq('id', userId)
+    .maybeSingle();
+  const resolvedEmail = email ?? (profile as { email?: string } | null)?.email ?? null;
+  const resolvedLocale = normalizeEmailLocale(
+    (profile as { language?: string } | null)?.language ?? locale ?? 'en'
+  );
 
-  if (!resolvedEmail || !resolvedLocale) {
-    const { data: profile } = await service
-      .from('profiles')
-      .select('email, language')
-      .eq('id', userId)
-      .maybeSingle();
-    resolvedEmail = resolvedEmail ?? (profile as { email?: string } | null)?.email ?? null;
-    resolvedLocale = resolvedLocale ?? (profile as { language?: string } | null)?.language ?? 'en';
+  let message = notificationMessage ?? '';
+  if (templateId === 'publication_published') message = textFor(NOTICES.approved, resolvedLocale);
+  if (templateId === 'publication_returned') {
+    message = [textFor(NOTICES.returned, resolvedLocale), notificationMessage].filter(Boolean).join('\n');
+  }
+  if (message) {
+    const error = await insertNotification(service, {
+      userId,
+      message,
+      link: !biographyId
+        ? null
+        : templateId === 'publication_returned'
+          ? `/biography/${biographyId}/edit`
+          : templateId.startsWith('publication_published')
+            ? `/biography/${biographyId}/view`
+            : '/dashboard',
+    });
+    if (error) return NextResponse.json({ error: 'Failed to notify' }, { status: 500 });
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? '';
@@ -91,7 +101,7 @@ export async function POST(req: NextRequest) {
       await sendTemplateEmail({
         to: resolvedEmail,
         templateId,
-        locale: normalizeEmailLocale(resolvedLocale),
+        locale: resolvedLocale,
         vars: { ...vars, biographyTitle, editorUrl },
         idempotencyKey: `${templateId}/${userId}/${biographyId ?? 'na'}/${Date.now()}`,
       });

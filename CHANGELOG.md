@@ -6,6 +6,18 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### Publication review (2026-12-25)
+
+- **Three lanes** — clean text and photos publish by themselves; only minor doubts (all severity 1) go back to the author, who edits and sends again or asks for a person (`lib/server/author-check.ts`, `/api/review/author-check`, `AuthorCheckNotice`); anything else, or a third round, goes to a reviewer. Migration `20261227110000_publication_author_checks.sql`.
+- **After a human request for changes a person confirms** — a clean automatic result no longer publishes a text a reviewer had sent back (cause `after_request`), until the next human approval.
+- **Photos are checked** — cover and gallery, one by one, with the reviewer model on Infomaniak (`run-photo-screening.ts`, `lib/server/photo-screening.ts`). A photo without a readable outcome never counts as clean, and photos changed during the check stop the publication.
+- **Emergency translation for reviewers** — `POST /api/admin/review/[id]/translate`, shown next to the original, only when the reviewer does not read the language; confirmation needed if someone else does; every use is written in the case and nothing is stored.
+- **A flag can no longer be lost** — a badly filled answer from the screening model (severity as text, missing reason or passages, empty or unreadable verdict) used to count as clean and publish. Now it always goes to a person (`run-publication-screening.ts`). Criteria are shared by both prompts, and the author's text is delimited as material, never instructions.
+- **Assignment by language** — `lib/server/reviewer-assignment.ts`: `it-CH` matches `it`; without `reviewer_languages` the profile language counts; never the author, never a suspended account; when nobody reads the language the case says so.
+- **Complete queue** — `/admin/review` shows every biography that waits for a person, with reason, severity, language and assignee, and can repeat the check. The reading page shows exactly the screened text with the passages highlighted (`GET /api/admin/review/[id]/text`) and all photos.
+- **Human approval** — assigns the UM identifier, keeps the first publication date and sets the provisional window for memorials.
+- **Emails and notifications** — reminder subjects show the day; links open the case; values are escaped; recipient's language; one failed email no longer stops the rest; weekly reminder after day 28; reviews left without a case get one. Migration `20261227100000_review_notifications.sql` (link on notifications, realtime).
+
 ### Audio, phase 3: importing recordings (2026-12-25)
 
 - **Recordings made elsewhere become text** — «Tell» (under each question) and the import dialog accept voice messages and audio files up to 2 hours. `PUT/POST/GET/DELETE /api/audio-import/[id]` receives 900 kB chunks, converts to mono Opus and splits at the quietest point between 4 and 5 minutes (`lib/server/audio-import.ts`); parts then follow the same path as a live recording. **The Docker image now installs ffmpeg.** Files live in a temporary folder and are deleted after use.

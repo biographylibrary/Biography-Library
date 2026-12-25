@@ -11,6 +11,8 @@ export type ScreeningPassage = {
   chunk_end?: number;
   /** Titolo della parte Markdown in cui cade il pezzo. */
   part_title?: string | null;
+  /** Foto a cui si riferisce la segnalazione (riga di `biography_media`). */
+  media_id?: string;
 };
 
 export type ScreeningResult = {

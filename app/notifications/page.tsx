@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import { Bell, Check, CheckCheck } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useAuth } from '@/lib/auth-context';
@@ -91,7 +92,7 @@ export default function NotificationsPage() {
           <div>
             <h1 className="text-xl tracking-tight">{t.notifications.title}</h1>
             {unreadCount > 0 && (
-              <p className="text-xs text-muted-foreground">{unreadCount} unread</p>
+              <p className="text-xs text-muted-foreground">{t.notifications.unreadCount.replace('{count}', String(unreadCount))}</p>
             )}
           </div>
         </div>
@@ -133,9 +134,20 @@ export default function NotificationsPage() {
               )}
               <div className={cn('flex items-start justify-between gap-3', !notification.is_read && 'pl-4')}>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm leading-relaxed">
+                  <p className="text-sm leading-relaxed whitespace-pre-line">
                     {notification.message}
                   </p>
+                  {notification.link?.startsWith('/') && !notification.link.startsWith('//') && (
+                    <Link
+                      href={notification.link}
+                      className="inline-block text-sm underline mt-1"
+                      onClick={() => {
+                        if (!notification.is_read) void handleMarkRead(notification.id);
+                      }}
+                    >
+                      {t.notifications.open}
+                    </Link>
+                  )}
                   <p className="text-xs text-muted-foreground mt-1">{formatTime(notification.created_at)}</p>
                 </div>
                 {!notification.is_read && (

@@ -400,6 +400,18 @@ export interface Translations {
     noSuggestions: string;
   };
   editor: {
+    authorCheck: {
+      title: string;
+      show: string;
+      hide: string;
+      intro: string;
+      photo: string;
+      cover: string;
+      resend: string;
+      ask: string;
+      asked: string;
+      textChanged: string;
+    };
     checkGrammar: string;
     needHelp: string;
     summarize: string;
@@ -1618,7 +1630,6 @@ export interface Translations {
     maintenanceUnknownActor: string;
     maintenanceLoadError: string;
     maintenanceSaveError: string;
-    reviewNoLanguages: string;
     reviewConflictTitle: string;
     reviewConflictDescription: string;
     reviewConflictCancel: string;
@@ -1626,6 +1637,52 @@ export interface Translations {
     reviewInReviewLabel: string;
     reviewUndo: string;
     reviewPassagesRemaining: string;
+    reviewCauseFlagged: string;
+    reviewCauseFailed: string;
+    reviewCauseTextChanged: string;
+    reviewCauseIncomplete: string;
+    reviewChecking: string;
+    reviewNoReader: string;
+    reviewAssignedTo: string;
+    reviewUnassigned: string;
+    reviewRetry: string;
+    reviewRetryStarted: string;
+    reviewRetryError: string;
+    reviewRetryNoCover: string;
+    reviewNeedsNewCheck: string;
+    reviewSeverity1: string;
+    reviewSeverity2: string;
+    reviewSeverity3: string;
+    reviewPassageApproved: string;
+    reviewPassageRejected: string;
+    reviewPassageNoText: string;
+    reviewPassageNotFound: string;
+    reviewOpenText: string;
+    reviewTextNote: string;
+    reviewPhotosTitle: string;
+    reviewPhotosNote: string;
+    reviewPhotosError: string;
+    reviewLanguageTitle: string;
+    reviewLanguageText: string;
+    reviewLanguageProceed: string;
+    reviewExpand: string;
+    reviewCollapse: string;
+    reviewCausePhotos: string;
+    reviewCauseAuthor: string;
+    reviewCauseAfterRequest: string;
+    reviewPhotoFlagged: string;
+    reviewTranslate: string;
+    reviewTranslateIntro: string;
+    reviewTranslateReaders: string;
+    reviewTranslateConfirm: string;
+    reviewTranslateProgress: string;
+    reviewTranslateDone: string;
+    reviewTranslateMissing: string;
+    reviewTranslateError: string;
+    reviewTranslateNoCase: string;
+    reviewTranslateRetry: string;
+    reviewTranslateLabel: string;
+    reviewBlocks: Record<string, string>;
     reportLockWarning: string;
     usersNoUsersFound: string;
     bioPageTitle: string;
@@ -1765,10 +1822,9 @@ export interface Translations {
     empty: string;
     markAllRead: string;
     markAsRead: string;
+    unreadCount: string;
+    open: string;
     justNow: string;
-    biographyApproved: string;
-    biographyRejected: string;
-    biographyRejectedWithPassages: string;
     biographyAutoPublished: string;
     reviewAssigned: string;
   };
@@ -2534,6 +2590,18 @@ export const translations: Record<Language, Translations> = {
       noSuggestions: 'Select a section to get AI suggestions',
     },
     editor: {
+      authorCheck: {
+        show: 'Show',
+        hide: 'Hide',
+        title: 'A few points to look at before publishing',
+        intro: 'The automatic check has some minor doubts, so your biography has not been published yet. You can change these points and send it again, or ask a person to read it as it is.',
+        photo: 'Photo',
+        cover: 'Cover photo',
+        resend: 'Send again',
+        ask: 'Ask for a review',
+        asked: 'Request sent. A person will read your biography and we will let you know.',
+        textChanged: 'The biography has changed since the last check. Send it again.',
+      },
       checkGrammar: 'Check Grammar',
       needHelp: 'Need help?',
       summarize: 'Summarize',
@@ -3792,7 +3860,6 @@ export const translations: Record<Language, Translations> = {
       maintenanceLoadError: 'Could not load maintenance status.',
       maintenanceSaveError: 'Could not update maintenance status.',
       overviewViewAffected: 'View affected biographies',
-      reviewNoLanguages: 'No languages assigned — contact an administrator to receive review assignments.',
       reviewConflictTitle: 'Another reviewer is working on this',
       reviewConflictDescription: 'Another reviewer has this biography open. Proceeding will override their lock and submit your decision.',
       reviewConflictCancel: 'Cancel',
@@ -3800,6 +3867,65 @@ export const translations: Record<Language, Translations> = {
       reviewInReviewLabel: 'In review',
       reviewUndo: 'Undo',
       reviewPassagesRemaining: '{count} remaining',
+      reviewCauseFlagged: 'The automatic check raised a flag: read the whole text.',
+      reviewCauseFailed: 'The automatic check did not work: repeat it or read the whole text.',
+      reviewCauseTextChanged: 'The text changed during the check: repeat it.',
+      reviewCauseIncomplete: 'The check did not cover the whole text: repeat it or read everything.',
+      reviewChecking: 'Automatic check in progress',
+      reviewNoReader: 'No reviewer for this language',
+      reviewAssignedTo: 'Assigned to {name}',
+      reviewUnassigned: 'Not assigned',
+      reviewRetry: 'Repeat the check',
+      reviewRetryStarted: 'Check started. If the text passes, the biography is published automatically.',
+      reviewRetryError: 'The check could not start. Try again in a minute.',
+      reviewRetryNoCover: 'The cover photo is missing: the check cannot start.',
+      reviewNeedsNewCheck: 'Not published: the current text has not been checked. Repeat the check first.',
+      reviewSeverity1: 'Minor',
+      reviewSeverity2: 'Moderate',
+      reviewSeverity3: 'Serious',
+      reviewPassageApproved: 'Passage approved',
+      reviewPassageRejected: 'Passage rejected',
+      reviewPassageNoText: 'The check did not say which sentence: read the whole text.',
+      reviewPassageNotFound: '(not found in the text: look for it by hand)',
+      reviewOpenText: 'Read the text with the passages highlighted',
+      reviewTextNote: 'This is the whole text that will be published.',
+      reviewPhotosTitle: 'Photos',
+      reviewPhotosNote: 'Photos are checked automatically before publication, but the check can be wrong: look at them before approving.',
+      reviewPhotosError: 'Some photos could not be loaded. Reload the page before approving.',
+      reviewLanguageTitle: 'Not one of your languages',
+      reviewLanguageText: 'This text is in “{language}”, which is not among your review languages. Approve only if you really understood it.',
+      reviewLanguageProceed: 'Approve anyway',
+      reviewExpand: 'Show the flagged passages',
+      reviewCollapse: 'Hide the flagged passages',
+      reviewCausePhotos: 'Some photos could not be checked: repeat the check or look at all of them.',
+      reviewCauseAuthor: 'Minor doubts: the author asked for a person to decide.',
+      reviewCauseAfterRequest: 'Corrected after a request for changes: check that the correction is enough.',
+      reviewPhotoFlagged: 'The doubt is about this photo: open the text and photos to see it.',
+      reviewTranslate: 'Emergency translation',
+      reviewTranslateIntro: 'For use only when nobody who reads this language is available. A translation can soften or miss an offence: if in doubt, ask someone who knows the language.',
+      reviewTranslateReaders: 'These reviewers read this language: {names}. The normal way is to give them the case. Continue only if they are not available.',
+      reviewTranslateConfirm: 'They are not available: translate',
+      reviewTranslateProgress: 'Translating: part {done} of {total}',
+      reviewTranslateDone: 'Machine translation. Its use has been recorded in the case.',
+      reviewTranslateMissing: '(not translated: read the original)',
+      reviewTranslateError: 'The translation stopped. Try again.',
+      reviewTranslateNoCase: 'There is no open case for this biography: repeat the check from the queue first.',
+      reviewTranslateRetry: 'Continue the translation',
+      reviewTranslateLabel: 'Translation',
+      reviewBlocks: {
+        freeflow: 'Text',
+        final_version: 'Final version',
+        title_and_names: 'Title and names',
+        photo_captions: 'Photo captions',
+        life_events: 'Life events',
+        relations: 'Relations',
+        dedication: 'Dedication',
+        epigraph: 'Epigraph',
+        preface: 'Preface',
+        epilogue: 'Epilogue',
+        acknowledgements: 'Acknowledgements',
+        specific_credits: 'Credits',
+      },
       reportLockWarning: 'This report is assigned to another moderator.',
       usersNoUsersFound: 'No users found',
       bioPageTitle: 'All Biographies',
@@ -3937,10 +4063,9 @@ export const translations: Record<Language, Translations> = {
       empty: 'You have no notifications right now. Check back later.',
       markAllRead: 'Mark all as read',
       markAsRead: 'Mark as read',
+      unreadCount: '{count} unread',
+      open: 'Open',
       justNow: 'Just now',
-      biographyApproved: 'Your biography has been approved and published.',
-      biographyRejected: 'Your biography was returned for revision: ',
-      biographyRejectedWithPassages: 'Your biography needs revision. Passages flagged:\n{passages}\nReviewer note: {note}',
       biographyAutoPublished: 'Your biography has been reviewed and published automatically.',
       reviewAssigned: 'A biography has been assigned to you for review.',
     },
@@ -4666,6 +4791,18 @@ export const translations: Record<Language, Translations> = {
       noSuggestions: 'Seleziona una sezione per ottenere suggerimenti AI',
     },
     editor: {
+      authorCheck: {
+        show: 'Mostra',
+        hide: 'Nascondi',
+        title: 'Alcuni punti da guardare prima di pubblicare',
+        intro: 'Il controllo automatico ha qualche dubbio lieve, quindi la biografia non è ancora pubblicata. Puoi correggere questi punti e inviarla di nuovo, oppure chiedere che una persona la legga così com’è.',
+        photo: 'Foto',
+        cover: 'Foto di copertina',
+        resend: 'Invia di nuovo',
+        ask: 'Chiedi una revisione',
+        asked: 'Richiesta inviata. Una persona leggerà la biografia e ti avviseremo.',
+        textChanged: 'La biografia è cambiata dopo l’ultimo controllo. Inviala di nuovo.',
+      },
       checkGrammar: 'Controlla Grammatica',
       needHelp: 'Serve aiuto?',
       summarize: 'Riassumi',
@@ -5926,7 +6063,6 @@ export const translations: Record<Language, Translations> = {
       maintenanceLoadError: 'Impossibile caricare lo stato della manutenzione.',
       maintenanceSaveError: 'Impossibile aggiornare lo stato della manutenzione.',
       overviewViewAffected: 'Vedi biografie interessate',
-      reviewNoLanguages: 'Nessuna lingua assegnata — contatta un amministratore per ricevere assegnazioni di revisione.',
       reviewConflictTitle: 'Un altro revisore sta lavorando su questa biografia',
       reviewConflictDescription: 'Un altro revisore ha questa biografia aperta. Procedendo annullerai il suo blocco e invierai la tua decisione.',
       reviewConflictCancel: 'Annulla',
@@ -5934,6 +6070,65 @@ export const translations: Record<Language, Translations> = {
       reviewInReviewLabel: 'In revisione',
       reviewUndo: 'Annulla',
       reviewPassagesRemaining: '{count} rimanenti',
+      reviewCauseFlagged: 'Il controllo automatico ha dato un allarme: leggi tutto il testo.',
+      reviewCauseFailed: 'Il controllo automatico non è riuscito: ripetilo o leggi tutto il testo.',
+      reviewCauseTextChanged: 'Il testo è cambiato durante il controllo: ripetilo.',
+      reviewCauseIncomplete: 'Il controllo non ha coperto tutto il testo: ripetilo o leggilo per intero.',
+      reviewChecking: 'Controllo automatico in corso',
+      reviewNoReader: 'Nessun revisore per questa lingua',
+      reviewAssignedTo: 'Assegnata a {name}',
+      reviewUnassigned: 'Non assegnata',
+      reviewRetry: 'Ripeti il controllo',
+      reviewRetryStarted: 'Controllo avviato. Se il testo lo supera, la biografia si pubblica da sola.',
+      reviewRetryError: 'Non è stato possibile avviare il controllo. Riprova fra un minuto.',
+      reviewRetryNoCover: 'Manca la foto di copertina: il controllo non può partire.',
+      reviewNeedsNewCheck: 'Non pubblicata: il testo attuale non è stato controllato. Prima ripeti il controllo.',
+      reviewSeverity1: 'Lieve',
+      reviewSeverity2: 'Medio',
+      reviewSeverity3: 'Grave',
+      reviewPassageApproved: 'Passaggio approvato',
+      reviewPassageRejected: 'Passaggio rifiutato',
+      reviewPassageNoText: 'Il controllo non ha indicato la frase: leggi tutto il testo.',
+      reviewPassageNotFound: '(non trovato nel testo: cercalo a mano)',
+      reviewOpenText: 'Leggi il testo con i passaggi evidenziati',
+      reviewTextNote: 'Questo è tutto il testo che sarà pubblicato.',
+      reviewPhotosTitle: 'Foto',
+      reviewPhotosNote: 'Le foto sono controllate automaticamente prima della pubblicazione, ma il controllo può sbagliare: guardale prima di approvare.',
+      reviewPhotosError: 'Alcune foto non si sono caricate. Ricarica la pagina prima di approvare.',
+      reviewLanguageTitle: 'Non è una delle tue lingue',
+      reviewLanguageText: 'Questo testo è in «{language}», che non è fra le tue lingue di revisione. Approva solo se l’hai capito davvero.',
+      reviewLanguageProceed: 'Approva comunque',
+      reviewExpand: 'Mostra i passaggi segnalati',
+      reviewCollapse: 'Nascondi i passaggi segnalati',
+      reviewCausePhotos: 'Alcune foto non sono state controllate: ripeti il controllo o guardale tutte.',
+      reviewCauseAuthor: 'Dubbi lievi: l’autore ha chiesto che decida una persona.',
+      reviewCauseAfterRequest: 'Corretta dopo una richiesta di modifiche: controlla che la correzione basti.',
+      reviewPhotoFlagged: 'Il dubbio riguarda questa foto: apri testo e foto per vederla.',
+      reviewTranslate: 'Traduzione d’emergenza',
+      reviewTranslateIntro: 'Da usare solo se non è disponibile nessuno che legga questa lingua. Una traduzione può smorzare o perdere un’offesa: nel dubbio, chiedi a chi conosce la lingua.',
+      reviewTranslateReaders: 'Questi revisori leggono la lingua: {names}. La via normale è affidare il caso a loro. Continua solo se non sono disponibili.',
+      reviewTranslateConfirm: 'Non sono disponibili: traduci',
+      reviewTranslateProgress: 'Traduzione in corso: parte {done} di {total}',
+      reviewTranslateDone: 'Traduzione automatica. Il suo uso è registrato nel caso.',
+      reviewTranslateMissing: '(non tradotto: leggi l’originale)',
+      reviewTranslateError: 'La traduzione si è interrotta. Riprova.',
+      reviewTranslateNoCase: 'Questa biografia non ha un caso aperto: prima ripeti il controllo dalla coda.',
+      reviewTranslateRetry: 'Continua la traduzione',
+      reviewTranslateLabel: 'Traduzione',
+      reviewBlocks: {
+        freeflow: 'Testo',
+        final_version: 'Versione finale',
+        title_and_names: 'Titolo e nomi',
+        photo_captions: 'Didascalie delle foto',
+        life_events: 'Eventi della vita',
+        relations: 'Relazioni',
+        dedication: 'Dedica',
+        epigraph: 'Epigrafe',
+        preface: 'Prefazione',
+        epilogue: 'Epilogo',
+        acknowledgements: 'Ringraziamenti',
+        specific_credits: 'Crediti',
+      },
       reportLockWarning: 'Questa segnalazione è assegnata a un altro moderatore.',
       usersNoUsersFound: 'Nessun utente trovato',
       bioPageTitle: 'Tutte le Biografie',
@@ -6071,10 +6266,9 @@ export const translations: Record<Language, Translations> = {
       empty: 'Non hai notifiche al momento. Controlla più tardi.',
       markAllRead: 'Segna tutto come letto',
       markAsRead: 'Segna come letto',
+      unreadCount: '{count} da leggere',
+      open: 'Apri',
       justNow: 'Adesso',
-      biographyApproved: 'La tua biografia è stata approvata e pubblicata.',
-      biographyRejected: 'La tua biografia è stata restituita per revisione: ',
-      biographyRejectedWithPassages: 'La tua biografia richiede revisione. Passaggi segnalati:\n{passages}\nNota revisore: {note}',
       biographyAutoPublished: 'La tua biografia è stata revisionata e pubblicata automaticamente.',
       reviewAssigned: 'Una biografia ti è stata assegnata per la revisione.',
     },
@@ -6800,6 +6994,18 @@ export const translations: Record<Language, Translations> = {
       noSuggestions: 'S\u00e9lectionnez une section pour obtenir des suggestions IA',
     },
     editor: {
+      authorCheck: {
+        show: 'Afficher',
+        hide: 'Masquer',
+        title: 'Quelques points à regarder avant de publier',
+        intro: 'Le contrôle automatique a quelques doutes légers : votre biographie n’est donc pas encore publiée. Vous pouvez corriger ces points et l’envoyer à nouveau, ou demander qu’une personne la lise telle quelle.',
+        photo: 'Photo',
+        cover: 'Photo de couverture',
+        resend: 'Envoyer à nouveau',
+        ask: 'Demander une révision',
+        asked: 'Demande envoyée. Une personne lira votre biographie et nous vous préviendrons.',
+        textChanged: 'La biographie a changé depuis le dernier contrôle. Envoyez-la à nouveau.',
+      },
       checkGrammar: 'V\u00e9rifier la Grammaire',
       needHelp: 'Besoin d\'aide ?',
       summarize: 'R\u00e9sumer',
@@ -8061,7 +8267,6 @@ export const translations: Record<Language, Translations> = {
       maintenanceLoadError: 'Impossible de charger l’état de la maintenance.',
       maintenanceSaveError: 'Impossible de mettre à jour l’état de la maintenance.',
       overviewViewAffected: 'Voir les biographies concernées',
-      reviewNoLanguages: 'Aucune langue assignée — contactez un administrateur pour recevoir des attributions de révision.',
       reviewConflictTitle: 'Un autre réviseur travaille sur cette biographie',
       reviewConflictDescription: 'Un autre réviseur a cette biographie ouverte. En continuant, vous annulerez son verrou et soumettrez votre décision.',
       reviewConflictCancel: 'Annuler',
@@ -8069,6 +8274,65 @@ export const translations: Record<Language, Translations> = {
       reviewInReviewLabel: 'En révision',
       reviewUndo: 'Annuler',
       reviewPassagesRemaining: '{count} restants',
+      reviewCauseFlagged: 'Le contrôle automatique a donné une alerte : lisez tout le texte.',
+      reviewCauseFailed: 'Le contrôle automatique a échoué : relancez-le ou lisez tout le texte.',
+      reviewCauseTextChanged: 'Le texte a changé pendant le contrôle : relancez-le.',
+      reviewCauseIncomplete: 'Le contrôle n’a pas couvert tout le texte : relancez-le ou lisez-le en entier.',
+      reviewChecking: 'Contrôle automatique en cours',
+      reviewNoReader: 'Aucun réviseur pour cette langue',
+      reviewAssignedTo: 'Assignée à {name}',
+      reviewUnassigned: 'Non assignée',
+      reviewRetry: 'Relancer le contrôle',
+      reviewRetryStarted: 'Contrôle lancé. Si le texte le passe, la biographie est publiée automatiquement.',
+      reviewRetryError: 'Le contrôle n’a pas pu démarrer. Réessayez dans une minute.',
+      reviewRetryNoCover: 'La photo de couverture manque : le contrôle ne peut pas démarrer.',
+      reviewNeedsNewCheck: 'Non publiée : le texte actuel n’a pas été contrôlé. Relancez d’abord le contrôle.',
+      reviewSeverity1: 'Léger',
+      reviewSeverity2: 'Moyen',
+      reviewSeverity3: 'Grave',
+      reviewPassageApproved: 'Passage approuvé',
+      reviewPassageRejected: 'Passage rejeté',
+      reviewPassageNoText: 'Le contrôle n’a pas indiqué la phrase : lisez tout le texte.',
+      reviewPassageNotFound: '(introuvable dans le texte : cherchez-le à la main)',
+      reviewOpenText: 'Lire le texte avec les passages surlignés',
+      reviewTextNote: 'Voici tout le texte qui sera publié.',
+      reviewPhotosTitle: 'Photos',
+      reviewPhotosNote: 'Les photos sont contrôlées automatiquement avant la publication, mais le contrôle peut se tromper : regardez-les avant d’approuver.',
+      reviewPhotosError: 'Certaines photos n’ont pas pu être chargées. Rechargez la page avant d’approuver.',
+      reviewLanguageTitle: 'Ce n’est pas une de vos langues',
+      reviewLanguageText: 'Ce texte est en « {language} », qui ne fait pas partie de vos langues de révision. N’approuvez que si vous l’avez vraiment compris.',
+      reviewLanguageProceed: 'Approuver quand même',
+      reviewExpand: 'Afficher les passages signalés',
+      reviewCollapse: 'Masquer les passages signalés',
+      reviewCausePhotos: 'Certaines photos n’ont pas été contrôlées : répétez le contrôle ou regardez-les toutes.',
+      reviewCauseAuthor: 'Doutes légers : l’auteur a demandé qu’une personne décide.',
+      reviewCauseAfterRequest: 'Corrigée après une demande de modifications : vérifiez que la correction suffit.',
+      reviewPhotoFlagged: 'Le doute porte sur cette photo : ouvrez le texte et les photos pour la voir.',
+      reviewTranslate: 'Traduction d’urgence',
+      reviewTranslateIntro: 'À utiliser seulement si personne lisant cette langue n’est disponible. Une traduction peut atténuer ou perdre une offense : en cas de doute, demandez à quelqu’un qui connaît la langue.',
+      reviewTranslateReaders: 'Ces réviseurs lisent cette langue : {names}. La voie normale est de leur confier le cas. Continuez seulement s’ils ne sont pas disponibles.',
+      reviewTranslateConfirm: 'Ils ne sont pas disponibles : traduire',
+      reviewTranslateProgress: 'Traduction en cours : partie {done} sur {total}',
+      reviewTranslateDone: 'Traduction automatique. Son utilisation est enregistrée dans le cas.',
+      reviewTranslateMissing: '(non traduit : lisez l’original)',
+      reviewTranslateError: 'La traduction s’est interrompue. Réessayez.',
+      reviewTranslateNoCase: 'Cette biographie n’a pas de cas ouvert : répétez d’abord le contrôle depuis la file.',
+      reviewTranslateRetry: 'Continuer la traduction',
+      reviewTranslateLabel: 'Traduction',
+      reviewBlocks: {
+        freeflow: 'Texte',
+        final_version: 'Version finale',
+        title_and_names: 'Titre et noms',
+        photo_captions: 'Légendes des photos',
+        life_events: 'Événements de la vie',
+        relations: 'Relations',
+        dedication: 'Dédicace',
+        epigraph: 'Épigraphe',
+        preface: 'Préface',
+        epilogue: 'Épilogue',
+        acknowledgements: 'Remerciements',
+        specific_credits: 'Crédits',
+      },
       reportLockWarning: 'Ce signalement est assigné à un autre modérateur.',
       usersNoUsersFound: 'Aucun utilisateur trouvé',
       bioPageTitle: 'Toutes les Biographies',
@@ -8206,10 +8470,9 @@ export const translations: Record<Language, Translations> = {
       empty: 'Vous n\'avez aucune notification pour le moment. Revenez plus tard.',
       markAllRead: 'Tout marquer comme lu',
       markAsRead: 'Marquer comme lu',
+      unreadCount: '{count} non lues',
+      open: 'Ouvrir',
       justNow: 'À l\'instant',
-      biographyApproved: 'Votre biographie a été approuvée et publiée.',
-      biographyRejected: 'Votre biographie a été retournée pour révision : ',
-      biographyRejectedWithPassages: 'Votre biographie nécessite une révision. Passages signalés:\n{passages}\nNote du réviseur: {note}',
       biographyAutoPublished: 'Votre biographie a été révisée et publiée automatiquement.',
       reviewAssigned: 'Une biographie vous a été assignée pour révision.',
     },
@@ -8935,6 +9198,18 @@ export const translations: Record<Language, Translations> = {
       noSuggestions: 'W\u00e4hlen Sie einen Abschnitt, um KI-Vorschl\u00e4ge zu erhalten',
     },
     editor: {
+      authorCheck: {
+        show: 'Anzeigen',
+        hide: 'Ausblenden',
+        title: 'Einige Stellen vor der Veröffentlichung ansehen',
+        intro: 'Die automatische Prüfung hat einige leichte Zweifel, deshalb ist Ihre Biografie noch nicht veröffentlicht. Sie können diese Stellen ändern und sie erneut senden oder darum bitten, dass eine Person sie so liest, wie sie ist.',
+        photo: 'Foto',
+        cover: 'Titelfoto',
+        resend: 'Erneut senden',
+        ask: 'Um Prüfung bitten',
+        asked: 'Anfrage gesendet. Eine Person liest Ihre Biografie, und wir geben Ihnen Bescheid.',
+        textChanged: 'Die Biografie hat sich seit der letzten Prüfung geändert. Senden Sie sie erneut.',
+      },
       checkGrammar: 'Grammatik Pr\u00fcfen',
       needHelp: 'Hilfe n\u00f6tig?',
       summarize: 'Zusammenfassen',
@@ -10195,7 +10470,6 @@ export const translations: Record<Language, Translations> = {
       maintenanceLoadError: 'Wartungsstatus konnte nicht geladen werden.',
       maintenanceSaveError: 'Wartungsstatus konnte nicht aktualisiert werden.',
       overviewViewAffected: 'Betroffene Biografien anzeigen',
-      reviewNoLanguages: 'Keine Sprachen zugewiesen — wenden Sie sich an einen Administrator für Prüfaufträge.',
       reviewConflictTitle: 'Ein anderer Prüfer arbeitet an dieser Biografie',
       reviewConflictDescription: 'Ein anderer Prüfer hat diese Biografie geöffnet. Wenn Sie fortfahren, wird dessen Sperre aufgehoben und Ihre Entscheidung übermittelt.',
       reviewConflictCancel: 'Abbrechen',
@@ -10203,6 +10477,65 @@ export const translations: Record<Language, Translations> = {
       reviewInReviewLabel: 'In Prüfung',
       reviewUndo: 'Rückgängig',
       reviewPassagesRemaining: '{count} verbleibend',
+      reviewCauseFlagged: 'Die automatische Prüfung hat Alarm geschlagen: Lesen Sie den ganzen Text.',
+      reviewCauseFailed: 'Die automatische Prüfung ist fehlgeschlagen: Wiederholen Sie sie oder lesen Sie den ganzen Text.',
+      reviewCauseTextChanged: 'Der Text hat sich während der Prüfung geändert: Wiederholen Sie sie.',
+      reviewCauseIncomplete: 'Die Prüfung hat nicht den ganzen Text erfasst: Wiederholen Sie sie oder lesen Sie alles.',
+      reviewChecking: 'Automatische Prüfung läuft',
+      reviewNoReader: 'Niemand für diese Sprache',
+      reviewAssignedTo: 'Zugewiesen an {name}',
+      reviewUnassigned: 'Nicht zugewiesen',
+      reviewRetry: 'Prüfung wiederholen',
+      reviewRetryStarted: 'Prüfung gestartet. Besteht der Text sie, wird die Biografie automatisch veröffentlicht.',
+      reviewRetryError: 'Die Prüfung konnte nicht gestartet werden. Versuchen Sie es in einer Minute erneut.',
+      reviewRetryNoCover: 'Das Titelbild fehlt: Die Prüfung kann nicht starten.',
+      reviewNeedsNewCheck: 'Nicht veröffentlicht: Der aktuelle Text wurde nicht geprüft. Wiederholen Sie zuerst die Prüfung.',
+      reviewSeverity1: 'Gering',
+      reviewSeverity2: 'Mittel',
+      reviewSeverity3: 'Schwer',
+      reviewPassageApproved: 'Passage genehmigt',
+      reviewPassageRejected: 'Passage abgelehnt',
+      reviewPassageNoText: 'Die Prüfung hat den Satz nicht genannt: Lesen Sie den ganzen Text.',
+      reviewPassageNotFound: '(im Text nicht gefunden: bitte von Hand suchen)',
+      reviewOpenText: 'Text mit markierten Stellen lesen',
+      reviewTextNote: 'Das ist der gesamte Text, der veröffentlicht wird.',
+      reviewPhotosTitle: 'Fotos',
+      reviewPhotosNote: 'Fotos werden vor der Veröffentlichung automatisch geprüft, aber die Prüfung kann sich irren: Sehen Sie sie vor der Freigabe an.',
+      reviewPhotosError: 'Einige Fotos konnten nicht geladen werden. Laden Sie die Seite vor der Freigabe neu.',
+      reviewLanguageTitle: 'Keine Ihrer Sprachen',
+      reviewLanguageText: 'Dieser Text ist in „{language}“, das nicht zu Ihren Prüfsprachen gehört. Geben Sie ihn nur frei, wenn Sie ihn wirklich verstanden haben.',
+      reviewLanguageProceed: 'Trotzdem genehmigen',
+      reviewExpand: 'Markierte Stellen anzeigen',
+      reviewCollapse: 'Markierte Stellen ausblenden',
+      reviewCausePhotos: 'Einige Fotos wurden nicht geprüft: Wiederholen Sie die Prüfung oder sehen Sie sich alle an.',
+      reviewCauseAuthor: 'Leichte Zweifel: Es wurde um die Entscheidung einer Person gebeten.',
+      reviewCauseAfterRequest: 'Nach einer Änderungsanfrage korrigiert: Prüfen Sie, ob die Korrektur ausreicht.',
+      reviewPhotoFlagged: 'Der Zweifel betrifft dieses Foto: Öffnen Sie Text und Fotos, um es zu sehen.',
+      reviewTranslate: 'Notübersetzung',
+      reviewTranslateIntro: 'Nur verwenden, wenn niemand verfügbar ist, der diese Sprache liest. Eine Übersetzung kann eine Beleidigung abschwächen oder übersehen: Fragen Sie im Zweifel jemanden, der die Sprache kennt.',
+      reviewTranslateReaders: 'Diese Personen lesen die Sprache: {names}. Normalerweise wird ihnen der Fall übergeben. Fahren Sie nur fort, wenn sie nicht verfügbar sind.',
+      reviewTranslateConfirm: 'Nicht verfügbar: übersetzen',
+      reviewTranslateProgress: 'Übersetzung läuft: Teil {done} von {total}',
+      reviewTranslateDone: 'Automatische Übersetzung. Ihre Verwendung ist im Fall vermerkt.',
+      reviewTranslateMissing: '(nicht übersetzt: Original lesen)',
+      reviewTranslateError: 'Die Übersetzung wurde unterbrochen. Versuchen Sie es erneut.',
+      reviewTranslateNoCase: 'Zu dieser Biografie gibt es keinen offenen Fall: Wiederholen Sie zuerst die Prüfung in der Warteschlange.',
+      reviewTranslateRetry: 'Übersetzung fortsetzen',
+      reviewTranslateLabel: 'Übersetzung',
+      reviewBlocks: {
+        freeflow: 'Text',
+        final_version: 'Endfassung',
+        title_and_names: 'Titel und Namen',
+        photo_captions: 'Bildunterschriften',
+        life_events: 'Lebensereignisse',
+        relations: 'Beziehungen',
+        dedication: 'Widmung',
+        epigraph: 'Epigraph',
+        preface: 'Vorwort',
+        epilogue: 'Epilog',
+        acknowledgements: 'Danksagung',
+        specific_credits: 'Mitwirkende',
+      },
       reportLockWarning: 'Dieser Bericht ist einem anderen Moderator zugewiesen.',
       usersNoUsersFound: 'Keine Benutzer gefunden',
       bioPageTitle: 'Alle Biografien',
@@ -10340,10 +10673,9 @@ export const translations: Record<Language, Translations> = {
       empty: 'Sie haben zurzeit keine Benachrichtigungen. Schauen Sie später wieder vorbei.',
       markAllRead: 'Alle als gelesen markieren',
       markAsRead: 'Als gelesen markieren',
+      unreadCount: '{count} ungelesen',
+      open: 'Öffnen',
       justNow: 'Gerade eben',
-      biographyApproved: 'Ihre Biografie wurde genehmigt und veröffentlicht.',
-      biographyRejected: 'Ihre Biografie wurde zur Überarbeitung zurückgesandt: ',
-      biographyRejectedWithPassages: 'Ihre Biografie muss überarbeitet werden. Markierte Passagen:\n{passages}\nHinweis des Prüfers: {note}',
       biographyAutoPublished: 'Ihre Biografie wurde automatisch geprüft und veröffentlicht.',
       reviewAssigned: 'Eine Biografie wurde Ihnen zur Überprüfung zugewiesen.',
     },

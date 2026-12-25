@@ -7,6 +7,8 @@ export interface UserNotification {
   user_id: string;
   message: string;
   is_read: boolean;
+  /** Percorso interno a cui porta la notifica. */
+  link?: string | null;
   created_at: string;
 }
 

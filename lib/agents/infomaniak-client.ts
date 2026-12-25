@@ -24,6 +24,8 @@ import {
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
   content: string;
+  /** Immagini (`data:image/...;base64,...`) da far leggere insieme al testo. */
+  images?: string[];
   tool_call_id?: string;
   name?: string;
   tool_calls?: ToolCall[];
@@ -116,12 +118,24 @@ export function extractTextContent(content: unknown): string {
   return content == null ? '' : String(content);
 }
 
+/** Formato di Infomaniak per testo e immagini nello stesso messaggio. */
+function toApiMessage({ images, ...message }: ChatMessage): Record<string, unknown> {
+  if (!images?.length) return message;
+  return {
+    ...message,
+    content: [
+      { type: 'text', text: message.content },
+      ...images.map((url) => ({ type: 'image_url', image_url: { url } })),
+    ],
+  };
+}
+
 function buildPayload(options: ChatOptions, model: string, stream: boolean): Record<string, unknown> {
   const role = options.role ?? 'coach';
   const params = getModelParams(role);
   const payload: Record<string, unknown> = {
     model,
-    messages: options.messages,
+    messages: options.messages.map(toApiMessage),
     max_tokens: options.max_tokens ?? params.max_tokens,
     temperature: options.temperature ?? params.temperature,
     stream,

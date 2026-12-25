@@ -4,7 +4,9 @@ import type { ReportOrigin, ReportType } from '@/lib/moderation/types';
 import { notifyAuthorPublicationEmail } from '@/lib/server/email/publication-helpers';
 import { sendTemplateEmail } from '@/lib/server/email';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
+import { NOTICES, insertNotification, reportLink, textFor } from '@/lib/server/notifications';
 import { PLATFORM_STAFF_ROLES } from '@/lib/server/staff-roles';
+import { normalizeEmailLocale } from '@shared/email/locale';
 
 type AnyClient = SupabaseClient<any, any, any>;
 
@@ -36,21 +38,23 @@ async function notifyImmediateReviewers(
   const { data: staff } = await svc
     .from('profiles')
     .select('id, email, language')
-    .in('role', [...PLATFORM_STAFF_ROLES]);
+    .in('role', [...PLATFORM_STAFF_ROLES])
+    .eq('account_status', 'active');
 
   for (const person of staff ?? []) {
     const row = person as { id: string; email?: string | null; language?: string | null };
     try {
-      await svc.from('user_notifications').insert({
-        user_id: row.id,
-        message: 'High-priority report: the biography was suspended pending verification.',
+      await insertNotification(svc, {
+        userId: row.id,
+        message: textFor(NOTICES.urgentReport, normalizeEmailLocale(row.language)),
+        link: reportLink(reportId),
       });
       if (row.email) {
         await sendTemplateEmail({
           to: row.email,
           templateId: 'report_immediate_reviewer',
           locale: row.language,
-          vars: { biographyId },
+          vars: { biographyId, casePath: reportLink(reportId) },
           idempotencyKey: `report-immediate-reviewer/${row.id}/${reportId}`,
         });
       }

@@ -63,20 +63,26 @@ export async function sendTransactionalEmail(params: SendEmailParams): Promise<S
     Authorization: `Bearer ${apiKey}`,
     'Content-Type': 'application/json',
   };
-  if (params.idempotencyKey) {
-    headers['Idempotency-Key'] = params.idempotencyKey;
-  }
+  // Senza una chiave propria se ne usa una per questo invio: il secondo tentativo non raddoppia l'email.
+  headers['Idempotency-Key'] = params.idempotencyKey ?? globalThis.crypto.randomUUID();
 
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      from,
-      to: [params.to],
-      subject: rendered.subject,
-      html: rendered.html,
-    }),
-  });
+  const post = () =>
+    fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        from,
+        to: [params.to],
+        subject: rendered.subject,
+        html: rendered.html,
+      }),
+    });
+
+  let res = await post();
+  if (res.status === 429 || res.status >= 500) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    res = await post();
+  }
 
   if (!res.ok) {
     const text = await res.text();
