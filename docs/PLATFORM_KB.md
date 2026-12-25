@@ -1,6 +1,6 @@
 # Biography Library — Platform Knowledge Base
 
-Version: 1.36 — 2026-12-25
+Version: 1.37 — 2026-12-25
 
 <!-- internal -->
 Reference language: English. Echo, Help, and platform assistants answer in the user's language using these facts. Update this file whenever product rules or UX change, then run `npm run kb:sync`.
@@ -60,7 +60,7 @@ Updated texts: when the privacy notice or the Terms change substantially, the ap
 Completion deadline: `biographies.completion_due_at`, set by the database on insert or by `record_legal_acceptance`. `runCompletionDeadlines` (daily, `/api/cron/report-deadlines`) sends notices at three months, one month and expiry, then sets `is_frozen` with `frozen_reason = 'deadline'`. Link-only, published and translated biographies are exempt. Staff can grant 6 more months from Admin, Biographies. The invitation to donate appears at each new session only while `/support-us` is live, never in the editor or in «Tell», until staff marks the person as supporter in Admin, Users.
 <!-- /internal -->
 
-What’s new: when an important feature arrives, Home shows a notice that explains it. It stays until you choose “Got it”, on each device you use.
+What’s new: when an important feature arrives, Home shows a notice that explains it. It stays until you choose “Got it”, on each device you use. If several are waiting, you see the latest one, and “See earlier news” opens the others.
 
 <!-- internal -->
 Not available for staff accounts.
@@ -143,6 +143,8 @@ The import keeps the text before the first heading, line breaks, accented letter
 “Choose an audio recording” takes a voice message or a recording made outside the app: the most common phone formats (M4A, MP3, WAV, OGG, AMR and others), up to 2 hours and 300 MB, one at a time. A long recording is divided at the pauses, turned into text and shown as a preview before you add it to the page. In “Tell”, under each question, “Use a recording I already have” does the same and the text goes into that topic. Our server in Switzerland converts the file and deletes it straight afterwards; Infomaniak turns it into text. AI features must be on.
 
 Files of a published biography. The final PDF, the text file and the Word file are created just after publication, because only then do they have a date and a permanent address: they can take a few minutes. They open only for people who can read the biography. When the biography becomes private, goes back to draft or is deleted, the link no longer opens them.
+
+The name in the record. The last page of the book and the preserved files carry a record with the person’s name. In an autobiography it is the author’s name; in a memorial it is the person remembered. To write your own name differently, open Tools, My details: the title of the book does not change.
 
 <!-- internal -->
 Ask first whether to keep the original cover. Do not stretch mismatched covers. If the PDF is only a photograph or a scan, say so clearly and do not promise handwriting recognition. Do not invent chapters.

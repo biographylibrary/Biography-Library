@@ -204,7 +204,7 @@ describe('dashboard: creazione della biografia', () => {
     const [row] = await insert('authenticated', U.fresh, 'biographies', built.payload);
     const imported = '<h1>Infanzia</h1><p>Sono nata vicino al fiume.</p>';
     const save = buildEditorSavePayload({
-      fields: { title: 'Vita', author_name: 'Anna', content: {}, content_freeflow: imported, name_as_written: 'Vita' },
+      fields: { title: 'Vita', author_name: 'Anna', content: {}, content_freeflow: imported },
       isMemorial: false,
       visibility: 'private',
       biographyMode: 'freeflow',
@@ -236,7 +236,6 @@ describe('editor: scrivere, completare, condividere, licenza, visibilità, foto'
         author_name: 'Anna',
         content: { childhood: { text: '<p>Il fiume</p>' } },
         content_freeflow: '<p>Il fiume e la casa.</p>',
-        name_as_written: 'Bozza',
       },
       isMemorial: false,
       visibility: 'private',
@@ -253,7 +252,7 @@ describe('editor: scrivere, completare, condividere, licenza, visibilità, foto'
 
   it('salva un memoriale col nome del soggetto', async () => {
     const payload = buildEditorSavePayload({
-      fields: { title: 'Francesco', subject_name: 'Francesco', author_name: 'Maria', content: {}, content_freeflow: '<p>Ricordo.</p>', name_as_written: 'Francesco' },
+      fields: { title: 'Francesco', subject_name: 'Francesco', author_name: 'Maria', content: {}, content_freeflow: '<p>Ricordo.</p>' },
       isMemorial: true,
       visibility: 'link-only',
       biographyMode: 'freeflow',

@@ -7,7 +7,8 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 
 interface PermanenceDialogProps {
   biographyId: string;
-  nameAsWritten: string;
+  /** Autobiografia: nome dell'autore. Memorial: persona ricordata, che è anche il titolo. */
+  defaultName: string;
   recordLanguageTag: string | null;
   recordScript: string | null;
   biographyType: 'autobiography' | 'memorial';
@@ -19,7 +20,7 @@ interface PermanenceDialogProps {
 
 export function PermanenceDialog({
   biographyId,
-  nameAsWritten,
+  defaultName,
   recordLanguageTag,
   recordScript,
   biographyType,
@@ -44,7 +45,7 @@ export function PermanenceDialog({
       {open && (
         <PermanencePanel
           biographyId={biographyId}
-          nameAsWritten={nameAsWritten}
+          defaultName={defaultName}
           recordLanguageTag={recordLanguageTag}
           recordScript={recordScript}
           showDeath={biographyType === 'memorial'}

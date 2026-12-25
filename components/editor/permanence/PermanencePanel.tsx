@@ -40,7 +40,8 @@ import { toast } from 'sonner';
 
 interface PermanencePanelProps {
   biographyId: string;
-  nameAsWritten: string;
+  /** Autobiografia: nome dell'autore. Memorial: persona ricordata, che è anche il titolo. */
+  defaultName: string;
   recordLanguageTag: string | null;
   recordScript: string | null;
   /** Death is only for memorials. Autobiographies never show or save it. */
@@ -283,7 +284,7 @@ function RelationBlock({
 
 export function PermanencePanel({
   biographyId,
-  nameAsWritten,
+  defaultName,
   recordLanguageTag,
   recordScript,
   showDeath = false,
@@ -296,7 +297,7 @@ export function PermanencePanel({
   const p = t.permanence;
   const recordLang = toUiLang(recordLanguageTag || language);
 
-  const [name, setName] = useState(nameAsWritten);
+  const [name, setName] = useState(defaultName);
   const [romanized, setRomanized] = useState('');
   const [romanizationSystem, setRomanizationSystem] = useState('');
   const [birth, setBirth] = useState<EventFormState>(emptyEventForm);
@@ -311,8 +312,8 @@ export function PermanencePanel({
   const showRomanization = Boolean(recordScript && recordScript !== 'Latn');
 
   useEffect(() => {
-    setName(nameAsWritten);
-  }, [nameAsWritten]);
+    setName(defaultName);
+  }, [defaultName]);
 
   useEffect(() => {
     let cancelled = false;
@@ -372,7 +373,9 @@ export function PermanencePanel({
       const { error: bioError } = await supabase
         .from('biographies')
         .update({
-          name_as_written: nameNfc,
+          // Uguale al nome abituale non si scrive: così segue le correzioni fatte lì. In un
+          // memorial il nome è il titolo, che onNameSaved aggiorna.
+          name_as_written: !isAutobiography || nameNfc === nfcTrim(defaultName) ? null : nameNfc,
           name_romanized: showRomanization ? nfcNullable(romanized) : null,
           romanization_system: showRomanization ? nfcNullable(romanizationSystem) : null,
         })
@@ -546,6 +549,7 @@ export function PermanencePanel({
     deletedRelationIds,
     disabled,
     name,
+    defaultName,
     onNameSaved,
     p.nameRequired,
     p.saved,

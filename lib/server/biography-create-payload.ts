@@ -60,8 +60,6 @@ export function buildBiographyInsertPayload(
     }
   }
 
-  const nameAsWritten = biographyType === 'memorial' ? subjectName || title : title;
-
   const payload: Record<string, unknown> = {
     user_id: userId,
     title,
@@ -77,7 +75,6 @@ export function buildBiographyInsertPayload(
     record_script: language.script,
     record_direction: language.direction,
     record_language_endonym: language.endonym,
-    name_as_written: nameAsWritten,
   };
 
   if (visibility === 'public' && rightsUri) {

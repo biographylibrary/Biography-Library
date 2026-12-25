@@ -1,7 +1,7 @@
 {
   "id": "/",
   "name": "Biography Library",
-  "short_name": "BioLib",
+  "short_name": "Biography",
   "description": "Because every life deserves to be remembered",
   "start_url": "/",
   "scope": "/",

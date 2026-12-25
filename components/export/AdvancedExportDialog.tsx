@@ -366,7 +366,7 @@ export function AdvancedExportDialog({
       record_script: row?.record_script ?? 'Latn',
       record_direction: row?.record_direction ?? 'ltr',
       record_language_endonym: row?.record_language_endonym ?? null,
-      name_as_written: row?.name_as_written ?? bioLike.title,
+      name_as_written: row?.name_as_written ?? null,
       name_romanized: row?.name_romanized ?? null,
       title: row?.title ?? bioLike.title,
       author_name: row?.author_name ?? bioLike.author_name,

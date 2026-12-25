@@ -186,7 +186,7 @@ La pagina di lettura usa `.rich-text`; `prose` e `not-prose` non esistono (il pl
 - **Header:** `ConditionalHeader` (fisso in alto).
 - **Main:** `flex-1 overflow-auto min-h-0`.
 - **Footer:** sempre visibile in fondo.
-- **PWA:** prompt install + `manifest.json` (`short_name`: BioLib).
+- **PWA:** prompt install + `manifest.json` (`short_name`: Biography, il nome sotto l’icona; «Biography Library» dove c’è spazio).
 
 ---
 

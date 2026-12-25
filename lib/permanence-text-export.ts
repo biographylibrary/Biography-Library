@@ -300,5 +300,5 @@ export async function downloadPermanencePlainText(
   );
   const date = new Date().toISOString().split('T')[0];
   const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-  saveAs(blob, `${exportFileBase(bio.name_as_written || bio.title)}_${date}.txt`);
+  saveAs(blob, `${exportFileBase(bio.title)}_${date}.txt`);
 }

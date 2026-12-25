@@ -208,7 +208,7 @@ export function buildEditionInsertRow(input: {
     title: nfc(input.original.title),
     author_name: nfc(input.original.author_name),
     subject_name: input.original.subject_name != null ? nfc(input.original.subject_name) : null,
-    name_as_written: input.original.name_as_written != null ? nfc(input.original.name_as_written) : nfc(input.original.title),
+    name_as_written: input.original.name_as_written != null ? nfc(input.original.name_as_written) : null,
     name_given: input.original.name_given != null ? nfc(input.original.name_given) : null,
     name_family: input.original.name_family != null ? nfc(input.original.name_family) : null,
     name_order: input.original.name_order,

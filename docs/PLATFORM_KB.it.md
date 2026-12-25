@@ -1,6 +1,6 @@
 # Biography Library — Base di conoscenza della piattaforma
 
-Version: 1.36 — 2026-12-25
+Version: 1.37 — 2026-12-25
 
 <!-- internal -->
 Lingua di questa traduzione: italiano. Allineare a docs/PLATFORM_KB.md (EN). Dopo ogni modifica: npm run kb:sync.
@@ -38,7 +38,7 @@ La tua voce: nelle Impostazioni puoi firmare un consenso scritto per conservare 
 
 Testi aggiornati: quando l’informativa sulla privacy o i Termini cambiano in modo sostanziale, l’app ti chiede di accettarli. Senza accettare puoi comunque leggere e scaricare la tua biografia o eliminare l’account.
 
-Novità: quando arriva una funzione importante, la Home mostra un avviso che la spiega. Resta finché non scegli «Ho capito», su ogni dispositivo che usi.
+Novità: quando arriva una funzione importante, la Home mostra un avviso che la spiega. Resta finché non scegli «Ho capito», su ogni dispositivo che usi. Se ce n’è più di uno, vedi il più recente e «Vedi le novità precedenti» apre gli altri.
 
 <!-- internal -->
 Non è disponibile per gli account dello staff.
@@ -117,6 +117,8 @@ L'importazione conserva il testo prima del primo titolo, gli a capo, le lettere 
 «Scegli una registrazione audio» accetta un messaggio vocale o una registrazione fatta fuori dall’app: i formati più comuni dei telefoni (M4A, MP3, WAV, OGG, AMR e altri), fino a 2 ore e 300 MB, una alla volta. Una registrazione lunga viene divisa nelle pause, trasformata in testo e mostrata in anteprima prima di aggiungerla al foglio. In «Racconta», sotto ogni domanda, «Uso una registrazione che ho già» fa la stessa cosa e il testo va in quell’argomento. Il file viene convertito dal nostro server, in Svizzera, che lo cancella subito dopo; lo trasforma in testo Infomaniak. Servono le funzioni di intelligenza artificiale attive.
 
 File di una biografia pubblicata. Il PDF definitivo, il file di testo e il file Word si creano subito dopo la pubblicazione, perché solo allora hanno una data e un indirizzo permanente: può volerci qualche minuto. Si aprono solo per chi può leggere la biografia. Se la biografia diventa privata, torna in bozza o viene eliminata, il collegamento non li apre più.
+
+Il nome nella scheda. L’ultima pagina del libro e i file conservati riportano una scheda con il nome della persona. In un’autobiografia è il nome dell’autore; in un memorial è la persona ricordata. Per scrivere il tuo nome in modo diverso apri Strumenti, I miei dati: il titolo del libro non cambia.
 
 ## translations
 <!-- public-title: Traduzioni -->

@@ -1,6 +1,6 @@
 # Biography Library — Plattform-Wissensbasis
 
-Version: 1.36 — 2026-12-25
+Version: 1.37 — 2026-12-25
 
 <!-- internal -->
 Sprache dieser Übersetzung: Deutsch. An docs/PLATFORM_KB.md (EN) ausrichten. Nach jeder Änderung: npm run kb:sync.
@@ -38,7 +38,7 @@ Ihre Stimme: In den Einstellungen können Sie eine schriftliche Einwilligung unt
 
 Aktualisierte Texte: Wenn sich die Datenschutzerklärung oder die Nutzungsbedingungen wesentlich ändern, bittet die App um Ihre Zustimmung. Ohne Zustimmung können Sie Ihre Biografie weiterhin lesen und herunterladen oder Ihr Konto löschen.
 
-Neuigkeiten: Wenn eine wichtige Funktion hinzukommt, zeigt Home einen Hinweis, der sie erklärt. Er bleibt, bis Sie «Verstanden» wählen, auf jedem Gerät, das Sie verwenden.
+Neuigkeiten: Wenn eine wichtige Funktion hinzukommt, zeigt Home einen Hinweis, der sie erklärt. Er bleibt, bis Sie «Verstanden» wählen, auf jedem Gerät, das Sie verwenden. Gibt es mehrere, sehen Sie den neuesten, und «Frühere Neuigkeiten ansehen» öffnet die anderen.
 
 <!-- internal -->
 Für Team-Konten nicht verfügbar.
@@ -117,6 +117,8 @@ Der Import behält den Text vor der ersten Überschrift, Zeilenumbrüche, Umlaut
 «Audioaufnahme auswählen» nimmt eine Sprachnachricht oder eine ausserhalb der App gemachte Aufnahme an: die gängigsten Formate von Telefonen (M4A, MP3, WAV, OGG, AMR und andere), bis zu 2 Stunden und 300 MB, jeweils eine. Eine lange Aufnahme wird in den Pausen geteilt, in Text umgewandelt und als Vorschau gezeigt, bevor Sie sie der Seite hinzufügen. In «Erzählen» macht unter jeder Frage «Eine vorhandene Aufnahme verwenden» dasselbe, und der Text kommt zu diesem Thema. Unser Server in der Schweiz wandelt die Datei um und löscht sie gleich danach; Infomaniak macht daraus den Text. Die KI-Funktionen müssen eingeschaltet sein.
 
 Dateien einer veröffentlichten Biografie. Das endgültige PDF, die Textdatei und die Word-Datei entstehen gleich nach der Veröffentlichung, weil sie erst dann ein Datum und eine dauerhafte Adresse haben: Das kann einige Minuten dauern. Sie öffnen sich nur für Personen, die die Biografie lesen dürfen. Wird die Biografie privat, wieder zum Entwurf oder gelöscht, öffnet der Link sie nicht mehr.
+
+Der Name im Datenblatt. Die letzte Seite des Buches und die aufbewahrten Dateien enthalten ein Datenblatt mit dem Namen der Person. In einer Autobiografie ist es der Name des Autors, in einem Memorial die Person, an die erinnert wird. Um Ihren Namen anders zu schreiben, öffnen Sie Werkzeuge, Meine Angaben: Der Buchtitel ändert sich nicht.
 
 ## translations
 <!-- public-title: Übersetzungen -->
