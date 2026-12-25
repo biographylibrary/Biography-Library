@@ -9,10 +9,8 @@ import {
 
 const ALLOWED_ROLES = new Set(['user', 'reviewer', 'admin', 'super_admin']);
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: { userId: string } }
-) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ userId: string }> }) {
+  const params = await props.params;
   const targetId = params.userId;
   const ctx = await getCallerStaffContext(req);
   if (!ctx || ctx.role !== 'super_admin') {

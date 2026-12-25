@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { patchOnboarding } from '@/lib/onboarding/onboarding-client';
 import { AppVersion } from '@/components/settings/AppVersion';
+import { VoiceClips } from '@/components/settings/VoiceClips';
 import { TrustedDevices } from '@/components/settings/TrustedDevices';
 import { deleteAccount } from '@/lib/biographies';
 import { deleteAllRecordings } from '@/lib/echo/recording-store';
@@ -296,6 +297,8 @@ export default function SettingsPage() {
           <SectionHeading>{t.trustedDevices.title}</SectionHeading>
           <TrustedDevices />
         </section>
+
+        <VoiceClips heading={<SectionHeading>{t.voiceClips.title}</SectionHeading>} />
 
         <section className="space-y-2">
           <SectionHeading>{t.accountSettings.account}</SectionHeading>

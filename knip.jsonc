@@ -3,7 +3,8 @@
 
   // Punti d'ingresso che Next.js non conosce: le Edge Function girano su Deno,
   // gli script si lanciano a mano.
-  "entry": ["supabase/functions/*/index.ts", "scripts/*.mjs", "scripts/migrate/*.mjs", "scripts/*.ts"],
+  // `public/sw.js` lo chiede il browser, `backup-storage.cjs` lo esegue run-backup-cron.sh.
+  "entry": ["supabase/functions/*/index.ts", "public/sw.js", "scripts/*.mjs", "scripts/*.cjs", "scripts/migrate/*.mjs", "scripts/*.ts"],
 
   "ignore": [
     "components/ui/**", // libreria shadcn: presente per intero, usata in parte

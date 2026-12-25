@@ -45,6 +45,7 @@ interface UserRow {
   email: string | null;
   role: UserRole;
   account_status: AccountStatus;
+  supporter_since: string | null;
   created_at: string;
   biography_count: number;
 }
@@ -130,7 +131,7 @@ export default function AdminUsersPage() {
 
       const full = await supabase
         .from('profiles')
-        .select('id, name, email, role, account_status, created_at')
+        .select('id, name, email, role, account_status, supporter_since, created_at')
         .order('created_at', { ascending: false });
 
       if (full.error) {
@@ -177,6 +178,7 @@ export default function AdminUsersPage() {
           email: string | null;
           role: string;
           account_status?: string;
+          supporter_since?: string | null;
           created_at: string;
         };
         return {
@@ -185,6 +187,7 @@ export default function AdminUsersPage() {
           email: row.email ?? null,
           role: row.role as UserRole,
           account_status: (row.account_status ?? 'active') as AccountStatus,
+          supporter_since: row.supporter_since ?? null,
           created_at: row.created_at,
           biography_count: countMap[row.id] ?? 0,
         };
@@ -331,6 +334,28 @@ export default function AdminUsersPage() {
       if (u.account_status === 'waitlist') next[u.id] = true;
     }
     setSelectedIds(next);
+  }
+
+  async function toggleSupporter(target: UserRow) {
+    setAccountActionLoading(target.id);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`/api/admin/users/${target.id}/supporter`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${session?.access_token ?? ''}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ supporter: !target.supporter_since }),
+      });
+      if (!res.ok) throw new Error('request_failed');
+      const { supporter_since } = (await res.json()) as { supporter_since: string | null };
+      setUsers((prev) => prev.map((u) => (u.id === target.id ? { ...u, supporter_since } : u)));
+    } catch {
+      toast({ title: t.toast.requestFailed, variant: 'destructive' });
+    } finally {
+      setAccountActionLoading(null);
+    }
   }
 
   function selectOldestWaitlist() {
@@ -712,6 +737,11 @@ export default function AdminUsersPage() {
                                   ? t.admin.usersStatusWaitlist
                                   : t.admin.usersStatusActive}
                             </Badge>
+                            {u.supporter_since && (
+                              <Badge variant="outline" className="ml-1">
+                                {t.admin.usersSupporter}
+                              </Badge>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell text-xs">
                             {formatDate(u.created_at)}
@@ -731,6 +761,17 @@ export default function AdminUsersPage() {
                                   {isSavingThis ? '…' : t.admin.usersSaveRole}
                                 </Button>
                               )}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-auto min-h-8 whitespace-normal text-xs"
+                                disabled={busyAccount}
+                                onClick={() => void toggleSupporter(u)}
+                              >
+                                {u.supporter_since
+                                  ? t.admin.usersSupporterRemove
+                                  : t.admin.usersSupporterAdd}
+                              </Button>
                               {manage && (
                                 <div className="flex items-center justify-end gap-0.5">
                                   {u.account_status === 'active' ? (

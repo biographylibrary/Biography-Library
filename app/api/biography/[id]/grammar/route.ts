@@ -49,7 +49,8 @@ export const dynamic = 'force-dynamic';
  * il proprietario con account attivo e biografia non congelata, oppure lo staff.
  * Il testo arriva nel corpo perché l'autore corregge anche testo non ancora salvato.
  */
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const auth = await getAuthenticatedUser(req);
   if ('error' in auth) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });

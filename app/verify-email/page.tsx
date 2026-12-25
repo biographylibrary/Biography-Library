@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
@@ -16,7 +16,16 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { postLoginPath } from '@/lib/waitlist';
 import { brandHex } from '@/lib/ui-palette';
 
+/** L'indirizzo si conosce solo nel browser: senza Suspense la pagina non si può generare in anticipo. */
 export default function VerifyEmailPage() {
+  return (
+    <Suspense>
+      <VerifyEmail />
+    </Suspense>
+  );
+}
+
+function VerifyEmail() {
   const [resendLoading, setResendLoading] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);

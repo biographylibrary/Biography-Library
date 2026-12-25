@@ -10,7 +10,8 @@ export const dynamic = 'force-dynamic';
  * Il testo da rivedere: esattamente quello che legge il filtro e che andrà online, comprese
  * versione finale, parti del libro, didascalie, eventi e relazioni. Solo per lo staff.
  */
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await getCallerStaffContext(req);
   if (!ctx || !isStaffModerator(ctx.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

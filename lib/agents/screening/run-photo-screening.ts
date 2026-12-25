@@ -73,7 +73,8 @@ async function screenOne(
         temperature: 0,
         max_tokens: 300,
         timeoutMs: PHOTO_TIMEOUT_MS,
-        retry: { attempts: 2, baseDelayMs: 1_000 },
+        // Oltre il limite di richieste al minuto serve aspettare: riprovare subito lascerebbe la foto non esaminata.
+        retry: { attempts: 3, baseDelayMs: 5_000 },
         usage: { purpose: 'screening', ...owner },
       });
       const verdict = parsePhotoVerdict(result.content);

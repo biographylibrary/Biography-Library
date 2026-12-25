@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { Suspense, useEffect, useState, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BookOpen, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -100,6 +100,9 @@ function AdminBiographiesContent() {
           published_at,
           record_language_tag,
           is_frozen,
+          completion_due_at,
+          translation_of,
+          frozen_reason,
           ai_screening_status,
           biography_type,
           view_count
@@ -136,6 +139,9 @@ function AdminBiographiesContent() {
         updated_at: b.updated_at,
         published_at: b.published_at ?? null,
         is_frozen: b.is_frozen ?? false,
+        completion_due_at: b.completion_due_at ?? null,
+        translation_of: b.translation_of ?? null,
+        frozen_reason: b.frozen_reason ?? null,
         ai_screening_status: b.ai_screening_status ?? null,
         view_count: typeof b.view_count === 'number' ? b.view_count : 0,
       }));
@@ -417,5 +423,9 @@ function AdminBiographiesContent() {
 }
 
 export default function AdminBiographiesPage() {
-  return <AdminBiographiesContent />;
+  return (
+    <Suspense>
+      <AdminBiographiesContent />
+    </Suspense>
+  );
 }

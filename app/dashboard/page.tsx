@@ -43,9 +43,10 @@ export default function DashboardPage() {
     }
   }, [user, authLoading, router]);
 
-  const loadBiographies = useCallback(async () => {
+  // `quiet`: aggiorna senza svuotare la pagina, così le conferme già a schermo restano.
+  const loadBiographies = useCallback(async (quiet = false) => {
     if (!user) return;
-    setIsLoadingBios(true);
+    if (!quiet) setIsLoadingBios(true);
     setFetchError(null);
     const { data, error } = await fetchBiographies(user.id);
     if (error) {
@@ -197,7 +198,7 @@ export default function DashboardPage() {
             <Button
               variant="outline"
               className="mt-4 min-h-[44px] px-6"
-              onClick={loadBiographies}
+              onClick={() => void loadBiographies()}
             >
               {t.dashboard.tryAgain}
             </Button>
@@ -210,6 +211,7 @@ export default function DashboardPage() {
               userName={displayName}
               userId={user.id}
               onDeleteClick={() => setDeleteTarget(biographies[0])}
+              onChanged={() => void loadBiographies(true)}
               onCreateClick={biographies.length === 0 ? () => setShowCreateModal(true) : undefined}
             />
           </div>

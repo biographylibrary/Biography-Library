@@ -39,10 +39,14 @@ async function safeCount(query: any): Promise<number | null> {
   }
 }
 
+async function activeUsers(): Promise<number | null> {
+  const { data, error } = await supabase.rpc('admin_active_users', { p_days: 30 });
+  return error ? null : (data as number);
+}
+
 async function fetchStats(): Promise<OverviewStats> {
   const now = new Date();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
   const [
     totalUsers,
@@ -59,7 +63,7 @@ async function fetchStats(): Promise<OverviewStats> {
   ] = await Promise.all([
     safeCount(supabase.from('profiles').select('id', { count: 'exact', head: true })),
     safeCount(supabase.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', sevenDaysAgo)),
-    safeCount(supabase.from('profiles').select('id', { count: 'exact', head: true }).gte('updated_at', thirtyDaysAgo)),
+    activeUsers(),
     safeCount(supabase.from('biographies').select('id', { count: 'exact', head: true })),
     safeCount(supabase.from('biographies').select('id', { count: 'exact', head: true }).eq('status', 'published')),
     safeCount(supabase.from('biographies').select('id', { count: 'exact', head: true }).eq('status', 'under_review')),

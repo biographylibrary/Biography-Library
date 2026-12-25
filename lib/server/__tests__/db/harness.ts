@@ -62,12 +62,14 @@ create table auth.users (
   id uuid primary key,
   email text,
   encrypted_password text,
-  raw_user_meta_data jsonb
+  raw_user_meta_data jsonb,
+  last_sign_in_at timestamptz
 );
 
 create table auth.sessions (
   id uuid primary key,
-  user_id uuid references auth.users (id) on delete cascade
+  user_id uuid references auth.users (id) on delete cascade,
+  updated_at timestamptz default now()
 );
 
 create table public.profiles (
@@ -511,6 +513,7 @@ export async function createTestDb(
     '20261225100000_biography_stories.sql',
     '20261226100000_share_link_full_text.sql',
     '20261226110000_republication_without_cooldown.sql',
+    '20261228100000_acceptance_deadline_supporters_voice.sql',
   ];
   const files = all.filter((file) => !options.skip?.includes(file) && (!options.only || options.only.includes(file)));
   // La seconda migrazione legge translation_of, aggiunta dalla prima. Chi usa only o skip
@@ -521,7 +524,7 @@ export async function createTestDb(
   // Senza le edizioni non si applicano il ritiro di content_language né original_version_at
   // (che riparte dal corpo di biographies_server_owned_columns fissato dalle edizioni).
   // Leggono translation_of anche il link per i familiari e la ripubblicazione.
-  const needsEditions = all.filter((file) => /_share_link_full_text|_republication_without_cooldown/.test(file));
+  const needsEditions = all.filter((file) => /_share_link_full_text|_republication_without_cooldown|_acceptance_deadline/.test(file));
   let applicable = files;
   if (editionsFile && !files.includes(editionsFile)) {
     applicable = applicable.filter(

@@ -1,4 +1,5 @@
 import { provisionalUntilOnFirstPublish } from '@/lib/provisional-window';
+import { grantMoreTime, leaveTimeForCorrections } from '@/lib/server/completion-deadline';
 import { purgeAgentMemoryForBiography } from '@/lib/agents/purge-agent-memory';
 import { gatedPublish, type GateFailureCode } from '@/lib/server/publication-fingerprint';
 import { editionOriginalBlock } from '@/lib/server/edition-publish';
@@ -17,6 +18,7 @@ export type AdminBiographyAction =
   | 'reject'
   | 'freeze'
   | 'unfreeze'
+  | 'extend_deadline'
   | 'force_publish'
   | 'set_draft'
   | 'remove'
@@ -28,6 +30,7 @@ export const ADMIN_BIOGRAPHY_ACTIONS: readonly AdminBiographyAction[] = [
   'reject',
   'freeze',
   'unfreeze',
+  'extend_deadline',
   'force_publish',
   'set_draft',
   'remove',
@@ -49,6 +52,15 @@ export async function applyAdminBiographyAction(
   const nowIso = (params.now ?? new Date()).toISOString();
   let patch: Record<string, unknown>;
   let isEdition = false;
+
+  if (action === 'extend_deadline') {
+    const extended = await grantMoreTime(service, biographyId, params.now);
+    return { error: extended ? null : 'No deadline to extend' };
+  }
+  // Togliere la pausa senza spostare la data la farebbe tornare il giorno dopo.
+  if (action === 'unfreeze' && (await grantMoreTime(service, biographyId, params.now, { onlyPaused: true }))) {
+    return { error: null };
+  }
 
   switch (action) {
     case 'claim_review':
@@ -133,6 +145,7 @@ export async function applyAdminBiographyAction(
   } else {
     const { error } = await service.from('biographies').update(patch).eq('id', biographyId);
     if (error) return { error: error.message };
+    if (action === 'reject') await leaveTimeForCorrections(service, biographyId, params.now);
   }
 
   // Pubblicazione riuscita: si cancella la memoria di Echo di questa biografia.

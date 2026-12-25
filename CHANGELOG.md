@@ -6,6 +6,30 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### Acceptance, six-month rule, invitation to support, voice clips, backups (2026-12-25)
+
+Migration `20261228100000_acceptance_deadline_supporters_voice.sql`, to be applied before the deploy.
+
+- **Explicit acceptance** — `LegalAcceptance` asks active accounts to accept a substantial change once per `LEGAL_ACCEPTANCE_VERSION` (`lib/legal/acceptance.ts`); the first declaration counts for new accounts. Legal pages, Settings and the reading page stay open without accepting.
+- **Six months to finish** — `completion_due_at` on never-published biographies; notices at three months, one month and expiry, then a pause (`frozen_reason = 'deadline'`). The author chooses in Home (`CompletionCard`, `POST /api/biography/[id]/deadline`); one extension, more only from staff. Visibility never changes by itself.
+- **Invitation to donate or join** — `SupportBanner`, at each new session, only while `/support-us` is live and never where people write or speak; `profiles.supporter_since`, set in Admin, Users, turns it off.
+- **Voice clips** — up to 5, only after a signed consent in Settings; private bucket `voice-clips`, cut on our server; withdrawal deletes files, clips and consent.
+- **Deleting an account from Admin** now removes photos and voice clips too.
+- **Backups** — `scripts/run-backup-cron.sh`: nightly encrypted copy of database and files, kept 30 days. Must be installed on the server (DEPLOYMENT.md).
+- **Active users** in the admin overview read a column that no longer exists; now `admin_active_users`.
+- **Preservation archive** — a photo that cannot be read now stops the deposit instead of leaving an incomplete v1 for good; an interrupted upload removes its own files, so the next run can retry; demo and check biographies are not archived.
+- **Photo check** waits longer after a rate limit instead of leaving photos unexamined.
+
+### Next.js 15 and React 19 (2026-12-25)
+
+- **Upgrade** — Next.js 13.5.1 → 15.5.31, React 18 → 19, Tailwind 3.4, TypeScript 5.9; `npm audit --omit=dev` reports no known vulnerability (it was 46). Route `params`, `cookies()` and `headers()` are now awaited; `/verify-email` and `/admin/biographies` read the address inside `Suspense`.
+- **No service worker** — `next-pwa` is removed. It never registered itself under the App Router; a working one would have stored biography texts and photos on the device, also after sign-out. `public/sw.js` only cleans up old copies. The app stays installable through `manifest.json`.
+- Unused dependencies removed: `next-intl`, `zod`, `@hookform/resolvers`, `@next/swc-wasm-nodejs`.
+
+### Donations and membership page (2026-12-25)
+
+- **`/support-us` is ready but off** — fees, donation and bank details appear only with `SUPPORT_PAGE_LIVE=true` and a valid `SUPPORT_IBAN`, read on the server at every request (`lib/server/support-config.ts`); otherwise the placeholder stays as it was. TWINT links open RaiseNow in a new tab, a missing or non-https link hides only its button, and the «Prima ora» card ends by itself after 31 December 2027 (Zurich). No data of supporters is stored.
+
 ### Publication review (2026-12-25)
 
 - **Three lanes** — clean text and photos publish by themselves; only minor doubts (all severity 1) go back to the author, who edits and sends again or asks for a person (`lib/server/author-check.ts`, `/api/review/author-check`, `AuthorCheckNotice`); anything else, or a third round, goes to a reviewer. Migration `20261227110000_publication_author_checks.sql`.

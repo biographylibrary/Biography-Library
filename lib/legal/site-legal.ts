@@ -13,7 +13,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.9 – 25 dicembre 2026"
+        "text": "Versione 2.0 – 25 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -153,7 +153,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Se scegli un file audio già registrato, lo riceve prima il nostro server, in Svizzera, che lo converte e lo cancella appena ha finito o, se interrompi, entro poche ore. Non salviamo l'audio nel nostro archivio. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi."
+        "text": "Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Se scegli un file audio già registrato, lo riceve prima il nostro server, in Svizzera, che lo converte e lo cancella appena ha finito o, se interrompi, entro poche ore. Non salviamo l'audio nel nostro archivio, tranne i brani che ci autorizzi per iscritto a conservare. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi."
+      },
+      {
+        "kind": "item",
+        "text": "Brani di voce (facoltativi). Se firmi il consenso nelle Impostazioni, il nostro server in Svizzera ritaglia e conserva fino a 5 brevi brani della tua voce, circa 3 minuti in tutto, dalle registrazioni che fai nell'app da quel momento. Li conserviamo soltanto: non li pubblichiamo, non li usiamo per altro e non riproduciamo la tua voce. Un uso diverso richiederebbe un nuovo consenso. Conserviamo anche il nome con cui hai firmato, la data e il testo che hai accettato. Puoi riascoltare ed eliminare i brani, o ritirare il consenso, quando vuoi: li cancelliamo subito, e dalle copie di sicurezza entro 30 giorni."
       },
       {
         "kind": "item",
@@ -440,6 +444,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
         "text": "I dati degli utenti non vengono mai condivisi con gli sponsor. Gli sponsor non possono accedere ai dati personali, non possono influenzare la moderazione dei contenuti e i loro loghi non compaiono mai sulle biografie individuali — ma solo sul sito web istituzionale, sull'app e sui materiali promozionali."
       },
       {
+        "kind": "paragraph",
+        "text": "Soci e donatori. Quote e donazioni si versano fuori dall'app: con TWINT, sulle pagine di RaiseNow, oppure con un bonifico. RaiseNow, TWINT e le banche trattano i dati del pagamento secondo le loro informative. L'associazione riceve i dati del versamento e, da chi si associa, nome, indirizzo ed email. Li usa per confermare l'adesione, tenere l'elenco dei soci e la contabilità, e li conserva per la durata dell'adesione e per il tempo richiesto dalla legge. Nell'app segniamo soltanto che la persona sostiene l'associazione e da quando, senza importi: serve a non mostrarle più l'invito a donare, e lo vede solo l'amministrazione."
+      },
+      {
         "kind": "heading",
         "text": "8. Dove sono conservati i tuoi dati"
       },
@@ -449,7 +457,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Sicurezza tecnica: crittografia in transito (TLS 1.3+), crittografia a riposo, autenticazione a più fattori (MFA), backup crittografati giornalieri, log di controllo, codice open source verificabile (AGPL v3)."
+        "text": "Sicurezza tecnica: crittografia in transito (TLS 1.3+), crittografia a riposo, copie di sicurezza giornaliere crittografate, conservate in Svizzera per 30 giorni, log di controllo, codice open source verificabile (AGPL v3)."
       },
       {
         "kind": "heading",
@@ -542,6 +550,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       {
         "kind": "paragraph",
         "text": "L'Account è il tuo strumento operativo personale. Rimane inattivo per tutto il tempo in cui non viene utilizzato — senza conseguenze e senza alcun meccanismo automatico di eliminazione o archiviazione. L'account rimane disponibile per l'autore a tempo indeterminato."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Regola dei 6 mesi. L'account può restare inattivo, ma una biografia mai pubblicata va conclusa entro 6 mesi: dalla sua creazione oppure, per chi aveva già un account, dall'accettazione di questa regola. Ti avvisiamo tre mesi prima, un mese prima e alla scadenza. Allora scegli tu se pubblicarla per tutti, condividerla solo con chi ha il link o prendere altri 6 mesi, una sola volta. Se non scegli, la biografia va in pausa: puoi ancora leggerla e scaricarla, ma per modificarla devi prima scegliere. Non la condividiamo e non la cancelliamo mai al posto tuo. In caso di malattia, lutto o altre difficoltà scrivici: possiamo concedere altro tempo."
       },
       {
         "kind": "paragraph",
@@ -773,6 +785,22 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
+        "text": "Brani di voce e relativo consenso"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Fino al ritiro del consenso o all'eliminazione dell'account"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Data e versione dei testi accettati"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Fino all'eliminazione dell'account"
+      },
+      {
+        "kind": "paragraph",
         "text": "Pacchetto d'archivio versionato"
       },
       {
@@ -947,7 +975,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.9 – 25 December 2026"
+        "text": "Version 2.0 – 25 December 2026"
       },
       {
         "kind": "heading",
@@ -1087,7 +1115,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. If you choose an audio file you already have, our server in Switzerland receives it first, converts it and deletes it as soon as it has finished or, if you stop, within a few hours. We do not store the audio in our archive. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it."
+        "text": "Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. If you choose an audio file you already have, our server in Switzerland receives it first, converts it and deletes it as soon as it has finished or, if you stop, within a few hours. We do not store the audio in our archive, except for the clips you authorise us in writing to keep. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it."
+      },
+      {
+        "kind": "item",
+        "text": "Voice clips (optional). If you sign the consent in Settings, our server in Switzerland cuts and keeps up to 5 short clips of your voice, about 3 minutes in all, from the recordings you make in the app from then on. We only keep them: we do not publish them, use them for anything else or reproduce your voice. A different use would need a new consent. We also keep the name you signed with, the date and the text you accepted. You can listen to the clips, delete them or withdraw your consent whenever you like: we delete them straight away, and from backup copies within 30 days."
       },
       {
         "kind": "item",
@@ -1374,6 +1406,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
         "text": "User data is never shared with sponsors. Sponsors cannot access personal data, cannot influence content moderation, and their logos never appear on individual biographies — only on the institutional website, the app and promotional materials."
       },
       {
+        "kind": "paragraph",
+        "text": "Members and donors. Fees and donations are paid outside the app: with TWINT, on RaiseNow's pages, or by bank transfer. RaiseNow, TWINT and the banks process payment data under their own privacy notices. The association receives the payment details and, from people who join, their name, address and email. It uses them to confirm membership and to keep the list of members and the accounts, and keeps them for as long as the membership lasts and for the time required by law. In the app we only note that the person supports the association and since when, without amounts: this is so that we stop showing the invitation to donate, and only administrators can see it."
+      },
+      {
         "kind": "heading",
         "text": "8. Where Your Data Is Stored"
       },
@@ -1383,7 +1419,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Technical Security: encryption in transit (TLS 1.3+), encryption at rest, multi-factor authentication (MFA), daily encrypted backups, audit logs, verifiable open source code (AGPL v3)."
+        "text": "Technical Security: encryption in transit (TLS 1.3+), encryption at rest, daily encrypted backups kept in Switzerland for 30 days, audit logs, verifiable open source code (AGPL v3)."
       },
       {
         "kind": "heading",
@@ -1476,6 +1512,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       {
         "kind": "paragraph",
         "text": "The Account is your personal operational tool. It remains dormant for as long as it is not used — with no consequences and no automatic deletion or archiving mechanism. The account remains available to the author indefinitely."
+      },
+      {
+        "kind": "paragraph",
+        "text": "The 6-month rule. The account can stay unused, but a biography that has never been published should be finished within 6 months: from its creation or, for people who already had an account, from their acceptance of this rule. We notify you three months before, one month before and when the time is up. You then choose whether to publish it for everyone, share it only with people who have the link, or take 6 more months, once. If you do not choose, the biography is paused: you can still read and download it, but you need to choose before editing it. We never share or delete it for you. In case of illness, bereavement or other difficulties, write to us: we can give you more time."
       },
       {
         "kind": "paragraph",
@@ -1707,6 +1747,22 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
+        "text": "Voice clips and the related consent"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Until the consent is withdrawn or the account is deleted"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Date and version of the accepted texts"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Until the account is deleted"
+      },
+      {
+        "kind": "paragraph",
         "text": "Versioned archive package"
       },
       {
@@ -1881,7 +1937,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.9 – 25 décembre 2026"
+        "text": "Version 2.0 – 25 décembre 2026"
       },
       {
         "kind": "heading",
@@ -2021,7 +2077,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Si vous choisissez un fichier audio déjà enregistré, notre serveur, en Suisse, le reçoit d'abord, le convertit et le supprime dès qu'il a terminé ou, si vous interrompez, en quelques heures. Nous ne conservons pas l'audio dans nos archives. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder."
+        "text": "Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Si vous choisissez un fichier audio déjà enregistré, notre serveur, en Suisse, le reçoit d'abord, le convertit et le supprime dès qu'il a terminé ou, si vous interrompez, en quelques heures. Nous ne conservons pas l'audio dans nos archives, sauf les extraits que vous nous autorisez par écrit à garder. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder."
+      },
+      {
+        "kind": "item",
+        "text": "Extraits de voix (facultatifs). Si vous signez le consentement dans les Paramètres, notre serveur en Suisse découpe et conserve jusqu'à 5 courts extraits de votre voix, environ 3 minutes en tout, dans les enregistrements que vous faites dans l'application à partir de ce moment. Nous les conservons seulement : nous ne les publions pas, ne les utilisons pas à d'autres fins et ne reproduisons pas votre voix. Un autre usage demanderait un nouveau consentement. Nous conservons aussi le nom avec lequel vous avez signé, la date et le texte accepté. Vous pouvez réécouter et supprimer les extraits, ou retirer votre consentement, quand vous le souhaitez : nous les effaçons immédiatement, et des copies de sauvegarde dans les 30 jours."
       },
       {
         "kind": "item",
@@ -2308,6 +2368,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
         "text": "Les données des utilisateurs ne sont jamais partagées avec les sponsors. Les sponsors ne peuvent pas accéder aux données personnelles, ne peuvent pas influencer la modération du contenu, et leurs logos n'apparaissent jamais sur les biographies individuelles — uniquement sur le site institutionnel, l'application et le matériel promotionnel."
       },
       {
+        "kind": "paragraph",
+        "text": "Membres et donateurs. Les cotisations et les dons se versent en dehors de l'application : avec TWINT, sur les pages de RaiseNow, ou par virement. RaiseNow, TWINT et les banques traitent les données de paiement selon leurs propres politiques. L'association reçoit les données du versement et, des personnes qui adhèrent, leur nom, leur adresse et leur e-mail. Elle les utilise pour confirmer l'adhésion, tenir la liste des membres et la comptabilité, et les conserve pendant la durée de l'adhésion et le temps exigé par la loi. Dans l'application, nous notons seulement que la personne soutient l'association et depuis quand, sans montant : cela sert à ne plus lui montrer l'invitation à donner, et seule l'administration le voit."
+      },
+      {
         "kind": "heading",
         "text": "15. 8. Où vos données sont stockées"
       },
@@ -2317,7 +2381,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Sécurité technique : chiffrement en transit (TLS 1.3+), chiffrement au repos, authentification multifacteur (MFA), sauvegardes quotidiennes chiffrées, journaux d'audit, code open source vérifiable (AGPL v3)."
+        "text": "Sécurité technique : chiffrement en transit (TLS 1.3+), chiffrement au repos, sauvegardes quotidiennes chiffrées, conservées en Suisse pendant 30 jours, journaux d'audit, code open source vérifiable (AGPL v3)."
       },
       {
         "kind": "heading",
@@ -2410,6 +2474,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       {
         "kind": "paragraph",
         "text": "Le Compte est votre outil opérationnel personnel. Il reste en sommeil tant qu'il n'est pas utilisé — sans conséquence et sans mécanisme de suppression ou d'archivage automatique. Le compte reste indéfiniment à la disposition de l'auteur."
+      },
+      {
+        "kind": "paragraph",
+        "text": "Règle des 6 mois. Le compte peut rester inutilisé, mais une biographie jamais publiée doit être terminée dans les 6 mois : à partir de sa création ou, pour les personnes qui avaient déjà un compte, de l'acceptation de cette règle. Nous vous prévenons trois mois avant, un mois avant et à l'échéance. Vous choisissez alors de la publier pour tout le monde, de la partager seulement avec les personnes qui ont le lien, ou de prendre 6 mois de plus, une seule fois. Sans choix de votre part, la biographie est mise en pause : vous pouvez toujours la lire et la télécharger, mais vous devez choisir avant de la modifier. Nous ne la partageons et ne la supprimons jamais à votre place. En cas de maladie, de deuil ou d'autres difficultés, écrivez-nous : nous pouvons accorder plus de temps."
       },
       {
         "kind": "paragraph",
@@ -2641,6 +2709,22 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
+        "text": "Extraits de voix et consentement correspondant"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Jusqu'au retrait du consentement ou à la suppression du compte"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Date et version des textes acceptés"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Jusqu'à la suppression du compte"
+      },
+      {
+        "kind": "paragraph",
         "text": "Pack d'archive versionné"
       },
       {
@@ -2815,7 +2899,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.9 – 25. Dezember 2026"
+        "text": "Version 2.0 – 25. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -2955,7 +3039,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "item",
-        "text": "Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wenn Sie eine bereits vorhandene Audiodatei wählen, empfängt sie zuerst unser Server in der Schweiz, wandelt sie um und löscht sie, sobald er fertig ist, oder, wenn Sie abbrechen, innerhalb weniger Stunden. Wir speichern den Ton nicht in unserem Archiv. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen."
+        "text": "Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wenn Sie eine bereits vorhandene Audiodatei wählen, empfängt sie zuerst unser Server in der Schweiz, wandelt sie um und löscht sie, sobald er fertig ist, oder, wenn Sie abbrechen, innerhalb weniger Stunden. Wir speichern den Ton nicht in unserem Archiv, ausser den Ausschnitten, deren Aufbewahrung Sie uns schriftlich erlauben. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen."
+      },
+      {
+        "kind": "item",
+        "text": "Stimmausschnitte (freiwillig). Wenn Sie die Einwilligung in den Einstellungen unterschreiben, schneidet unser Server in der Schweiz bis zu 5 kurze Ausschnitte Ihrer Stimme, insgesamt etwa 3 Minuten, aus den Aufnahmen, die Sie ab dann in der App machen, und bewahrt sie auf. Wir bewahren sie nur auf: Wir veröffentlichen sie nicht, verwenden sie nicht anderweitig und bilden Ihre Stimme nicht nach. Eine andere Verwendung würde eine neue Einwilligung erfordern. Wir bewahren auch den Namen Ihrer Unterschrift, das Datum und den akzeptierten Text auf. Sie können die Ausschnitte jederzeit anhören, löschen oder die Einwilligung widerrufen: Wir löschen sie sofort und aus den Sicherungskopien innerhalb von 30 Tagen."
       },
       {
         "kind": "item",
@@ -3242,6 +3330,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
         "text": "Nutzerdaten werden niemals an Sponsoren weitergegeben. Sponsoren haben keinen Zugriff auf personenbezogene Daten, können die Moderation von Inhalten nicht beeinflussen und ihre Logos erscheinen niemals auf individuellen Biografien — nur auf der institutionellen Website, der App und in Werbematerialien."
       },
       {
+        "kind": "paragraph",
+        "text": "Mitglieder und Spendende. Beiträge und Spenden werden ausserhalb der App bezahlt: mit TWINT auf den Seiten von RaiseNow oder per Überweisung. RaiseNow, TWINT und die Banken bearbeiten die Zahlungsdaten nach ihren eigenen Datenschutzerklärungen. Der Verein erhält die Angaben zur Zahlung und von Personen, die Mitglied werden, Name, Adresse und E-Mail. Er verwendet sie, um die Mitgliedschaft zu bestätigen und die Mitgliederliste sowie die Buchhaltung zu führen, und bewahrt sie für die Dauer der Mitgliedschaft und die gesetzlich verlangte Zeit auf. In der App vermerken wir nur, dass eine Person den Verein unterstützt und seit wann, ohne Beträge: So zeigen wir ihr die Einladung zum Spenden nicht mehr, und nur die Administration sieht es."
+      },
+      {
         "kind": "heading",
         "text": "8. Wo Ihre Daten gespeichert werden"
       },
@@ -3251,7 +3343,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Technische Sicherheit: Verschlüsselung bei der Übertragung (TLS 1.3+), Verschlüsselung im Ruhezustand, Multi-Faktor-Authentifizierung (MFA), tägliche verschlüsselte Backups, Audit-Protokolle, verifizierbarer Open-Source-Code (AGPL v3)."
+        "text": "Technische Sicherheit: Verschlüsselung bei der Übertragung (TLS 1.3+), Verschlüsselung im Ruhezustand, tägliche verschlüsselte Sicherungskopien, die 30 Tage in der Schweiz aufbewahrt werden, Audit-Protokolle, verifizierbarer Open-Source-Code (AGPL v3)."
       },
       {
         "kind": "heading",
@@ -3344,6 +3436,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       {
         "kind": "paragraph",
         "text": "Das Konto ist Ihr persönliches Arbeitswerkzeug. Es ruht, solange es nicht genutzt wird — ohne Konsequenzen und ohne automatischen Lösch- oder Archivierungsmechanismus. Das Konto steht dem Autor auf unbestimmte Zeit zur Verfügung."
+      },
+      {
+        "kind": "paragraph",
+        "text": "6-Monate-Regel. Das Konto darf ungenutzt bleiben, aber eine nie veröffentlichte Biografie soll innerhalb von 6 Monaten abgeschlossen werden: ab ihrer Erstellung oder, für Personen mit bestehendem Konto, ab der Zustimmung zu dieser Regel. Wir benachrichtigen Sie drei Monate vorher, einen Monat vorher und bei Ablauf. Dann wählen Sie, ob Sie sie für alle veröffentlichen, nur mit Personen teilen, die den Link haben, oder einmalig 6 weitere Monate nehmen. Ohne Ihre Wahl wird die Biografie pausiert: Sie können sie weiterhin lesen und herunterladen, müssen aber wählen, bevor Sie sie bearbeiten. Wir teilen oder löschen sie nie an Ihrer Stelle. Bei Krankheit, Trauer oder anderen Schwierigkeiten schreiben Sie uns: Wir können mehr Zeit gewähren."
       },
       {
         "kind": "paragraph",
@@ -3575,6 +3671,22 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
+        "text": "Stimmausschnitte und zugehörige Einwilligung"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Bis zum Widerruf der Einwilligung oder zur Löschung des Kontos"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Datum und Version der akzeptierten Texte"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Bis zur Löschung des Kontos"
+      },
+      {
+        "kind": "paragraph",
         "text": "Versioniertes Archivpaket"
       },
       {
@@ -3751,7 +3863,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.7 – 25 dicembre 2026"
+        "text": "Versione 2.0 – 25 dicembre 2026"
       },
       {
         "kind": "paragraph",
@@ -4211,6 +4323,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
+        "text": "Regola dei 6 mesi. L'account può restare inattivo, ma una biografia mai pubblicata va conclusa entro 6 mesi: dalla sua creazione oppure, per chi aveva già un account, dall'accettazione di questa regola. Ti avvisiamo tre mesi prima, un mese prima e alla scadenza. Allora scegli tu se pubblicarla per tutti, condividerla solo con chi ha il link o prendere altri 6 mesi, una sola volta. Se non scegli, la biografia va in pausa: puoi ancora leggerla e scaricarla, ma per modificarla devi prima scegliere. Non la condividiamo e non la cancelliamo mai al posto tuo. In caso di malattia, lutto o altre difficoltà scrivici: possiamo concedere altro tempo."
+      },
+      {
+        "kind": "paragraph",
         "text": "La Biografia è il contenuto d'archivio permanente. Sopravvive all'account e appartiene alla memoria collettiva dell'umanità."
       },
       {
@@ -4349,7 +4465,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.7 – 25 December 2026"
+        "text": "Version 2.0 – 25 December 2026"
       },
       {
         "kind": "paragraph",
@@ -4809,6 +4925,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
+        "text": "The 6-month rule. The account can stay unused, but a biography that has never been published should be finished within 6 months: from its creation or, for people who already had an account, from their acceptance of this rule. We notify you three months before, one month before and when the time is up. You then choose whether to publish it for everyone, share it only with people who have the link, or take 6 more months, once. If you do not choose, the biography is paused: you can still read and download it, but you need to choose before editing it. We never share or delete it for you. In case of illness, bereavement or other difficulties, write to us: we can give you more time."
+      },
+      {
+        "kind": "paragraph",
         "text": "The Biography is the permanent archival content. It outlives the account and belongs to the collective memory of humanity."
       },
       {
@@ -4947,7 +5067,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.7 – 25 décembre 2026"
+        "text": "Version 2.0 – 25 décembre 2026"
       },
       {
         "kind": "paragraph",
@@ -5407,6 +5527,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
+        "text": "Règle des 6 mois. Le compte peut rester inutilisé, mais une biographie jamais publiée doit être terminée dans les 6 mois : à partir de sa création ou, pour les personnes qui avaient déjà un compte, de l'acceptation de cette règle. Nous vous prévenons trois mois avant, un mois avant et à l'échéance. Vous choisissez alors de la publier pour tout le monde, de la partager seulement avec les personnes qui ont le lien, ou de prendre 6 mois de plus, une seule fois. Sans choix de votre part, la biographie est mise en pause : vous pouvez toujours la lire et la télécharger, mais vous devez choisir avant de la modifier. Nous ne la partageons et ne la supprimons jamais à votre place. En cas de maladie, de deuil ou d'autres difficultés, écrivez-nous : nous pouvons accorder plus de temps."
+      },
+      {
+        "kind": "paragraph",
         "text": "La biographie est le contenu d'archivage permanent. Elle survit au compte et appartient à la mémoire collective de l'humanité."
       },
       {
@@ -5545,7 +5669,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.7 – 25. Dezember 2026"
+        "text": "Version 2.0 – 25. Dezember 2026"
       },
       {
         "kind": "paragraph",
@@ -6005,6 +6129,10 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
+        "text": "6-Monate-Regel. Das Konto darf ungenutzt bleiben, aber eine nie veröffentlichte Biografie soll innerhalb von 6 Monaten abgeschlossen werden: ab ihrer Erstellung oder, für Personen mit bestehendem Konto, ab der Zustimmung zu dieser Regel. Wir benachrichtigen Sie drei Monate vorher, einen Monat vorher und bei Ablauf. Dann wählen Sie, ob Sie sie für alle veröffentlichen, nur mit Personen teilen, die den Link haben, oder einmalig 6 weitere Monate nehmen. Ohne Ihre Wahl wird die Biografie pausiert: Sie können sie weiterhin lesen und herunterladen, müssen aber wählen, bevor Sie sie bearbeiten. Wir teilen oder löschen sie nie an Ihrer Stelle. Bei Krankheit, Trauer oder anderen Schwierigkeiten schreiben Sie uns: Wir können mehr Zeit gewähren."
+      },
+      {
+        "kind": "paragraph",
         "text": "Die Biografie ist der dauerhafte Archivinhalt. Sie überdauert das Konto und gehört zum kollektiven Gedächtnis der Menschheit."
       },
       {
@@ -6145,7 +6273,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 1.7 – 25 dicembre 2026"
+        "text": "Versione 1.8 – 25 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -6209,7 +6337,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Se scegli un file audio già registrato, lo riceve prima il nostro server, in Svizzera, che lo converte e lo cancella appena ha finito o, se interrompi, entro poche ore. Non salviamo l'audio nel nostro archivio. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi."
+        "text": "Registrazioni vocali. Mentre parli, la registrazione si salva sul tuo dispositivo, così non la perdi se l'app si chiude o manca la rete. Per trasformarla in testo la inviamo a Infomaniak, in Svizzera. Se scegli un file audio già registrato, lo riceve prima il nostro server, in Svizzera, che lo converte e lo cancella appena ha finito o, se interrompi, entro poche ore. Non salviamo l'audio nel nostro archivio, tranne i brani che ci autorizzi per iscritto a conservare. La copia sul dispositivo si cancella appena arriva il testo, oppure dopo 30 giorni, alla successiva apertura della biografia; puoi eliminarla prima. Chi usa lo stesso dispositivo e lo stesso browser potrebbe accedervi."
       },
       {
         "kind": "heading",
@@ -6383,7 +6511,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.7 – 25 December 2026"
+        "text": "Version 1.8 – 25 December 2026"
       },
       {
         "kind": "heading",
@@ -6447,7 +6575,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. If you choose an audio file you already have, our server in Switzerland receives it first, converts it and deletes it as soon as it has finished or, if you stop, within a few hours. We do not store the audio in our archive. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it."
+        "text": "Voice recordings. While you speak, the recording is saved on your device so that you do not lose it if the app closes or the connection drops. To turn it into text we send it to Infomaniak, in Switzerland. If you choose an audio file you already have, our server in Switzerland receives it first, converts it and deletes it as soon as it has finished or, if you stop, within a few hours. We do not store the audio in our archive, except for the clips you authorise us in writing to keep. The copy on your device is deleted as soon as the text arrives, or after 30 days, the next time the biography is opened; you can delete it earlier. Someone using the same device and browser could access it."
       },
       {
         "kind": "heading",
@@ -6621,7 +6749,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.7 – 25 décembre 2026"
+        "text": "Version 1.8 – 25 décembre 2026"
       },
       {
         "kind": "heading",
@@ -6685,7 +6813,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Si vous choisissez un fichier audio déjà enregistré, notre serveur, en Suisse, le reçoit d'abord, le convertit et le supprime dès qu'il a terminé ou, si vous interrompez, en quelques heures. Nous ne conservons pas l'audio dans nos archives. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder."
+        "text": "Enregistrements vocaux. Pendant que vous parlez, l'enregistrement est conservé sur votre appareil, afin de ne pas le perdre si l'app se ferme ou si la connexion manque. Pour le transformer en texte, nous l'envoyons à Infomaniak, en Suisse. Si vous choisissez un fichier audio déjà enregistré, notre serveur, en Suisse, le reçoit d'abord, le convertit et le supprime dès qu'il a terminé ou, si vous interrompez, en quelques heures. Nous ne conservons pas l'audio dans nos archives, sauf les extraits que vous nous autorisez par écrit à garder. La copie sur l'appareil est supprimée dès que le texte arrive, ou après 30 jours, à la prochaine ouverture de la biographie ; vous pouvez la supprimer avant. Une personne utilisant le même appareil et le même navigateur pourrait y accéder."
       },
       {
         "kind": "heading",
@@ -6859,7 +6987,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 1.7 – 25. Dezember 2026"
+        "text": "Version 1.8 – 25. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -6923,7 +7051,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wenn Sie eine bereits vorhandene Audiodatei wählen, empfängt sie zuerst unser Server in der Schweiz, wandelt sie um und löscht sie, sobald er fertig ist, oder, wenn Sie abbrechen, innerhalb weniger Stunden. Wir speichern den Ton nicht in unserem Archiv. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen."
+        "text": "Sprachaufnahmen. Während Sie sprechen, wird die Aufnahme auf Ihrem Gerät gespeichert, damit sie nicht verloren geht, wenn sich die App schliesst oder die Verbindung fehlt. Zur Umwandlung in Text senden wir sie an Infomaniak in der Schweiz. Wenn Sie eine bereits vorhandene Audiodatei wählen, empfängt sie zuerst unser Server in der Schweiz, wandelt sie um und löscht sie, sobald er fertig ist, oder, wenn Sie abbrechen, innerhalb weniger Stunden. Wir speichern den Ton nicht in unserem Archiv, ausser den Ausschnitten, deren Aufbewahrung Sie uns schriftlich erlauben. Die Kopie auf dem Gerät wird gelöscht, sobald der Text da ist, oder nach 30 Tagen beim nächsten Öffnen der Biografie; Sie können sie früher löschen. Wer dasselbe Gerät und denselben Browser benutzt, könnte darauf zugreifen."
       },
       {
         "kind": "heading",

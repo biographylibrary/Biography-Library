@@ -69,7 +69,7 @@ function request(body: unknown) {
   });
 }
 
-const call = (body: unknown) => POST(request(body), { params: { id: BIO_ID } });
+const call = (body: unknown) => POST(request(body), { params: Promise.resolve({ id: BIO_ID }) });
 
 const validBody = { content: '<p>Ciao a tutti, questo è il mio testo.</p>', sectionTitle: 'Infanzia', language: 'it' };
 

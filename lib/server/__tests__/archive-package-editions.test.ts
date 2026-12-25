@@ -97,6 +97,9 @@ function makeClient(input: {
   media?: Array<{ id: string; file_url: string; file_name: string | null; caption: string | null }>;
   editionCaptions?: Record<string, Array<{ media_id: string; caption: string }>>;
   listNonEmpty?: boolean;
+  slug?: string;
+  /** Il caricamento fallisce quando il percorso finisce così */
+  failUploadEndingWith?: string;
   listNonEmptyByBio?: Record<string, boolean>;
   /** On 2nd versions select for these ids, return a conflicting version_number */
   conflictOnRecheckIds?: string[];
@@ -110,6 +113,7 @@ function makeClient(input: {
   trackSyncIds?: string[];
 }) {
   const uploaded: Array<{ path: string; bytes: Buffer }> = [];
+  const removed: string[] = [];
   const versions = [...input.versions];
   const editions = input.editions ?? [];
   const versionsSelectCalls: Record<string, number> = {};
@@ -122,6 +126,7 @@ function makeClient(input: {
         ...baseBio(),
         id,
         um_id: VALID_UM,
+        slug: input.slug ?? null,
         translation_of: null,
         status: 'published',
         biography_type: 'autobiography',
@@ -150,6 +155,7 @@ function makeClient(input: {
 
   return {
     uploaded,
+    removed,
     versions,
     inserted,
     client: {
@@ -320,7 +326,14 @@ function makeClient(input: {
         from() {
           return {
             async upload(path: string, bytes: Buffer) {
+              if (input.failUploadEndingWith && path.endsWith(input.failUploadEndingWith)) {
+                return { error: { message: 'upload_failed' } };
+              }
               uploaded.push({ path, bytes: Buffer.from(bytes) });
+              return { error: null };
+            },
+            async remove(paths: string[]) {
+              removed.push(...paths);
               return { error: null };
             },
             async list(versionDir: string) {
@@ -852,6 +865,47 @@ describe('syncArchivePackage — guardie di integrità', () => {
       syncArchivePackage(client as never, 'orig-1', 'publication')
     ).rejects.toBeInstanceOf(ArchiveVersionConflictError);
     expect(uploaded).toHaveLength(0);
+    expect(inserted).toHaveLength(0);
+  });
+
+  const photo = { id: 'm1', file_url: 'https://example.test/a.jpg', file_name: 'a.jpg', caption: null };
+
+  it('le biografie dimostrative non entrano in archivio, i titoli simili sì', async () => {
+    const demo = makeClient({ originalId: 'orig-1', versions: [], slug: 'demo-mia-storia-it' });
+    expect(await syncArchivePackage(demo.client as never, 'orig-1', 'publication')).toEqual({
+      deposited: false,
+      version: null,
+    });
+    expect(demo.uploaded).toHaveLength(0);
+
+    const real = makeClient({ originalId: 'orig-1', versions: [], slug: 'demo-di-una-vita' });
+    expect((await syncArchivePackage(real.client as never, 'orig-1', 'publication')).deposited).toBe(true);
+  });
+
+  it('una foto non scaricabile ferma il deposito: niente copia incompleta', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503 })));
+    const { client, uploaded, inserted } = makeClient({ originalId: 'orig-1', versions: [], media: [photo] });
+
+    await expect(
+      syncArchivePackage(client as never, 'orig-1', 'publication')
+    ).rejects.toThrow('archive_media_unavailable:m1:503');
+    expect(uploaded).toHaveLength(0);
+    expect(inserted).toHaveLength(0);
+  });
+
+  it('caricamento interrotto: toglie i soli file di questo giro, così si può riprovare', async () => {
+    const { client, uploaded, removed, inserted } = makeClient({
+      originalId: 'orig-1',
+      versions: [],
+      media: [photo],
+      failUploadEndingWith: 'MANIFEST.txt',
+    });
+
+    await expect(
+      syncArchivePackage(client as never, 'orig-1', 'publication')
+    ).rejects.toThrow('upload_failed');
+    expect(removed.length).toBeGreaterThan(0);
+    expect(removed).toEqual(uploaded.map((u) => u.path));
     expect(inserted).toHaveLength(0);
   });
 });

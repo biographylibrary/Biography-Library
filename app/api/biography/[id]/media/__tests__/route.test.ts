@@ -155,7 +155,7 @@ function upload(
   });
 }
 
-const call = (req: NextRequest) => POST(req, { params: { id: BIO_ID } });
+const call = (req: NextRequest) => POST(req, { params: Promise.resolve({ id: BIO_ID }) });
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -22,7 +22,7 @@ const MAX_IMPORTS = 6;
 const CONVERSION_TIMEOUT_MS = 15 * 60_000;
 
 /** Solo formati audio: un elenco di brani (m3u, concat) potrebbe far leggere altri file del server. */
-const FORMATS = 'mov,mp3,aac,ogg,wav,w64,flac,amr,matroska,asf,caf,aiff';
+export const AUDIO_FORMATS = 'mov,mp3,aac,ogg,wav,w64,flac,amr,matroska,asf,caf,aiff';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -146,7 +146,7 @@ class ConversionError extends Error {
 }
 
 /** Avvia ffmpeg; `onOutput` riceve ciò che scrive sull'uscita. */
-function ffmpeg(args: string[], onOutput?: (data: Buffer) => void): Promise<void> {
+export function ffmpeg(args: string[], onOutput?: (data: Buffer) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn('ffmpeg', ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', ...args], {
       stdio: ['ignore', onOutput ? 'pipe' : 'ignore', 'ignore'],
@@ -227,7 +227,7 @@ async function convert(dir: string): Promise<number[]> {
   const limit = ['-t', String(AUDIO_IMPORT_MAX_SECONDS + 5)];
   await ffmpeg(
     [
-      '-protocol_whitelist', 'file', '-format_whitelist', FORMATS, '-i', source(dir),
+      '-protocol_whitelist', 'file', '-format_whitelist', AUDIO_FORMATS, '-i', source(dir),
       // Luogo, data e nome del dispositivo non servono alla trascrizione.
       '-map', '0:a:0', ...limit, '-map_metadata', '-1', '-ac', '1', '-c:a', 'libopus', '-b:a', '32k', '-application', 'voip', whole,
       '-map', '0:a:0', ...limit, '-ac', '1', '-ar', String(RATE), '-f', 's16le', 'pipe:1',

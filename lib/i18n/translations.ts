@@ -854,6 +854,54 @@ export interface Translations {
     contrast: string;
     done: string;
   };
+  acceptance: {
+    title: string;
+    intro: string;
+    points: string[];
+    readPrivacy: string;
+    readTerms: string;
+    accept: string;
+    failed: string;
+    refuse: string;
+    settings: string;
+  };
+  completion: {
+    reminder: string;
+    title: string;
+    body: string;
+    pausedTitle: string;
+    pausedBody: string;
+    publish: string;
+    link: string;
+    extend: string;
+    help: string;
+    extended: string;
+    failed: string;
+    linkReady: string;
+    copy: string;
+    copied: string;
+    pausedNotice: string;
+  };
+  supportBanner: {
+    label: string;
+    text: string;
+    button: string;
+    close: string;
+  };
+  voiceClips: {
+    title: string;
+    intro: string;
+    consentText: string;
+    sign: string;
+    grant: string;
+    granted: string;
+    empty: string;
+    clip: string;
+    remove: string;
+    revoke: string;
+    revokeHint: string;
+    failed: string;
+  };
   whatsNew: {
     title: string;
     close: string;
@@ -876,6 +924,67 @@ export interface Translations {
     memberTitle: string;
     memberBody: string;
     contact: string;
+  };
+  /** Pagina «Sostienici» completa: testi approvati, da non ritoccare qui. */
+  supportUs: {
+    meta: {
+      title: string;
+      description: string;
+    };
+    hero: {
+      title: string;
+      body: string;
+      cost: string;
+    };
+    member: {
+      title: string;
+      intro: string;
+      benefits: string;
+    };
+    standard: {
+      title: string;
+      price: string;
+      body: string;
+      button: string;
+    };
+    founding: {
+      title: string;
+      price: string;
+      body: string;
+      button: string;
+    };
+    company: {
+      title: string;
+      price: string;
+      body: string;
+      button: string;
+      subject: string;
+    };
+    donation: {
+      title: string;
+      body: string;
+      button: string;
+    };
+    bank: {
+      title: string;
+      body: string;
+      recipient: string;
+      iban: string;
+      bic: string;
+      copy: string;
+      copied: string;
+      email: string;
+      subject: string;
+    };
+    faq: {
+      title: string;
+      items: Array<{ q: string; a: string }>;
+    };
+    other: {
+      title: string;
+      body: string;
+      button: string;
+    };
   };
   creditsPage: {
     orgHeading: string;
@@ -1355,6 +1464,11 @@ export interface Translations {
     freezing: string;
     frozenBannerTitle: string;
     frozenBannerMessage: string;
+    usersSupporterAdd: string;
+    usersSupporterRemove: string;
+    usersSupporter: string;
+    bioActionExtendDeadline: string;
+    bioDueDate: string;
     moderationTitle: string;
     moderationSubtitle: string;
     emailReportOpen: string;
@@ -3065,6 +3179,59 @@ export const translations: Record<Language, Translations> = {
       contrast: 'Stronger contrast',
       done: 'Done',
     },
+    acceptance: {
+      title: 'We have updated the privacy notice and the Terms',
+      intro: 'To continue, please read what changes and accept it.',
+      points: [
+        'A biography that has never been published should be finished within 6 months. For the biographies you already have, the 6 months start today.',
+        'When the time is up, you choose: publish it for everyone, share it with people who have the link, or take 6 more months, once. If you do not choose, it is paused: you can still read and download it. We never share or delete it for you.',
+        'If you sign a written consent in Settings, we can keep a few short clips of your voice. Without your signature we keep nothing.',
+        'We explain more clearly how we keep backup copies, and which data we receive from people who support the association.',
+      ],
+      readPrivacy: 'Read the privacy notice',
+      readTerms: 'Read the Terms of Service',
+      accept: 'I accept',
+      failed: 'It was not possible to save your choice. Please try again.',
+      refuse: 'If you do not accept, you can still read and download your biography, or delete your account in Settings.',
+      settings: 'Open Settings',
+    },
+    completion: {
+      reminder: 'You have until {date} to finish your biography.',
+      title: 'You have until {date} to finish your biography',
+      body: 'What would you like to do with it? We hope you will publish it: every life deserves to be remembered. The choice is yours.',
+      pausedTitle: 'Your biography is paused',
+      pausedBody: 'The 6 months are over. Nothing has been lost or shared: you can still read and download it. To continue, choose what to do. We hope you will publish it: every life deserves to be remembered.',
+      publish: 'Publish it for everyone',
+      link: 'Share it only with people who have the link',
+      extend: 'Take 6 more months',
+      help: 'Has illness or bereavement stopped you? Write to support@biographylibrary.org: we will find the time you need.',
+      extended: 'Done. You now have until {date}.',
+      failed: 'It was not possible to save your choice. Please try again.',
+      linkReady: 'Done. Only people who have this link can read your biography:',
+      copy: 'Copy the link',
+      copied: 'Link copied',
+      pausedNotice: 'This biography is paused because the 6 months are over. Choose on the Home page how to continue.',
+    },
+    supportBanner: {
+      label: 'Support Biography Library',
+      text: 'Thank you for keeping your memories here. Writing is free and always will be: if you can, help us save other people’s stories too.',
+      button: 'Donate or become a member',
+      close: 'Close the invitation',
+    },
+    voiceClips: {
+      title: 'Your voice',
+      intro: 'If you wish, we can keep a few short clips of your voice together with your story. It is optional.',
+      consentText: 'I authorise Biography Library to keep up to 5 short clips of my voice, about 3 minutes in all, taken from the recordings I make in the app from now on. The clips are only kept: they are not published or used for anything else. I can listen to them, delete them and withdraw this consent whenever I like.',
+      sign: 'Signature: first and last name of the person speaking',
+      grant: 'Sign and authorise',
+      granted: 'Consent signed by {name} on {date}.',
+      empty: 'There are no clips yet. They will be taken from your next recordings.',
+      clip: 'Clip {n}',
+      remove: 'Delete',
+      revoke: 'Withdraw consent and delete all clips',
+      revokeHint: 'Clips are deleted straight away and cannot be recovered.',
+      failed: 'Something did not work. Please try again.',
+    },
     whatsNew: {
       title: 'What’s new',
       close: 'Got it',
@@ -3087,6 +3254,83 @@ export const translations: Record<Language, Translations> = {
       memberTitle: 'Become a member',
       memberBody: 'Members support the association and its mission over time.',
       contact: 'Would you like to help already? Write to us:',
+    },
+    supportUs: {
+      meta: {
+        title: 'Support Biography Library',
+        description: 'Become a member from CHF 49 a year or make a donation. You help keep an archive of life stories free for everyone.',
+      },
+      hero: {
+        title: 'Help us keep one more story',
+        body: 'Telling your life story on Biography Library is free, and it will stay free. There is no advertising and we do not sell data. That is why we need people who believe that every life deserves to be remembered.',
+        cost: 'Today, before we open to the public, keeping the platform running costs about CHF 100 a month. That cost will grow with the stories it holds.',
+      },
+      member: {
+        title: 'Become part of Biography Library',
+        intro: 'Membership lasts twelve months and does not renew automatically. We will write to you before it ends.',
+        benefits: 'You receive a membership certificate, project news and the annual report. You can attend the general assembly and speak, without voting rights.',
+      },
+      standard: {
+        title: 'Standard membership',
+        price: 'CHF 49 a year',
+        body: 'At today\'s costs, it keeps the platform running for about half a month.',
+        button: 'Join with TWINT',
+      },
+      founding: {
+        title: 'First supporters',
+        price: 'CHF 100, until 31 December 2027',
+        body: 'For those who are here from the start. At today\'s costs, it keeps the platform running for about a month. If you wish, your name joins the public list of first supporters. From the second year, membership is CHF 49.',
+        button: 'Join with TWINT',
+      },
+      company: {
+        title: 'Companies',
+        price: 'CHF 500 a year',
+        body: 'Your company\'s name appears among our supporters, never on the biographies. Supporters have no access to data and no influence on content.',
+        button: 'Write to us',
+        subject: 'Our company would like to support Biography Library',
+      },
+      donation: {
+        title: 'Or make a donation',
+        body: 'As much as you like, whenever you like. We suggest CHF 20, 50 or 100, but every amount helps. A donation does not make you a member and carries no commitment.',
+        button: 'Donate with TWINT',
+      },
+      bank: {
+        title: 'Prefer a bank transfer?',
+        body: 'In the payment reference, write “Membership” or “Donation” and your name. If you are joining, please also send us your name, address and email so we can confirm your membership.',
+        recipient: 'Recipient',
+        iban: 'IBAN',
+        bic: 'BIC, for transfers from abroad',
+        copy: 'Copy IBAN',
+        copied: 'IBAN copied',
+        email: 'Send your membership details',
+        subject: 'Biography Library membership',
+      },
+      faq: {
+        title: 'Frequently asked questions',
+        items: [
+          {
+            q: 'Do I have to pay to write my story?',
+            a: 'No. People who tell their story do not pay, and no one will ask you for money while you write.',
+          },
+          {
+            q: 'How do you use the money?',
+            a: 'For the platform, security, the preservation of biographies and help for the people who tell them. We will publish our accounts and an activity report every year.',
+          },
+          {
+            q: 'Is my payment tax-deductible?',
+            a: 'Not yet. We will apply to the Canton of Ticino for tax-exempt status as a public-benefit organisation. When this changes, we will say so here.',
+          },
+          {
+            q: 'When do I become a member?',
+            a: 'When the committee confirms your membership. We will write to you. If we are unable to accept it, we will refund your fee.',
+          },
+        ],
+      },
+      other: {
+        title: 'You can also help without money',
+        body: 'We are looking for people to support those telling their stories, to proofread in their own language, or to put us in touch with libraries, municipalities and care homes.',
+        button: 'Become a volunteer',
+      },
     },
     creditsPage: {
       orgHeading: 'Association',
@@ -3579,6 +3823,11 @@ export const translations: Record<Language, Translations> = {
       freezing: 'Freezing...',
       frozenBannerTitle: 'This biography has been frozen',
       frozenBannerMessage: 'This biography is read-only and cannot be edited.',
+      usersSupporterAdd: 'Mark as supporter',
+      usersSupporterRemove: 'Remove supporter mark',
+      usersSupporter: 'Supporter',
+      bioActionExtendDeadline: 'Give 6 more months',
+      bioDueDate: 'To finish by',
       moderationTitle: 'Moderation',
       moderationSubtitle: 'User reports and flagged content — for AI author review use Review',
       emailReportOpen: 'Open a case from email',
@@ -5268,6 +5517,59 @@ export const translations: Record<Language, Translations> = {
       contrast: 'Contrasto più forte',
       done: 'Fatto',
     },
+    acceptance: {
+      title: 'Abbiamo aggiornato l’informativa sulla privacy e i Termini',
+      intro: 'Per continuare, leggi che cosa cambia e accetta.',
+      points: [
+        'Una biografia mai pubblicata va conclusa entro 6 mesi. Per quelle che hai già, i 6 mesi partono da oggi.',
+        'Alla scadenza scegli tu: pubblicarla per tutti, condividerla con chi ha il link oppure prendere altri 6 mesi, una sola volta. Se non scegli, va in pausa: puoi ancora leggerla e scaricarla. Non la condividiamo e non la cancelliamo mai al posto tuo.',
+        'Se firmi un consenso scritto nelle Impostazioni, possiamo conservare alcuni brevi brani della tua voce. Senza la tua firma non conserviamo nulla.',
+        'Spieghiamo meglio come teniamo le copie di sicurezza e quali dati riceviamo da chi sostiene l’associazione.',
+      ],
+      readPrivacy: 'Leggi l’informativa sulla privacy',
+      readTerms: 'Leggi i Termini di servizio',
+      accept: 'Accetto',
+      failed: 'Non è stato possibile salvare la tua scelta. Riprova.',
+      refuse: 'Se non accetti, puoi comunque leggere e scaricare la tua biografia, oppure eliminare l’account nelle Impostazioni.',
+      settings: 'Apri le Impostazioni',
+    },
+    completion: {
+      reminder: 'Hai tempo fino al {date} per concludere la tua biografia.',
+      title: 'Hai tempo fino al {date} per concludere la tua biografia',
+      body: 'Che cosa vuoi farne? Speriamo che tu la pubblichi: ogni vita merita di essere ricordata. La scelta è tua.',
+      pausedTitle: 'La tua biografia è in pausa',
+      pausedBody: 'I 6 mesi sono finiti. Nulla è andato perso e nulla è stato condiviso: puoi ancora leggerla e scaricarla. Per continuare, scegli che cosa farne. Speriamo che tu la pubblichi: ogni vita merita di essere ricordata.',
+      publish: 'Pubblicarla per tutti',
+      link: 'Condividerla solo con chi ha il link',
+      extend: 'Prendere altri 6 mesi',
+      help: 'Ti ha fermato una malattia o un lutto? Scrivi a support@biographylibrary.org: troveremo il tempo che ti serve.',
+      extended: 'Fatto. Ora hai tempo fino al {date}.',
+      failed: 'Non è stato possibile salvare la tua scelta. Riprova.',
+      linkReady: 'Fatto. Solo chi ha questo link può leggere la tua biografia:',
+      copy: 'Copia il link',
+      copied: 'Link copiato',
+      pausedNotice: 'Questa biografia è in pausa perché i 6 mesi sono finiti. Scegli nella Home come continuare.',
+    },
+    supportBanner: {
+      label: 'Sostieni Biography Library',
+      text: 'Grazie per aver affidato qui i tuoi ricordi. Scrivere è gratis e lo resterà: se puoi, aiutaci a salvare anche le storie degli altri.',
+      button: 'Dona o diventa socio',
+      close: 'Chiudi l’invito',
+    },
+    voiceClips: {
+      title: 'La tua voce',
+      intro: 'Se vuoi, possiamo conservare alcuni brevi brani della tua voce insieme alla tua storia. È facoltativo.',
+      consentText: 'Autorizzo Biography Library a conservare fino a 5 brevi brani della mia voce, circa 3 minuti in tutto, presi dalle registrazioni che farò nell’app da adesso in poi. I brani vengono solo conservati: non sono pubblicati né usati per altro. Posso riascoltarli, eliminarli e ritirare questo consenso quando voglio.',
+      sign: 'Firma: nome e cognome di chi parla',
+      grant: 'Firma e autorizza',
+      granted: 'Consenso firmato da {name} il {date}.',
+      empty: 'Non c’è ancora nessun brano. Li prenderemo dalle tue prossime registrazioni.',
+      clip: 'Brano {n}',
+      remove: 'Elimina',
+      revoke: 'Ritira il consenso ed elimina tutti i brani',
+      revokeHint: 'I brani si cancellano subito e non si possono recuperare.',
+      failed: 'Qualcosa non ha funzionato. Riprova.',
+    },
     whatsNew: {
       title: 'Novità',
       close: 'Ho capito',
@@ -5290,6 +5592,83 @@ export const translations: Record<Language, Translations> = {
       memberTitle: 'Diventa socio o socia',
       memberBody: 'Chi si associa sostiene nel tempo l’associazione e la sua missione.',
       contact: 'Vuoi già darci una mano? Scrivici:',
+    },
+    supportUs: {
+      meta: {
+        title: 'Sostieni Biography Library',
+        description: 'Associati da 49 franchi l\'anno o fai una donazione. Ci aiuti a mantenere gratuito l\'archivio che custodisce storie di vita.',
+      },
+      hero: {
+        title: 'Aiutaci a custodire una storia in più',
+        body: 'Raccontare la propria vita su Biography Library è gratis, e resterà gratis. Non c\'è pubblicità e non vendiamo dati. Per questo abbiamo bisogno di chi crede che ogni vita meriti di essere ricordata.',
+        cost: 'Oggi, prima dell\'apertura al pubblico, tenere accesa la piattaforma costa circa 100 franchi al mese. Il costo crescerà insieme alle storie che custodisce.',
+      },
+      member: {
+        title: 'Entra a far parte di Biography Library',
+        intro: 'La quota vale dodici mesi e non si rinnova da sola: prima della scadenza ti scriviamo noi.',
+        benefits: 'Ricevi il certificato di adesione, le notizie sul progetto e il rapporto annuale. Puoi partecipare all\'assemblea e prendere la parola, senza diritto di voto.',
+      },
+      standard: {
+        title: 'Quota ordinaria',
+        price: '49 franchi l\'anno',
+        body: 'Ai costi di oggi copre circa metà mese di piattaforma.',
+        button: 'Associati con TWINT',
+      },
+      founding: {
+        title: 'Prima ora',
+        price: '100 franchi, fino al 31 dicembre 2027',
+        body: 'Per chi c\'è dall\'inizio. Ai costi di oggi copre circa un mese di piattaforma. Se vuoi, il tuo nome entra nell\'elenco pubblico dei soci della prima ora. Dal secondo anno la quota è di 49 franchi.',
+        button: 'Associati con TWINT',
+      },
+      company: {
+        title: 'Aziende',
+        price: '500 franchi l\'anno',
+        body: 'Il nome dell\'azienda compare fra i sostenitori, mai sulle biografie. Chi ci sostiene non accede ai dati e non influisce sui contenuti.',
+        button: 'Scrivici',
+        subject: 'La nostra azienda vuole sostenere Biography Library',
+      },
+      donation: {
+        title: 'Oppure fai una donazione',
+        body: 'Quanto vuoi, quando vuoi. Suggeriamo 20, 50 o 100 franchi, ma ogni importo aiuta. Con la donazione non diventi socio e non prendi alcun impegno.',
+        button: 'Dona con TWINT',
+      },
+      bank: {
+        title: 'Preferisci il bonifico?',
+        body: 'Nella causale scrivi «Quota» oppure «Donazione», e il tuo nome. Se ti associ, mandaci anche nome, indirizzo ed email, così possiamo confermare l\'adesione.',
+        recipient: 'Destinatario',
+        iban: 'IBAN',
+        bic: 'BIC, per i bonifici dall\'estero',
+        copy: 'Copia l\'IBAN',
+        copied: 'IBAN copiato',
+        email: 'Invia i tuoi dati per l\'adesione',
+        subject: 'Adesione a Biography Library',
+      },
+      faq: {
+        title: 'Domande frequenti',
+        items: [
+          {
+            q: 'Devo pagare per scrivere la mia storia?',
+            a: 'No. Chi racconta la propria storia non paga, e nessuno ti chiederà denaro mentre scrivi.',
+          },
+          {
+            q: 'Come usate il denaro?',
+            a: 'Per la piattaforma, la sicurezza, la conservazione delle biografie e l\'aiuto a chi le racconta. Ogni anno pubblicheremo i conti e un rapporto di attività.',
+          },
+          {
+            q: 'Posso dedurre il versamento dalle imposte?',
+            a: 'Non ancora. Chiederemo al Cantone Ticino l\'esenzione fiscale per pubblica utilità. Quando la situazione cambierà, lo scriveremo qui.',
+          },
+          {
+            q: 'Quando divento socio?',
+            a: 'Quando il comitato conferma l\'adesione. Ti scriviamo noi. Se non potessimo accoglierla, ti restituiamo la quota.',
+          },
+        ],
+      },
+      other: {
+        title: 'Puoi aiutarci anche senza denaro',
+        body: 'Cerchiamo persone che accompagnino chi racconta, che rileggano testi nella propria lingua o che ci mettano in contatto con biblioteche, Comuni e case per anziani.',
+        button: 'Diventa volontario',
+      },
     },
     creditsPage: {
       orgHeading: 'Associazione',
@@ -5782,6 +6161,11 @@ export const translations: Record<Language, Translations> = {
       freezing: 'Congelamento...',
       frozenBannerTitle: 'Questa biografia è stata congelata',
       frozenBannerMessage: 'Questa biografia è di sola lettura e non può essere modificata.',
+      usersSupporterAdd: 'Segna come sostenitore',
+      usersSupporterRemove: 'Togli il segno di sostenitore',
+      usersSupporter: 'Sostenitore',
+      bioActionExtendDeadline: 'Concedi altri 6 mesi',
+      bioDueDate: 'Da concludere entro',
       moderationTitle: 'Moderazione',
       moderationSubtitle: 'Segnalazioni utenti e contenuti segnalati — per la revisione AI dell\u2019autore usa Revisione',
       emailReportOpen: 'Apri una pratica da email',
@@ -7472,6 +7856,59 @@ export const translations: Record<Language, Translations> = {
       contrast: 'Contraste plus fort',
       done: 'Terminé',
     },
+    acceptance: {
+      title: 'Nous avons mis à jour la politique de confidentialité et les Conditions',
+      intro: 'Pour continuer, lisez ce qui change et acceptez.',
+      points: [
+        'Une biographie jamais publiée doit être terminée dans les 6 mois. Pour celles que vous avez déjà, les 6 mois commencent aujourd’hui.',
+        'À l’échéance, vous choisissez : la publier pour tout le monde, la partager avec les personnes qui ont le lien, ou prendre 6 mois de plus, une seule fois. Sans choix de votre part, elle est mise en pause : vous pouvez toujours la lire et la télécharger. Nous ne la partageons et ne la supprimons jamais à votre place.',
+        'Si vous signez un consentement écrit dans les Paramètres, nous pouvons conserver quelques courts extraits de votre voix. Sans votre signature, nous ne conservons rien.',
+        'Nous expliquons mieux comment nous gardons les copies de sauvegarde et quelles données nous recevons des personnes qui soutiennent l’association.',
+      ],
+      readPrivacy: 'Lire la politique de confidentialité',
+      readTerms: 'Lire les Conditions d’utilisation',
+      accept: 'J’accepte',
+      failed: 'Votre choix n’a pas pu être enregistré. Réessayez.',
+      refuse: 'Si vous n’acceptez pas, vous pouvez toujours lire et télécharger votre biographie, ou supprimer votre compte dans les Paramètres.',
+      settings: 'Ouvrir les Paramètres',
+    },
+    completion: {
+      reminder: 'Vous avez jusqu’au {date} pour terminer votre biographie.',
+      title: 'Vous avez jusqu’au {date} pour terminer votre biographie',
+      body: 'Que souhaitez-vous en faire ? Nous espérons que vous la publierez : chaque vie mérite qu’on s’en souvienne. Le choix vous appartient.',
+      pausedTitle: 'Votre biographie est en pause',
+      pausedBody: 'Les 6 mois sont écoulés. Rien n’a été perdu ni partagé : vous pouvez toujours la lire et la télécharger. Pour continuer, choisissez quoi en faire. Nous espérons que vous la publierez : chaque vie mérite qu’on s’en souvienne.',
+      publish: 'La publier pour tout le monde',
+      link: 'La partager seulement avec les personnes qui ont le lien',
+      extend: 'Prendre 6 mois de plus',
+      help: 'Une maladie ou un deuil a interrompu votre récit ? Écrivez à support@biographylibrary.org : nous trouverons le temps qu’il vous faut.',
+      extended: 'C’est fait. Vous avez maintenant jusqu’au {date}.',
+      failed: 'Votre choix n’a pas pu être enregistré. Réessayez.',
+      linkReady: 'C’est fait. Seules les personnes qui ont ce lien peuvent lire votre biographie :',
+      copy: 'Copier le lien',
+      copied: 'Lien copié',
+      pausedNotice: 'Cette biographie est en pause parce que les 6 mois sont écoulés. Choisissez sur la page d’accueil comment continuer.',
+    },
+    supportBanner: {
+      label: 'Soutenir Biography Library',
+      text: 'Merci de confier vos souvenirs à cet endroit. Écrire est gratuit et le restera : si vous le pouvez, aidez-nous à sauver aussi les histoires des autres.',
+      button: 'Donner ou devenir membre',
+      close: 'Fermer l’invitation',
+    },
+    voiceClips: {
+      title: 'Votre voix',
+      intro: 'Si vous le souhaitez, nous pouvons conserver quelques courts extraits de votre voix avec votre histoire. C’est facultatif.',
+      consentText: 'J’autorise Biography Library à conserver jusqu’à 5 courts extraits de ma voix, environ 3 minutes en tout, pris dans les enregistrements que je ferai dans l’application à partir de maintenant. Les extraits sont seulement conservés : ils ne sont ni publiés ni utilisés à d’autres fins. Je peux les réécouter, les supprimer et retirer ce consentement quand je le souhaite.',
+      sign: 'Signature : prénom et nom de la personne qui parle',
+      grant: 'Signer et autoriser',
+      granted: 'Consentement signé par {name} le {date}.',
+      empty: 'Il n’y a pas encore d’extrait. Ils seront pris dans vos prochains enregistrements.',
+      clip: 'Extrait {n}',
+      remove: 'Supprimer',
+      revoke: 'Retirer le consentement et supprimer tous les extraits',
+      revokeHint: 'Les extraits sont effacés immédiatement et ne peuvent pas être récupérés.',
+      failed: 'Quelque chose n’a pas fonctionné. Réessayez.',
+    },
     whatsNew: {
       title: 'Nouveautés',
       close: 'J’ai compris',
@@ -7494,6 +7931,83 @@ export const translations: Record<Language, Translations> = {
       memberTitle: 'Devenir membre',
       memberBody: 'Les membres soutiennent l’association et sa mission dans la durée.',
       contact: 'Vous souhaitez déjà nous aider ? Écrivez-nous :',
+    },
+    supportUs: {
+      meta: {
+        title: 'Soutenir Biography Library',
+        description: 'Devenez membre dès 49 francs par an ou faites un don. Vous nous aidez à garder gratuites des archives de récits de vie.',
+      },
+      hero: {
+        title: 'Aidez-nous à conserver une histoire de plus',
+        body: 'Raconter sa vie sur Biography Library est gratuit, et le restera. Il n\'y a pas de publicité et nous ne vendons pas de données. C\'est pourquoi nous avons besoin de personnes convaincues que chaque vie mérite qu\'on s\'en souvienne.',
+        cost: 'Aujourd\'hui, avant l\'ouverture au public, faire fonctionner la plateforme coûte environ 100 francs par mois. Ce coût augmentera avec le nombre d\'histoires conservées.',
+      },
+      member: {
+        title: 'Rejoignez Biography Library',
+        intro: 'La cotisation est valable douze mois et ne se renouvelle pas automatiquement : nous vous écrirons avant l\'échéance.',
+        benefits: 'Vous recevez un certificat d\'adhésion, des nouvelles du projet et le rapport annuel. Vous pouvez assister à l\'assemblée et y prendre la parole, sans droit de vote.',
+      },
+      standard: {
+        title: 'Cotisation ordinaire',
+        price: '49 francs par an',
+        body: 'Aux coûts actuels, elle fait fonctionner la plateforme pendant environ un demi-mois.',
+        button: 'Adhérer avec TWINT',
+      },
+      founding: {
+        title: 'Première heure',
+        price: '100 francs, jusqu\'au 31 décembre 2027',
+        body: 'Pour celles et ceux qui sont là dès le début. Aux coûts actuels, elle fait fonctionner la plateforme pendant environ un mois. Si vous le souhaitez, votre nom figure sur la liste publique des membres de la première heure. Dès la deuxième année, la cotisation est de 49 francs.',
+        button: 'Adhérer avec TWINT',
+      },
+      company: {
+        title: 'Entreprises',
+        price: '500 francs par an',
+        body: 'Le nom de l\'entreprise figure parmi nos soutiens, jamais sur les biographies. Nos soutiens n\'ont pas accès aux données et n\'influencent pas les contenus.',
+        button: 'Nous écrire',
+        subject: 'Notre entreprise souhaite soutenir Biography Library',
+      },
+      donation: {
+        title: 'Ou faites un don',
+        body: 'Le montant que vous voulez, quand vous voulez. Nous suggérons 20, 50 ou 100 francs, mais chaque montant compte. Un don ne fait pas de vous un membre et ne vous engage à rien.',
+        button: 'Donner avec TWINT',
+      },
+      bank: {
+        title: 'Vous préférez un virement ?',
+        body: 'Dans le motif du paiement, indiquez « Cotisation » ou « Don », et votre nom. Si vous adhérez, envoyez-nous aussi votre nom, votre adresse et votre e-mail pour que nous puissions confirmer votre adhésion.',
+        recipient: 'Bénéficiaire',
+        iban: 'IBAN',
+        bic: 'BIC, pour les virements depuis l\'étranger',
+        copy: 'Copier l\'IBAN',
+        copied: 'IBAN copié',
+        email: 'Envoyer vos données d\'adhésion',
+        subject: 'Adhésion à Biography Library',
+      },
+      faq: {
+        title: 'Questions fréquentes',
+        items: [
+          {
+            q: 'Dois-je payer pour écrire mon histoire ?',
+            a: 'Non. Les personnes qui racontent leur histoire ne paient pas, et personne ne vous demandera d\'argent pendant que vous écrivez.',
+          },
+          {
+            q: 'Comment utilisez-vous l\'argent ?',
+            a: 'Pour la plateforme, la sécurité, la conservation des biographies et l\'aide aux personnes qui les racontent. Nous publierons chaque année nos comptes et un rapport d\'activité.',
+          },
+          {
+            q: 'Mon versement est-il déductible des impôts ?',
+            a: 'Pas encore. Nous demanderons au Canton du Tessin l\'exonération fiscale pour utilité publique. Quand la situation changera, nous l\'indiquerons ici.',
+          },
+          {
+            q: 'Quand est-ce que je deviens membre ?',
+            a: 'Quand le comité confirme votre adhésion. Nous vous écrirons. Si nous ne pouvions pas l\'accepter, nous vous rembourserions la cotisation.',
+          },
+        ],
+      },
+      other: {
+        title: 'Vous pouvez aussi nous aider sans argent',
+        body: 'Nous cherchons des personnes pour accompagner celles et ceux qui racontent, relire des textes dans leur langue ou nous mettre en contact avec des bibliothèques, des communes et des maisons de retraite.',
+        button: 'Devenir bénévole',
+      },
     },
     creditsPage: {
       orgHeading: 'Association',
@@ -7986,6 +8500,11 @@ export const translations: Record<Language, Translations> = {
       freezing: 'Gel en cours...',
       frozenBannerTitle: 'Cette biographie a été gelée',
       frozenBannerMessage: 'Cette biographie est en lecture seule et ne peut pas être modifiée.',
+      usersSupporterAdd: 'Marquer comme soutien',
+      usersSupporterRemove: 'Retirer la marque de soutien',
+      usersSupporter: 'Soutien',
+      bioActionExtendDeadline: 'Accorder 6 mois de plus',
+      bioDueDate: 'À terminer avant le',
       moderationTitle: 'Modération',
       moderationSubtitle: 'Signalements utilisateurs et contenus signal\u00e9s — pour la r\u00e9vision IA de l\u2019auteur, voir R\u00e9vision',
       emailReportOpen: 'Ouvrir un dossier depuis un e-mail',
@@ -9675,6 +10194,59 @@ export const translations: Record<Language, Translations> = {
       contrast: 'Stärkerer Kontrast',
       done: 'Fertig',
     },
+    acceptance: {
+      title: 'Wir haben die Datenschutzerklärung und die Nutzungsbedingungen aktualisiert',
+      intro: 'Um fortzufahren, lesen Sie bitte, was sich ändert, und stimmen Sie zu.',
+      points: [
+        'Eine nie veröffentlichte Biografie soll innerhalb von 6 Monaten abgeschlossen werden. Für Ihre bestehenden Biografien beginnen die 6 Monate heute.',
+        'Nach Ablauf wählen Sie: für alle veröffentlichen, mit Personen teilen, die den Link haben, oder einmalig 6 weitere Monate nehmen. Ohne Ihre Wahl wird sie pausiert: Sie können sie weiterhin lesen und herunterladen. Wir teilen oder löschen sie nie an Ihrer Stelle.',
+        'Wenn Sie in den Einstellungen eine schriftliche Einwilligung unterschreiben, können wir einige kurze Ausschnitte Ihrer Stimme aufbewahren. Ohne Ihre Unterschrift bewahren wir nichts auf.',
+        'Wir erklären genauer, wie wir Sicherungskopien aufbewahren und welche Daten wir von Personen erhalten, die den Verein unterstützen.',
+      ],
+      readPrivacy: 'Datenschutzerklärung lesen',
+      readTerms: 'Nutzungsbedingungen lesen',
+      accept: 'Ich stimme zu',
+      failed: 'Ihre Wahl konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',
+      refuse: 'Wenn Sie nicht zustimmen, können Sie Ihre Biografie weiterhin lesen und herunterladen oder Ihr Konto in den Einstellungen löschen.',
+      settings: 'Einstellungen öffnen',
+    },
+    completion: {
+      reminder: 'Sie haben bis zum {date} Zeit, Ihre Biografie abzuschliessen.',
+      title: 'Sie haben bis zum {date} Zeit, Ihre Biografie abzuschliessen',
+      body: 'Was möchten Sie damit tun? Wir hoffen, dass Sie sie veröffentlichen: Jedes Leben verdient es, in Erinnerung zu bleiben. Die Wahl liegt bei Ihnen.',
+      pausedTitle: 'Ihre Biografie ist pausiert',
+      pausedBody: 'Die 6 Monate sind vorbei. Nichts ging verloren und nichts wurde geteilt: Sie können sie weiterhin lesen und herunterladen. Um fortzufahren, wählen Sie, was damit geschehen soll. Wir hoffen, dass Sie sie veröffentlichen: Jedes Leben verdient es, in Erinnerung zu bleiben.',
+      publish: 'Für alle veröffentlichen',
+      link: 'Nur mit Personen teilen, die den Link haben',
+      extend: '6 weitere Monate nehmen',
+      help: 'Haben Krankheit oder Trauer Sie aufgehalten? Schreiben Sie an support@biographylibrary.org: Wir finden die Zeit, die Sie brauchen.',
+      extended: 'Erledigt. Sie haben jetzt bis zum {date} Zeit.',
+      failed: 'Ihre Wahl konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.',
+      linkReady: 'Erledigt. Nur Personen, die diesen Link haben, können Ihre Biografie lesen:',
+      copy: 'Link kopieren',
+      copied: 'Link kopiert',
+      pausedNotice: 'Diese Biografie ist pausiert, weil die 6 Monate vorbei sind. Wählen Sie auf der Startseite, wie es weitergeht.',
+    },
+    supportBanner: {
+      label: 'Biography Library unterstützen',
+      text: 'Danke, dass Sie Ihre Erinnerungen hier bewahren. Schreiben ist kostenlos und bleibt es: Wenn Sie können, helfen Sie uns, auch die Geschichten anderer zu retten.',
+      button: 'Spenden oder Mitglied werden',
+      close: 'Einladung schliessen',
+    },
+    voiceClips: {
+      title: 'Ihre Stimme',
+      intro: 'Wenn Sie möchten, bewahren wir einige kurze Ausschnitte Ihrer Stimme zusammen mit Ihrer Geschichte auf. Das ist freiwillig.',
+      consentText: 'Ich erlaube Biography Library, bis zu 5 kurze Ausschnitte meiner Stimme aufzubewahren, insgesamt etwa 3 Minuten, aus den Aufnahmen, die ich ab jetzt in der App mache. Die Ausschnitte werden nur aufbewahrt: Sie werden weder veröffentlicht noch anderweitig verwendet. Ich kann sie anhören, löschen und diese Einwilligung jederzeit widerrufen.',
+      sign: 'Unterschrift: Vor- und Nachname der sprechenden Person',
+      grant: 'Unterschreiben und erlauben',
+      granted: 'Einwilligung unterschrieben von {name} am {date}.',
+      empty: 'Es gibt noch keine Ausschnitte. Sie werden aus Ihren nächsten Aufnahmen entnommen.',
+      clip: 'Ausschnitt {n}',
+      remove: 'Löschen',
+      revoke: 'Einwilligung widerrufen und alle Ausschnitte löschen',
+      revokeHint: 'Die Ausschnitte werden sofort gelöscht und können nicht wiederhergestellt werden.',
+      failed: 'Etwas hat nicht funktioniert. Bitte versuchen Sie es erneut.',
+    },
     whatsNew: {
       title: 'Neuigkeiten',
       close: 'Verstanden',
@@ -9697,6 +10269,83 @@ export const translations: Record<Language, Translations> = {
       memberTitle: 'Mitglied werden',
       memberBody: 'Mitglieder unterstützen den Verein und seine Aufgabe auf Dauer.',
       contact: 'Möchten Sie schon jetzt helfen? Schreiben Sie uns:',
+    },
+    supportUs: {
+      meta: {
+        title: 'Biography Library unterstützen',
+        description: 'Werde Mitglied ab 49 Franken pro Jahr oder spende. Du hilfst uns, ein Archiv für Lebensgeschichten kostenlos zu halten.',
+      },
+      hero: {
+        title: 'Hilf uns, eine weitere Geschichte zu bewahren',
+        body: 'Das eigene Leben auf Biography Library zu erzählen, ist kostenlos und bleibt es auch. Es gibt keine Werbung, und wir verkaufen keine Daten. Deshalb brauchen wir Menschen, die überzeugt sind, dass jedes Leben es verdient, in Erinnerung zu bleiben.',
+        cost: 'Heute, vor der öffentlichen Eröffnung, kostet der Betrieb der Plattform rund 100 Franken im Monat. Die Kosten werden mit den Geschichten wachsen, die sie bewahrt.',
+      },
+      member: {
+        title: 'Werde Teil von Biography Library',
+        intro: 'Der Beitrag gilt zwölf Monate und verlängert sich nicht automatisch. Wir schreiben dir, bevor er abläuft.',
+        benefits: 'Du erhältst eine Mitgliedsurkunde, Neuigkeiten zum Projekt und den Jahresbericht. Du kannst an der Mitgliederversammlung teilnehmen und das Wort ergreifen, ohne Stimmrecht.',
+      },
+      standard: {
+        title: 'Ordentlicher Beitrag',
+        price: '49 Franken pro Jahr',
+        body: 'Zu heutigen Kosten deckt er rund einen halben Monat Betrieb.',
+        button: 'Mit TWINT Mitglied werden',
+      },
+      founding: {
+        title: 'Von Anfang an',
+        price: '100 Franken, bis 31. Dezember 2027',
+        body: 'Für alle, die von Beginn an dabei sind. Zu heutigen Kosten deckt der Beitrag rund einen Monat Betrieb. Wenn du möchtest, kommt dein Name auf die öffentliche Liste der ersten Mitglieder. Ab dem zweiten Jahr beträgt der Beitrag 49 Franken.',
+        button: 'Mit TWINT Mitglied werden',
+      },
+      company: {
+        title: 'Unternehmen',
+        price: '500 Franken pro Jahr',
+        body: 'Der Name des Unternehmens erscheint bei unseren Unterstützern, nie auf den Biografien. Wer uns unterstützt, hat keinen Zugang zu Daten und keinen Einfluss auf Inhalte.',
+        button: 'Schreib uns',
+        subject: 'Unser Unternehmen möchte Biography Library unterstützen',
+      },
+      donation: {
+        title: 'Oder spende',
+        body: 'So viel du willst, wann du willst. Wir schlagen 20, 50 oder 100 Franken vor, aber jeder Betrag hilft. Mit einer Spende wirst du nicht Mitglied und gehst keine Verpflichtung ein.',
+        button: 'Mit TWINT spenden',
+      },
+      bank: {
+        title: 'Lieber per Überweisung?',
+        body: 'Schreib in den Zahlungszweck «Beitrag» oder «Spende» und deinen Namen. Wenn du Mitglied wirst, schick uns bitte auch Name, Adresse und E-Mail, damit wir die Mitgliedschaft bestätigen können.',
+        recipient: 'Empfänger',
+        iban: 'IBAN',
+        bic: 'BIC, für Überweisungen aus dem Ausland',
+        copy: 'IBAN kopieren',
+        copied: 'IBAN kopiert',
+        email: 'Angaben zur Mitgliedschaft senden',
+        subject: 'Mitgliedschaft bei Biography Library',
+      },
+      faq: {
+        title: 'Häufige Fragen',
+        items: [
+          {
+            q: 'Muss ich zahlen, um meine Geschichte zu schreiben?',
+            a: 'Nein. Wer seine Geschichte erzählt, zahlt nichts, und niemand bittet dich beim Schreiben um Geld.',
+          },
+          {
+            q: 'Wofür verwendet ihr das Geld?',
+            a: 'Für die Plattform, die Sicherheit, die Bewahrung der Biografien und die Hilfe für alle, die sie erzählen. Wir werden jedes Jahr unsere Rechnung und einen Tätigkeitsbericht veröffentlichen.',
+          },
+          {
+            q: 'Kann ich die Zahlung von den Steuern abziehen?',
+            a: 'Noch nicht. Wir werden beim Kanton Tessin die Steuerbefreiung wegen Gemeinnützigkeit beantragen. Sobald sich das ändert, steht es hier.',
+          },
+          {
+            q: 'Wann werde ich Mitglied?',
+            a: 'Sobald der Vorstand die Mitgliedschaft bestätigt. Wir schreiben dir. Können wir sie nicht annehmen, erstatten wir dir den Beitrag.',
+          },
+        ],
+      },
+      other: {
+        title: 'Du kannst auch ohne Geld helfen',
+        body: 'Wir suchen Menschen, die andere beim Erzählen begleiten, Texte in ihrer Sprache gegenlesen oder uns mit Bibliotheken, Gemeinden und Altersheimen in Kontakt bringen.',
+        button: 'Freiwillig mithelfen',
+      },
     },
     creditsPage: {
       orgHeading: 'Verein',
@@ -10189,6 +10838,11 @@ export const translations: Record<Language, Translations> = {
       freezing: 'Einfrieren...',
       frozenBannerTitle: 'Diese Biografie wurde eingefroren',
       frozenBannerMessage: 'Diese Biografie ist schreibgeschützt und kann nicht bearbeitet werden.',
+      usersSupporterAdd: 'Als unterstützend markieren',
+      usersSupporterRemove: 'Markierung entfernen',
+      usersSupporter: 'Unterstützt den Verein',
+      bioActionExtendDeadline: '6 weitere Monate gewähren',
+      bioDueDate: 'Abzuschliessen bis',
       moderationTitle: 'Moderation',
       moderationSubtitle: 'Nutzer-Meldungen und gemeldete Inhalte — f\u00fcr KI-Autorenpr\u00fcfung siehe Pr\u00fcfung',
       emailReportOpen: 'Vorgang aus E-Mail öffnen',

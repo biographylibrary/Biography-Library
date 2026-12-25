@@ -47,7 +47,7 @@ beforeEach(() => {
   });
 });
 const call = async (body: Record<string, unknown>) => {
-  const res = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify(body) }) as never, { params: { id: 'b1' } });
+  const res = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify(body) }) as never, { params: Promise.resolve({ id: 'b1' }) });
   return { status: res.status, body: await res.json() };
 };
 

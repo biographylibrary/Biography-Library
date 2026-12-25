@@ -24,6 +24,25 @@ type AnyClient = SupabaseClient<any, any, any>;
 
 const BUCKET = 'archive';
 
+/**
+ * Biografie dimostrative e di controllo: l'archivio di conservazione custodisce
+ * vite vere. Elenco esatto e non un prefisso, perché chiunque può scegliere un
+ * titolo che comincia con «demo».
+ */
+const NOT_ARCHIVED_SLUGS: ReadonlySet<string> = new Set([
+  'demo-mia-storia-it',
+  'demo-my-story-en',
+  'demo-mon-histoire-fr',
+  'demo-meine-geschichte-de',
+  'demo-memoria-giovanni-it',
+  'demo-memorial-robert-en',
+  'demo-memorial-henri-fr',
+  'demo-memorial-helmut-de',
+  'controllo-vita-pulita',
+  'controllo-memorial-demo',
+  'controllo-accusa-vivente',
+]);
+
 export class ArchiveVersionConflictError extends Error {
   constructor(message = 'archive_version_conflict') {
     super(message);
@@ -62,18 +81,16 @@ async function downloadMedia(
   const mediaPaths: { id: string; path: string }[] = [];
   for (const row of rows) {
     if (!row.file_url) continue;
-    try {
-      const res = await fetch(row.file_url);
-      if (!res.ok) continue;
-      const bytes = Buffer.from(await res.arrayBuffer());
-      const safeName = (row.file_name || `${row.id}.bin`).replace(/[^\w.\-]+/g, '_');
-      const path = `media/${row.id}-${safeName}`;
-      files.push({ path, bytes });
-      captions.push({ path, caption: row.caption || '' });
-      mediaPaths.push({ id: row.id, path });
-    } catch {
-      continue;
-    }
+    // Il pacchetto v1 si deposita una volta sola: senza una foto resterebbe
+    // incompleto per sempre. Meglio fallire e riprovare il giorno dopo.
+    const res = await fetch(row.file_url);
+    if (!res.ok) throw new Error(`archive_media_unavailable:${row.id}:${res.status}`);
+    const bytes = Buffer.from(await res.arrayBuffer());
+    const safeName = (row.file_name || `${row.id}.bin`).replace(/[^\w.\-]+/g, '_');
+    const path = `media/${row.id}-${safeName}`;
+    files.push({ path, bytes });
+    captions.push({ path, caption: row.caption || '' });
+    mediaPaths.push({ id: row.id, path });
   }
   return { files, captions, mediaPaths };
 }
@@ -124,11 +141,12 @@ export async function syncArchivePackage(
 ): Promise<{ deposited: boolean; version: number | null }> {
   const { data: bio, error } = await svc
     .from('biographies')
-    .select('id, um_id, biography_type, published_at, provisional_until, status')
+    .select('id, um_id, slug, biography_type, published_at, provisional_until, status')
     .eq('id', biographyId)
     .maybeSingle();
   if (error || !bio?.um_id) return { deposited: false, version: null };
   if (bio.status !== 'published') return { deposited: false, version: null };
+  if (NOT_ARCHIVED_SLUGS.has((bio.slug as string | null) ?? '')) return { deposited: false, version: null };
 
   const biographyType = bio.biography_type === 'memorial' ? 'memorial' : 'autobiography';
   let provisionalUntil = (bio.provisional_until as string | null) ?? null;
@@ -267,25 +285,37 @@ export async function syncArchivePackage(
     throw new ArchiveVersionConflictError();
   }
 
-  for (const file of files) {
-    const { error: upErr } = await svc.storage.from(BUCKET).upload(`${versionDir}/${file.path}`, file.bytes, {
-      contentType: file.path.endsWith('.json')
-        ? 'application/json'
-        : file.path.endsWith('.md')
-          ? 'text/markdown; charset=utf-8'
-          : file.path.endsWith('.txt')
-            ? 'text/plain; charset=utf-8'
-            : 'application/octet-stream',
-      upsert: false,
-    });
-    if (upErr) throw new Error(upErr.message);
+  // Se il caricamento si interrompe, la cartella resterebbe occupata e ogni
+  // tentativo successivo finirebbe in conflitto: si tolgono i soli file di questo giro.
+  const stored: string[] = [];
+  try {
+    for (const file of files) {
+      const { error: upErr } = await svc.storage.from(BUCKET).upload(`${versionDir}/${file.path}`, file.bytes, {
+        contentType: file.path.endsWith('.json')
+          ? 'application/json'
+          : file.path.endsWith('.md')
+            ? 'text/markdown; charset=utf-8'
+            : file.path.endsWith('.txt')
+              ? 'text/plain; charset=utf-8'
+              : 'application/octet-stream',
+        upsert: false,
+      });
+      if (upErr) throw new Error(upErr.message);
+      stored.push(`${versionDir}/${file.path}`);
+    }
+    const { error: manifestErr } = await svc.storage.from(BUCKET).upload(
+      `${versionDir}/MANIFEST.txt`,
+      Buffer.from(manifest, 'utf8'),
+      { contentType: 'text/plain; charset=utf-8', upsert: false }
+    );
+    if (manifestErr) throw new Error(manifestErr.message);
+  } catch (err) {
+    if (stored.length > 0) {
+      const { error: cleanErr } = await svc.storage.from(BUCKET).remove(stored);
+      if (cleanErr) console.error('[archive-packages] cleanup failed', biographyId, cleanErr.message);
+    }
+    throw err;
   }
-  const { error: manifestErr } = await svc.storage.from(BUCKET).upload(
-    `${versionDir}/MANIFEST.txt`,
-    Buffer.from(manifest, 'utf8'),
-    { contentType: 'text/plain; charset=utf-8', upsert: false }
-  );
-  if (manifestErr) throw new Error(manifestErr.message);
 
   const entry: ArchiveVersionEntry = {
     version: decision.version,

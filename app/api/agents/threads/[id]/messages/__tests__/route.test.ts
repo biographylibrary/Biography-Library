@@ -49,7 +49,7 @@ describe('threads/[id]/messages route', () => {
 
     const { GET } = await import('@/app/api/agents/threads/[id]/messages/route');
     const req = new NextRequest('http://localhost/api/agents/threads/thread-1/messages?limit=50');
-    const res = await GET(req, { params: { id: 'thread-1' } });
+    const res = await GET(req, { params: Promise.resolve({ id: 'thread-1' }) });
 
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -63,7 +63,7 @@ describe('threads/[id]/messages route', () => {
 
     const { GET } = await import('@/app/api/agents/threads/[id]/messages/route');
     const req = new NextRequest('http://localhost/api/agents/threads/other-thread/messages');
-    const res = await GET(req, { params: { id: 'other-thread' } });
+    const res = await GET(req, { params: Promise.resolve({ id: 'other-thread' }) });
 
     expect(res.status).toBe(404);
   });

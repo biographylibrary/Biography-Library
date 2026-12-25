@@ -30,7 +30,8 @@ async function open(
 }
 
 /** Un pezzo del file, dal punto `offset`. */
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const opened = await open(req, params.id);
   if ('response' in opened) return opened.response;
   const offset = Number(req.nextUrl.searchParams.get('offset'));
@@ -48,7 +49,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 }
 
 /** Il file è arrivato tutto: comincia la conversione, che continua anche se il telefono si blocca. */
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const opened = await open(req, params.id);
   if ('response' in opened) return opened.response;
   return (await startConversion(opened.dir))
@@ -57,7 +59,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 }
 
 /** A che punto è la conversione oppure, con `part`, una parte pronta. */
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const opened = await open(req, params.id);
   if ('response' in opened) return opened.response;
   const headers = { 'Cache-Control': 'no-store' };
@@ -72,7 +75,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   return state ? NextResponse.json(state, { headers }) : fail(404, 'not_found');
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const opened = await open(req, params.id);
   if ('response' in opened) return opened.response;
   await discardImport(opened.dir);

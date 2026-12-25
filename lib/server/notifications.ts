@@ -51,6 +51,18 @@ export const NOTICES = {
     fr: 'Votre biographie a été approuvée et publiée.',
     de: 'Ihre Biografie wurde freigegeben und veröffentlicht.',
   },
+  completionReminder: {
+    en: 'The date to finish your biography is approaching. On the Home page you can choose what to do.',
+    it: 'Si avvicina la data per concludere la tua biografia. Nella Home puoi scegliere che cosa fare.',
+    fr: 'La date pour terminer votre biographie approche. Sur la page d’accueil, vous pouvez choisir quoi faire.',
+    de: 'Das Datum für den Abschluss Ihrer Biografie rückt näher. Auf der Startseite können Sie wählen, was geschehen soll.',
+  },
+  completionPaused: {
+    en: 'Your biography is paused. Nothing has been lost: choose on the Home page how to continue.',
+    it: 'La tua biografia è in pausa. Nulla è andato perso: scegli nella Home come continuare.',
+    fr: 'Votre biographie est en pause. Rien n’a été perdu : choisissez sur la page d’accueil comment continuer.',
+    de: 'Ihre Biografie ist pausiert. Nichts ging verloren: Wählen Sie auf der Startseite, wie es weitergeht.',
+  },
   returned: {
     en: 'Your biography needs some changes before it can be published.',
     it: 'La tua biografia ha bisogno di qualche modifica prima della pubblicazione.',

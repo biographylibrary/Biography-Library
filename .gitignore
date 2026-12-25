@@ -55,9 +55,3 @@ scripts/.test-cover.jpg
 # Prove PDF locali (non versionare)
 .tmp-prova-pdf/
 
-# next-pwa writes these on every production build; keeping them versioned
-# dirties the working tree after `next build`.
-/public/sw.js
-/public/workbox-*.js
-/public/worker-*.js
-/public/fallback-*.js

@@ -38,10 +38,8 @@ async function getOptionalUserId(req: NextRequest): Promise<string | null> {
   return user?.id ?? null;
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const service = buildServiceClient();
     const biographyId = await resolveBiographyId(service, params.id);

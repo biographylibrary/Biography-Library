@@ -20,6 +20,7 @@ import {
 } from '@/lib/echo/recording-store';
 import { keepScreenAwake } from '@/lib/echo/screen-wake-lock';
 import { transcriptionErrorText } from '@/lib/echo/voice-notice';
+import { offerVoiceClip } from '@/lib/client/voice-clips';
 import { transcribePart, transcribeParts, type RecordingPart } from '@/lib/echo/transcribe-parts';
 import { EchoTranscriptionError } from '@/lib/echo/whisper-stt';
 
@@ -123,6 +124,12 @@ export function useVoiceRecorder({
         const text = await transcribeParts(parts, partOptions(savedId));
         setFailedParts(null);
         onTranscript(text);
+        void offerVoiceClip({
+          userId,
+          accessToken: accessTokenRef.current,
+          recording: parts[0].blob,
+          seconds,
+        });
         if (savedId) void deleteRecording(savedId).catch(() => {});
       } catch (err) {
         const code = err instanceof EchoTranscriptionError ? err.code : 'server';
@@ -140,7 +147,7 @@ export function useVoiceRecorder({
         setPhase('idle');
       }
     },
-    [onNotice, onTranscript, partOptions, t]
+    [onNotice, onTranscript, partOptions, t, userId]
   );
 
   const stopRecording = useCallback(() => {

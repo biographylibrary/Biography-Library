@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ExternalLink, Snowflake } from 'lucide-react';
+import { completionApplies } from '@/lib/completion-deadline';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
@@ -44,6 +45,9 @@ export interface AdminBiographyRow {
   updated_at: string;
   published_at: string | null;
   is_frozen: boolean;
+  completion_due_at?: string | null;
+  translation_of?: string | null;
+  frozen_reason?: string | null;
   ai_screening_status?: string | null;
   view_count: number;
 }
@@ -116,7 +120,7 @@ function InfoRow({ label, children }: { label: string; children: React.ReactNode
 }
 
 export function BiographyDetailPanel({ biography, onClose, onRefresh }: BiographyDetailPanelProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [sections, setSections] = useState<SectionPreview[]>([]);
@@ -156,6 +160,21 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
         details,
       });
     } catch {
+    }
+  }
+
+  async function extendDeadline() {
+    if (!biography) return;
+    setSaving(true);
+    try {
+      await runAdminBiographyAction(biography.id, 'extend_deadline');
+      await logAction('extend_deadline', biography.id, {});
+      toast({ title: t.admin.bioActionSuccess });
+      onRefresh();
+    } catch {
+      toast({ title: t.toast.requestFailed, variant: 'destructive' });
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -296,6 +315,13 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
                       )}
                     </div>
                   </InfoRow>
+                  {completionApplies(biography) && (
+                    <InfoRow label={t.admin.bioDueDate}>
+                      {new Date(biography.completion_due_at as string).toLocaleDateString(language, {
+                        dateStyle: 'long',
+                      })}
+                    </InfoRow>
+                  )}
                   <InfoRow label={t.admin.bioPanelPrivacy}>
                     <PrivacyBadge privacy={biography.visibility} />
                   </InfoRow>
@@ -400,6 +426,16 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
                       disabled={saving}
                     >
                       {t.admin.bioActionRestore}
+                    </Button>
+                  )}
+                  {completionApplies(biography) && (
+                    <Button
+                      variant="outline"
+                      className="justify-start gap-2"
+                      onClick={() => void extendDeadline()}
+                      disabled={saving}
+                    >
+                      {t.admin.bioActionExtendDeadline}
                     </Button>
                   )}
                   {!biography.is_frozen && (

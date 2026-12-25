@@ -242,7 +242,7 @@ async function loadNotoSerifFonts(): Promise<void> {
       }
     }
     const toAb = (b: typeof buffers[0]) =>
-      b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+      b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
     notoSerifRegularBase64 = arrayBufferToBase64(toAb(buffers[0]));
     notoSerifBoldBase64 = arrayBufferToBase64(toAb(buffers[1]));
     notoSerifItalicBase64 = arrayBufferToBase64(toAb(buffers[2]));

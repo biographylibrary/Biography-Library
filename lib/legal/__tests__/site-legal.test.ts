@@ -4,6 +4,7 @@ import {
   TRUSTED_DEVICE_COOKIE,
   TRUSTED_DEVICE_MARKER_COOKIE,
 } from '@/lib/trusted-device-constants';
+import { translations } from '@/lib/i18n/translations';
 import { siteLegal } from '@/lib/legal/site-legal';
 
 const titles = {
@@ -104,7 +105,7 @@ describe('site legal pages', () => {
     expect(fullText('privacy', 'de')).toContain('veröffentlicht keine maschinellen Übersetzungen von Biografien');
   });
 
-  it('privacy non contiene più lo storico dei suggerimenti IA (§3.5 e tabella §16), ma conserva Echo conversation memory e ha 8 righe dati nella tabella', () => {
+  it('privacy non contiene più lo storico dei suggerimenti IA (§3.5 e tabella §16), ma conserva Echo conversation memory e ha 10 righe dati nella tabella', () => {
     const removedHistoryItems = [
       'History of AI suggestions',
       "Cronologia dei suggerimenti dell'IA",
@@ -154,9 +155,9 @@ describe('site legal pages', () => {
       const idx17 = blocks.findIndex((b) => b.kind === 'heading' && b.text.startsWith('17. '));
       expect(idx16).toBeGreaterThan(0);
       expect(idx17).toBeGreaterThan(idx16);
-      // 1 coppia intestazione + 8 coppie dati = 18 blocchi paragraph (prima erano 20 = 1 + 9)
+      // 1 coppia intestazione + 10 coppie dati = 22 blocchi paragraph
       const retentionBlocks = blocks.slice(idx16 + 1, idx17);
-      expect(retentionBlocks.length, `privacy.${lang} §16 blocchi`).toBe(18);
+      expect(retentionBlocks.length, `privacy.${lang} §16 blocchi`).toBe(22);
       expect(retentionBlocks.every((b) => b.kind === 'paragraph')).toBe(true);
     }
   });
@@ -190,5 +191,21 @@ describe('site legal pages', () => {
       }
     }
     expect(fullText('privacy', 'it')).not.toContain('Non trasferiamo dati personali');
+  });
+
+  it('regola dei 6 mesi, brani di voce e sostenitori sono spiegati ovunque; nessuna sicurezza che non esiste', () => {
+    const rule = { it: 'Regola dei 6 mesi', en: 'The 6-month rule', fr: 'Règle des 6 mois', de: '6-Monate-Regel' };
+    const clips = { it: 'Brani di voce (facoltativi)', en: 'Voice clips (optional)', fr: 'Extraits de voix (facultatifs)', de: 'Stimmausschnitte (freiwillig)' };
+    for (const lang of LANGUAGES) {
+      for (const doc of ['privacy', 'terms'] as const) {
+        expect(fullText(doc, lang), `${doc}.${lang}`).toContain(rule[lang]);
+        expect(fullText(doc, lang), `${doc}.${lang}`).not.toMatch(/\bMFA\b/);
+      }
+      const privacy = fullText('privacy', lang);
+      expect(privacy).toContain(clips[lang]);
+      expect(privacy).toContain('RaiseNow');
+      const shown = translations[lang].acceptance.points;
+      expect(shown).toHaveLength(translations.it.acceptance.points.length);
+    }
   });
 });

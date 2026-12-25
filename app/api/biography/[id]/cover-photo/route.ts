@@ -41,10 +41,8 @@ async function getOptionalUserId(req: NextRequest): Promise<string | null> {
  * Copertina per chi può leggere la scheda (stesso accesso di gallery-photos).
  * Foto sempre dal proprietario dei media (originale se edizione).
  */
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const service = buildServiceClient();
     const biographyId = await resolveBiographyId(service, params.id);

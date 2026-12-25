@@ -5,7 +5,7 @@ alwaysApply: true
 
 ## Identità
 - **Cosa fa:** piattaforma open-source per scrivere, moderare e pubblicare biografie personali multilingue (Biography Library Association).
-- **Stack:** Next.js 13 (App Router), Supabase (Postgres + Auth + Edge Functions), Tiptap, Tailwind/shadcn, Infomaniak AI, deploy Infomaniak Jelastic.
+- **Stack:** Next.js 15 (App Router), Supabase (Postgres + Auth + Edge Functions), Tiptap, Tailwind/shadcn, Infomaniak AI, deploy Infomaniak Jelastic.
 - **Lingua chat:** italiano. Stringhe UI in `lib/i18n/translations.ts` (EN, IT, FR, DE).
 
 ## Comandi essenziali

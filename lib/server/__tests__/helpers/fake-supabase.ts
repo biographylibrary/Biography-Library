@@ -2,7 +2,7 @@ import type { AnyClient } from '@/lib/server/service-client';
 
 /**
  * Base dati finta in memoria con la parte di supabase-js che il server usa:
- * from().select/insert/update/delete con eq, neq, in, is, not, order, limit,
+ * from().select/insert/update/delete con eq, neq, in, is, not, confronti, order, limit,
  * maybeSingle, single. Serve ai test dei percorsi di pubblicazione, dove contano
  * i dati che si leggono e si scrivono, non il modo in cui la chiamata è composta.
  * Non sostituisce le prove sul database vero (banco PGlite in db/).
@@ -159,14 +159,14 @@ export function createFakeDb(seed: Record<string, Row[]> = {}, options: FakeDbOp
     chain.in = (col: string, vals: unknown[]) => (filters.push((r) => vals.includes(r[col])), chain);
     chain.is = (col: string, val: unknown) => (filters.push((r) => (r[col] ?? null) === val), chain);
     chain.not = (col: string, _op: string, val: unknown) => (filters.push((r) => (r[col] ?? null) !== val), chain);
-    chain.gte = (col: string, val: unknown) => (
-      filters.push((r) => String(r[col] ?? '') >= String(val)),
+    // Come in SQL: una colonna vuota non soddisfa nessun confronto.
+    const compare = (test: (a: string, b: string) => boolean) => (col: string, val: unknown) => (
+      filters.push((r) => r[col] != null && test(String(r[col]), String(val))),
       chain
     );
-    chain.lt = (col: string, val: unknown) => (
-      filters.push((r) => String(r[col] ?? '') < String(val)),
-      chain
-    );
+    chain.gte = compare((a, b) => a >= b);
+    chain.lt = compare((a, b) => a < b);
+    chain.lte = compare((a, b) => a <= b);
     chain.or = () => chain;
     chain.order = (col: string, opts?: { ascending?: boolean }) => {
       orderBy = { col, asc: opts?.ascending !== false };

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildOnboardingUpdates } from '@/lib/onboarding/build-updates';
 import type { OnboardingPatchBody, OnboardingProfileState } from '@/lib/onboarding/types';
+import { LEGAL_ACCEPTANCE_VERSION } from '@/lib/legal/acceptance';
 import { getAuthenticatedUser } from '@/lib/server/onboarding-api-auth';
 import { buildServiceClient } from '@/lib/server/service-client';
 
@@ -71,6 +72,15 @@ export async function PATCH(req: NextRequest) {
 
   if (updateError) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });
+  }
+
+  // La dichiarazione iniziale comprende già Termini e informativa: non si chiede due volte.
+  if (updates.legal_declaration_accepted_at) {
+    const { error: acceptanceError } = await buildServiceClient().rpc('record_legal_acceptance', {
+      p_user_id: auth.user.id,
+      p_version: LEGAL_ACCEPTANCE_VERSION,
+    });
+    if (acceptanceError) console.error('[onboarding] legal acceptance', acceptanceError.message);
   }
 
   return NextResponse.json(updated as OnboardingProfileState);
