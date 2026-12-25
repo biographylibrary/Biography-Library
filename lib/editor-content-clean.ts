@@ -4,7 +4,7 @@
  * images are removed. Word list paragraphs become real lists.
  */
 import { parse, NodeType, type HTMLElement, type Node } from 'node-html-parser';
-import { htmlToArchiveMarkdown } from '@/lib/archive-markdown';
+import { CONTROL_CHARS, htmlToArchiveMarkdown } from '@/lib/archive-markdown';
 
 export type ContentCleanWarning = 'tables' | 'images';
 
@@ -41,23 +41,6 @@ const DROP_TAGS = new Set([
   'link',
 ]);
 
-const UNWRAP_MARKS = new Set([
-  'u',
-  's',
-  'strike',
-  'del',
-  'ins',
-  'sup',
-  'sub',
-  'font',
-  'span',
-  'mark',
-  'code',
-  'pre',
-  'kbd',
-  'samp',
-]);
-
 const BLOCK_TAGS = new Set([
   'p',
   'div',
@@ -81,8 +64,9 @@ const BLOCK_TAGS = new Set([
   'th',
   'td',
   'hr',
-  'br',
 ]);
+
+const BLOCK_SELECTOR = Array.from(BLOCK_TAGS).join(',');
 
 /** Safe bullet glyphs (never words): · • § + space — OK without mso-list. */
 const SAFE_BULLET_GLYPH = /^(?:[·•§])\s+/u;
@@ -107,11 +91,29 @@ function escapeHtmlText(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function hasBlockChild(nodes: Node[]): boolean {
-  return nodes.some((n) => isElement(n) && BLOCK_TAGS.has(tagName(n)));
+/** Testo, o un elemento senza blocchi dentro (le immagini si tolgono, non spezzano il testo). */
+function isInline(node: Node): boolean {
+  return !isElement(node) || (!BLOCK_TAGS.has(tagName(node)) && !node.querySelector(BLOCK_SELECTOR));
 }
 
-function serializeCleanInline(nodes: Node[]): string {
+function hasBlockChild(nodes: Node[]): boolean {
+  return nodes.some((n) => !isInline(n));
+}
+
+type InlineMarks = { strong?: boolean; em?: boolean };
+
+/** Grassetto e corsivo di un elemento, anche scritti come stile (RTF, Google Documenti). */
+function marksOf(el: HTMLElement): InlineMarks {
+  const tag = tagName(el);
+  const style = (el.getAttribute('style') ?? '').toLowerCase();
+  const weight = /font-weight\s*:\s*(\w+)/.exec(style)?.[1];
+  return {
+    strong: weight ? weight === 'bold' || Number(weight) >= 600 : tag === 'strong' || tag === 'b',
+    em: /font-style\s*:\s*(?:italic|oblique)/.test(style) || tag === 'em' || tag === 'i',
+  };
+}
+
+function serializeCleanInline(nodes: Node[], outer: InlineMarks = {}): string {
   let out = '';
   for (const node of nodes) {
     if (node.nodeType === NodeType.TEXT_NODE) {
@@ -126,41 +128,48 @@ function serializeCleanInline(nodes: Node[]): string {
       out += '<br>';
       continue;
     }
-    if (tag === 'strong' || tag === 'b') {
-      const inner = serializeCleanInline(node.childNodes);
-      if (inner) out += `<strong>${inner}</strong>`;
-      continue;
-    }
-    if (tag === 'em' || tag === 'i') {
-      const inner = serializeCleanInline(node.childNodes);
-      if (inner) out += `<em>${inner}</em>`;
-      continue;
-    }
     if (tag === 'a') {
       const href = (node.getAttribute('href') ?? '').trim();
-      const inner = serializeCleanInline(node.childNodes);
+      const inner = serializeCleanInline(node.childNodes, outer);
+      const mail = /^mailto:([^?]+)/i.exec(href)?.[1];
       if (inner && /^https?:\/\//i.test(href)) {
         out += `<a href="${href.replace(/"/g, '&quot;')}">${inner}</a>`;
+      } else if (inner && mail && !inner.includes(mail)) {
+        // Il formato d'archivio non ha collegamenti di posta: l'indirizzo resta scritto.
+        out += `${inner} (${escapeHtmlText(mail)})`;
       } else {
         out += inner;
       }
       continue;
     }
-    if (UNWRAP_MARKS.has(tag) || tag === 'span') {
-      out += serializeCleanInline(node.childNodes);
-      continue;
-    }
     // Nested blocks inside inline context: keep their text with a space boundary.
     if (BLOCK_TAGS.has(tag)) {
-      const inner = serializeCleanInline(node.childNodes).trim();
+      const inner = serializeCleanInline(node.childNodes, outer).trim();
       if (!inner) continue;
       if (out && !/\s$/.test(out)) out += ' ';
       out += inner;
       continue;
     }
-    out += serializeCleanInline(node.childNodes);
+    const marks = marksOf(node);
+    const strong = marks.strong && !outer.strong;
+    const em = marks.em && !outer.em;
+    const inner = serializeCleanInline(node.childNodes, {
+      strong: outer.strong || strong,
+      em: outer.em || em,
+    });
+    if (!inner) continue;
+    out += `${em ? '<em>' : ''}${strong ? '<strong>' : ''}${inner}${strong ? '</strong>' : ''}${em ? '</em>' : ''}`;
   }
-  return out;
+  // Due pezzi vicini con lo stesso segno sono uno solo.
+  return out.replace(/<\/(strong|em)><\1>/g, '');
+}
+
+/** Un paragrafo da nodi in linea, senza a capo in testa e in fondo. */
+function inlineParagraph(nodes: Node[]): string {
+  return serializeCleanInline(nodes)
+    .trim()
+    .replace(/^(?:<br>\s*)+|(?:\s*<br>)+$/g, '')
+    .trim();
 }
 
 /** Strip a single wrapping <strong>/<b> (Word heading style), keep real inner marks. */
@@ -225,8 +234,8 @@ function cellTexts(table: HTMLElement): string[] {
       }
       return;
     }
-    const t = plainInlineText(cell.childNodes);
-    if (t) texts.push(t);
+    // Un a capo dentro una cella separa due voci.
+    texts.push(...plainInlineText(cell.childNodes).split(/\s*\n\s*/).filter(Boolean));
   };
 
   const walkRows = (root: HTMLElement) => {
@@ -258,12 +267,17 @@ function cellTexts(table: HTMLElement): string[] {
   return texts;
 }
 
-type ListBuffer = { kind: 'ul' | 'ol'; items: string[] };
+type ListBuffer = { kind: 'ul' | 'ol'; start: number; items: string[] };
+
+/** `<ol>` che conserva il numero di partenza, se non è 1. */
+function listOpen(tag: string, start: number): string {
+  return tag === 'ol' && start >= 0 && start !== 1 ? `<ol start="${start}">` : `<${tag}>`;
+}
 
 function flushList(buffer: ListBuffer | null, parts: string[]): ListBuffer | null {
   if (!buffer || buffer.items.length === 0) return null;
   const lis = buffer.items.map((item) => `<li><p>${item}</p></li>`).join('');
-  parts.push(`<${buffer.kind}>${lis}</${buffer.kind}>`);
+  parts.push(`${listOpen(buffer.kind, buffer.start)}${lis}</${buffer.kind}>`);
   return null;
 }
 
@@ -277,10 +291,7 @@ function serializeCleanListItem(li: HTMLElement): string {
   let run: Node[] = [];
   const flush = () => {
     if (!run.length) return;
-    const inner = serializeCleanInline(run)
-      .trim()
-      .replace(/^(?:<br>\s*)+|(?:\s*<br>)+$/g, '')
-      .trim();
+    const inner = inlineParagraph(run);
     if (inner) blocks.push(`<p>${inner}</p>`);
     run = [];
   };
@@ -323,7 +334,8 @@ function serializeCleanList(list: HTMLElement): string {
     .map(serializeCleanListItem)
     .filter(Boolean)
     .join('');
-  return items ? `<${tag}>${items}</${tag}>` : '';
+  const start = Number.parseInt(list.getAttribute('start') ?? '1', 10);
+  return items ? `${listOpen(tag, start)}${items}</${tag}>` : '';
 }
 
 function serializeCleanBlocks(
@@ -352,11 +364,11 @@ function serializeCleanBlocks(
     if (html) parts.push(html);
   };
 
-  const pushListItem = (kind: 'ul' | 'ol', bodyHtml: string): boolean => {
+  const pushListItem = (kind: 'ul' | 'ol', bodyHtml: string, start = 1): boolean => {
     if (!bodyHtml.trim()) return false;
     if (!listBuffer || listBuffer.kind !== kind) {
       listBuffer = flushList(listBuffer, parts);
-      listBuffer = { kind, items: [] };
+      listBuffer = { kind, start, items: [] };
     }
     listBuffer.items.push(bodyHtml.trim());
     return true;
@@ -370,44 +382,65 @@ function serializeCleanBlocks(
    * - otherwise leave the paragraph unchanged
    */
   const tryConsumeAsListItem = (el: HTMLElement): boolean => {
+    /** Il testo della voce senza il segno, con grassetto, corsivo e a capo al loro posto. */
+    const without = (marker: string): string => {
+      const inner = inlineParagraph(el.childNodes);
+      const open = /^(?:<(?:strong|em)>)*/.exec(inner)?.[0] ?? '';
+      const sign = escapeHtmlText(marker.trimEnd());
+      return inner.startsWith(open + sign)
+        ? open + inner.slice(open.length + sign.length).trimStart()
+        : escapeHtmlText(plain.slice(marker.length).trim());
+    };
+
     const mso = isMsoListParagraph(el);
     const plain = plainInlineText(el.childNodes);
     if (!plain) return false;
 
     const safe = SAFE_BULLET_GLYPH.exec(plain);
     if (safe) {
-      return pushListItem('ul', escapeHtmlText(plain.slice(safe[0].length).trim()));
+      return pushListItem('ul', without(safe[0]));
     }
 
     if (mso) {
       const ordered = MSO_ORDERED_MARKER.exec(plain);
       if (ordered) {
-        return pushListItem('ol', escapeHtmlText(plain.slice(ordered[0].length).trim()));
+        return pushListItem('ol', without(ordered[0]), Number.parseInt(ordered[1], 10) || 1);
       }
       const oBullet = MSO_O_BULLET.exec(plain);
       if (oBullet) {
-        return pushListItem('ul', escapeHtmlText(plain.slice(oBullet[0].length).trim()));
+        return pushListItem('ul', without(oBullet[0]));
       }
       // mso-list without a visible marker we recognize → bullet, keep full text.
-      return pushListItem('ul', escapeHtmlText(plain));
+      return pushListItem('ul', inlineParagraph(el.childNodes));
     }
 
     return false;
   };
 
+  /** Testo sciolto fra i blocchi: i pezzi di fila sono un solo paragrafo, due a capo lo chiudono. */
+  let run: Node[] = [];
+  let lastWasBreak = false;
+  const flushRun = () => {
+    const inner = inlineParagraph(run);
+    if (inner) pushParagraph(inner);
+    run = [];
+    lastWasBreak = false;
+  };
+
   for (const node of nodes) {
-    if (node.nodeType === NodeType.TEXT_NODE) {
-      const t = node.text.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-      if (t) pushParagraph(escapeHtmlText(t));
+    if (isInline(node)) {
+      const isBreak = isElement(node) && tagName(node) === 'br';
+      if (isBreak && lastWasBreak) {
+        flushRun();
+        continue;
+      }
+      if (isBreak || (node.text ?? '').trim()) lastWasBreak = isBreak;
+      run.push(node);
       continue;
     }
     if (!isElement(node)) continue;
+    flushRun();
     const tag = tagName(node);
-
-    if (DROP_TAGS.has(tag)) {
-      if (tag === 'img' || tag === 'picture' || tag === 'svg') warnings.add('images');
-      continue;
-    }
 
     if (tag === 'table') {
       warnings.add('tables');
@@ -444,8 +477,7 @@ function serializeCleanBlocks(
         pushRaw(serializeCleanBlocks(node.childNodes, warnings, options));
         continue;
       }
-      const inner = serializeCleanInline(node.childNodes).trim();
-      if (inner) pushParagraph(inner);
+      pushParagraph(inlineParagraph(node.childNodes));
       continue;
     }
 
@@ -455,8 +487,7 @@ function serializeCleanBlocks(
         pushRaw(serializeCleanBlocks(node.childNodes, warnings, options));
         continue;
       }
-      const inner = serializeCleanInline(node.childNodes).trim();
-      if (inner) pushParagraph(inner);
+      pushParagraph(inlineParagraph(node.childNodes));
       continue;
     }
 
@@ -483,28 +514,15 @@ function serializeCleanBlocks(
         pushRaw(serializeCleanBlocks(node.childNodes, warnings, options));
         continue;
       }
-      const inner = serializeCleanInline(node.childNodes).trim();
-      if (inner) pushParagraph(inner);
+      pushParagraph(inlineParagraph(node.childNodes));
       continue;
     }
-
-    if (UNWRAP_MARKS.has(tag)) {
-      if (hasBlockChild(node.childNodes)) {
-        pushRaw(serializeCleanBlocks(node.childNodes, warnings, options));
-        continue;
-      }
-      const inner = serializeCleanInline(node.childNodes).trim();
-      if (inner) pushParagraph(inner);
-      continue;
-    }
-
-    if (node.querySelector('img, picture, svg')) warnings.add('images');
-    if (node.querySelector('table')) warnings.add('tables');
 
     const nested = serializeCleanBlocks(node.childNodes, warnings, options);
     if (nested) pushRaw(nested);
   }
 
+  flushRun();
   flushList(listBuffer, parts);
   return parts.join('');
 }
@@ -515,7 +533,8 @@ export function cleanEditorIncomingHtml(
   options: CleanEditorOptions = {}
 ): CleanedEditorContent {
   const warnings = new Set<ContentCleanWarning>();
-  const raw = (html ?? '').trim();
+  // Un carattere invisibile rimasto nell'editor e tolto dal testo salvato bloccherebbe il foglio.
+  const raw = (html ?? '').replace(CONTROL_CHARS, '').trim();
   if (!raw) return { markdown: '', html: '', warnings: [] };
 
   if (raw.includes('<img') || raw.includes('<picture') || raw.includes('<svg')) {

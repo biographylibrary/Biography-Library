@@ -3,8 +3,7 @@ import { NextRequest } from 'next/server';
 import { createFakeDb, type FakeDb } from '@/lib/server/__tests__/helpers/fake-supabase';
 
 const checkPerUserThrottle = vi.fn();
-const generateUploadFinalPdf = vi.fn();
-const generateAndStoreExports = vi.fn();
+const renderFinalPdf = vi.fn();
 const runReviewSubmitScreening = vi.fn();
 const startAnalysisJob = vi.fn();
 const routeScreeningFailureToManualReview = vi.fn(async () => undefined);
@@ -27,14 +26,13 @@ vi.mock('@/lib/server/analysis-jobs', () => ({
 vi.mock('@/lib/server/review-submit-pipeline', () => ({
   buildServiceClient: () => db.client,
   checkPerUserThrottle: () => checkPerUserThrottle(),
-  generateAndStoreExports: () => generateAndStoreExports(),
   runReviewSubmitScreening: () => runReviewSubmitScreening(),
   routeScreeningFailureToManualReview: (...a: unknown[]) =>
     (routeScreeningFailureToManualReview as (...x: unknown[]) => Promise<unknown>)(...a),
 }));
 
 vi.mock('@/lib/server/final-pdf-artifacts', () => ({
-  generateUploadFinalPdf: () => generateUploadFinalPdf(),
+  renderFinalPdf: () => renderFinalPdf(),
 }));
 
 vi.mock('@/lib/server/edition-cover-check', async () => {
@@ -128,11 +126,7 @@ describe('approve-final-pdf route', () => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
     getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     checkPerUserThrottle.mockResolvedValue(true);
-    generateUploadFinalPdf.mockResolvedValue({
-      finalPdfUrl: 'https://cdn/final.pdf',
-      listingCoverUrl: 'https://cdn/cover.png',
-    });
-    generateAndStoreExports.mockResolvedValue(undefined);
+    renderFinalPdf.mockResolvedValue(new ArrayBuffer(8));
     runReviewSubmitScreening.mockResolvedValue({
       result: 'published',
       screeningStatus: 'passed',
@@ -142,15 +136,11 @@ describe('approve-final-pdf route', () => {
     seedOriginalPdfDraft();
   });
 
-  it('dopo PDF e lock risponde 202 con jobId e URL', async () => {
+  it('dopo PDF e lock risponde 202 col solo jobId: i file si scrivono dopo la pubblicazione', async () => {
     const res = await post('bio-1');
     expect(res.status).toBe(202);
     const body = await res.json();
-    expect(body).toMatchObject({
-      jobId: 'job-approve',
-      finalPdfUrl: 'https://cdn/final.pdf',
-      listingCoverUrl: 'https://cdn/cover.png',
-    });
+    expect(body).toEqual({ jobId: 'job-approve' });
     expect(startAnalysisJob).toHaveBeenCalledTimes(1);
     expect(biographyHasCoverPhotoSpy).toHaveBeenCalledWith(db.client, 'bio-1');
   });
@@ -208,7 +198,7 @@ describe('approve-final-pdf route', () => {
     const res = await post('bio-1');
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: 'original_not_published' });
-    expect(generateUploadFinalPdf).not.toHaveBeenCalled();
+    expect(renderFinalPdf).not.toHaveBeenCalled();
     expect(db.log.filter((l) => l.op === 'update')).toHaveLength(0);
   });
 
@@ -226,7 +216,7 @@ describe('approve-final-pdf route', () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: 'missing_cover' });
     expect(biographyHasCoverPhotoSpy).toHaveBeenCalledWith(db.client, 'bio-1');
-    expect(generateUploadFinalPdf).not.toHaveBeenCalled();
+    expect(renderFinalPdf).not.toHaveBeenCalled();
   });
 
   it('edizione con cover sull\'originale → 202 e screening job', async () => {
@@ -244,6 +234,47 @@ describe('approve-final-pdf route', () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: 'missing_cover' });
     expect(biographyHasCoverPhotoSpy).toHaveBeenCalledWith(db.client, 'ed-1');
-    expect(generateUploadFinalPdf).not.toHaveBeenCalled();
+    expect(renderFinalPdf).not.toHaveBeenCalled();
+  });
+
+  const bio = () => db.tables.biographies.find((b) => b.id === 'bio-1')!;
+
+  it('se il testo cambia mentre si prepara il PDF non approva', async () => {
+    renderFinalPdf.mockImplementationOnce(async () => {
+      bio().final_version = 'y'.repeat(60);
+      return new ArrayBuffer(8);
+    });
+    const res = await post('bio-1');
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'text_changed' });
+    expect(bio()).toMatchObject({ status: 'pdf_draft', pdf_draft_iteration: 1, final_pdf_approved_at: null });
+    expect(startAnalysisJob).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['PHOTO_UNAVAILABLE', 'photo_unavailable'],
+    ['BOOK_PARTS_UNAVAILABLE', 'book_parts_unavailable'],
+    ['altro', 'final_pdf_failed'],
+  ])('PDF non riuscito (%s): codice %s, e la scheda resta in bozza PDF', async (message, code) => {
+    renderFinalPdf.mockRejectedValueOnce(new Error(message));
+    const res = await post('bio-1');
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: code });
+    expect(bio().status).toBe('pdf_draft');
+  });
+
+  it('foglio e versione finale diversi: parte ciò che l\'autore vede in bozza PDF', async () => {
+    bio().content_freeflow = 'vecchio '.repeat(10);
+    bio().final_pdf_url = 'https://x/biography-exports/vecchio.pdf';
+    expect((await post('bio-1')).status).toBe(202);
+    expect(bio()).toMatchObject({ content_freeflow: FINAL, final_version: FINAL, final_pdf_url: null });
+  });
+
+  it('biografia bloccata: 409 e nessuna scrittura', async () => {
+    bio().is_frozen = true;
+    const res = await post('bio-1');
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'frozen' });
+    expect(db.log).toHaveLength(0);
   });
 });

@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakeDb } from './helpers/fake-supabase';
+import { createFakeDb, type FakeDb } from './helpers/fake-supabase';
 
-const syncArchivePackage = vi.fn(async () => ({ deposited: true, version: 2 }));
+const syncArchivePackage = vi.fn(async (..._a: unknown[]) => ({ deposited: true, version: 2 }));
+const writeTextFiles = vi.fn(async (..._a: unknown[]) => undefined);
+const writePdf = vi.fn(async (..._a: unknown[]) => ({
+  finalPdfUrl: 'https://x/biography-exports/final.pdf' as string,
+  listingCoverUrl: 'https://x/biography-exports/listing-cover.jpg' as string | null,
+}));
+const running: Promise<void>[] = [];
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/agents/purge-agent-memory', () => ({
@@ -15,108 +21,158 @@ vi.mock('@/lib/server/um-id-registry', () => ({
   ensureUmIdFor: vi.fn(async () => ({ umIdCanonical: 'UM-1' })),
 }));
 vi.mock('@/lib/server/archive-package-store', () => ({
-  syncArchivePackage: (...a: unknown[]) => syncArchivePackage(...(a as [])),
+  syncArchivePackage: (...a: unknown[]) => syncArchivePackage(...a),
+}));
+vi.mock('@/lib/server/permanence-stored-exports', () => ({
+  generateAndStorePermanenceTextExports: (...a: unknown[]) => writeTextFiles(...a),
+}));
+vi.mock('@/lib/server/final-pdf-artifacts', () => ({
+  generateUploadFinalPdf: (...a: unknown[]) => writePdf(...a),
+}));
+vi.mock('@/lib/server/run-after-response', () => ({
+  runAfterResponse: (task: () => Promise<void>) => void running.push(task()),
 }));
 vi.mock('@/lib/agents/screening/run-publication-screening', () => ({
   runPublicationScreening: vi.fn(async () => ({ passages: [], overall_severity: 0 })),
 }));
 
+import { afterPublication, refreshPublishedFiles, retryMissingFiles } from '@/lib/server/after-publication';
 import { runReviewSubmitScreening } from '@/lib/server/review-submit-pipeline';
 
 const FINAL = 'Testo finale abbastanza lungo per lo screening.';
 
-beforeEach(() => {
-  syncArchivePackage.mockClear();
-  syncArchivePackage.mockImplementation(async () => ({ deposited: true, version: 2 }));
+const row = (over: Record<string, unknown>) => ({
+  user_id: 'author-1',
+  title: 'Titolo',
+  author_name: '',
+  content: {},
+  content_freeflow: null,
+  record_language_tag: 'it',
+  record_script: 'Latn',
+  final_version: FINAL,
+  biography_mode: 'freeflow',
+  biography_type: 'autobiography',
+  published_at: null,
+  provisional_until: null,
+  translation_of: null,
+  ai_screening_status: 'pending',
+  ...over,
 });
 
-describe('review-submit: deposito edizione', () => {
-  function editionDb(opts: { publishedAt: string | null }) {
-    return createFakeDb({
+let db: FakeDb;
+const bio = (id = 'bio-1') => db.tables.biographies.find((b) => b.id === id)!;
+
+async function publish(id = 'bio-1') {
+  const result = await runReviewSubmitScreening(db.client, id);
+  await Promise.all(running);
+  return result.result;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  running.length = 0;
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
+
+describe('dopo la pubblicazione automatica', () => {
+  const editionDb = (publishedAt: string | null) =>
+    createFakeDb({
       biographies: [
-        {
-          id: 'orig',
-          user_id: 'author-1',
-          status: 'published',
-          title: 'Originale',
-          record_language_tag: 'it',
-          final_version: FINAL,
-          biography_mode: 'freeflow',
-          content: {},
-          published_at: '2026-09-01T00:00:00Z',
-        },
-        {
-          id: 'bio-1',
-          user_id: 'author-1',
-          title: 'Traduzione',
-          author_name: '',
-          content: {},
-          content_freeflow: null,
-          record_language_tag: 'es',
-          final_version: FINAL,
-          biography_mode: 'freeflow',
-          status: 'locked_pending_screening',
-          biography_type: 'autobiography',
-          published_at: opts.publishedAt,
-          provisional_until: null,
-          translation_of: 'orig',
-          ai_screening_status: 'pending',
-        },
+        row({ id: 'orig', status: 'published', published_at: '2026-09-01T00:00:00Z' }),
+        row({ id: 'bio-1', status: 'locked_pending_screening', translation_of: 'orig', published_at: publishedAt }),
       ],
+      biography_media: [{ id: 'c', biography_id: 'orig', layout: 'cover' }],
     });
-  }
 
-  it('prima pubblicazione automatica di un\'edizione deposita edition_published sull\'originale', async () => {
-    const db = editionDb({ publishedAt: null });
-    const result = await runReviewSubmitScreening(db.client, 'bio-1');
-    expect(result.result).toBe('published');
-    expect(syncArchivePackage).toHaveBeenCalledWith(
-      expect.anything(),
-      'orig',
-      'edition_published'
-    );
+  it.each([
+    ['prima pubblicazione', null],
+    ['ripubblicazione', '2026-09-15T00:00:00Z'],
+  ])('traduzione, %s: il pacchetto è quello dell\'originale', async (_name, publishedAt) => {
+    db = editionDb(publishedAt);
+    expect(await publish()).toBe('published');
+    expect(syncArchivePackage.mock.calls.map((c) => c.slice(1))).toEqual([['orig', 'edition_published']]);
+    expect(bio().final_pdf_url).toContain('final.pdf');
   });
 
-  it('ripubblicazione automatica di un\'edizione (published_at già valorizzato) non deposita', async () => {
-    const db = editionDb({ publishedAt: '2026-09-15T00:00:00Z' });
-    const result = await runReviewSubmitScreening(db.client, 'bio-1');
-    expect(result.result).toBe('published');
-    expect(syncArchivePackage).not.toHaveBeenCalled();
-  });
-
-  it('originale invariato: deposito publication, non edition_published', async () => {
-    const db = createFakeDb({
-      biographies: [
-        {
-          id: 'bio-1',
-          user_id: 'author-1',
-          title: '',
-          author_name: '',
-          content: {},
-          content_freeflow: null,
-          record_language_tag: 'en',
-          final_version: FINAL,
-          biography_mode: 'freeflow',
-          status: 'locked_pending_screening',
-          biography_type: 'autobiography',
-          published_at: null,
-          provisional_until: null,
-        },
-      ],
+  it('i file si scrivono quando la scheda è già pubblicata, e prima dell\'archivio', async () => {
+    db = createFakeDb({
+      biographies: [row({ id: 'bio-1', status: 'locked_pending_screening' })],
+      biography_media: [{ id: 'c', biography_id: 'bio-1', layout: 'cover' }],
     });
-    await runReviewSubmitScreening(db.client, 'bio-1');
-    expect(syncArchivePackage).toHaveBeenCalledWith(
-      expect.anything(),
-      'bio-1',
-      'publication'
-    );
+    const seen: string[] = [];
+    writeTextFiles.mockImplementation(async () => void seen.push(`testo:${bio().status}`));
+    writePdf.mockImplementationOnce(async () => {
+      seen.push(`pdf:${bio().status}`);
+      return { finalPdfUrl: 'https://x/final.pdf', listingCoverUrl: null };
+    });
+    syncArchivePackage.mockImplementationOnce(async () => {
+      seen.push('archivio');
+      return { deposited: true, version: 1 };
+    });
+    expect(await publish()).toBe('published');
+    expect(seen).toEqual(['testo:published', 'pdf:published', 'archivio']);
+    expect(syncArchivePackage).toHaveBeenCalledWith(expect.anything(), 'bio-1', 'publication');
   });
 
-  it('deposito fallito non blocca la pubblicazione', async () => {
+  it('PDF e archivio non riusciti: la scheda resta pubblicata', async () => {
+    writePdf.mockRejectedValueOnce(new Error('PHOTO_UNAVAILABLE'));
     syncArchivePackage.mockRejectedValueOnce(new Error('archive_boom'));
-    const db = editionDb({ publishedAt: null });
-    const result = await runReviewSubmitScreening(db.client, 'bio-1');
-    expect(result.result).toBe('published');
-    expect(db.tables.biographies.find((b) => b.id === 'bio-1')?.status).toBe('published');
+    db = editionDb(null);
+    expect(await publish()).toBe('published');
+    expect(bio().status).toBe('published');
+    expect(writeTextFiles).toHaveBeenCalled();
+    expect(vi.mocked(console.error).mock.calls.flat().join(' ')).toMatch(/PHOTO_UNAVAILABLE.*archive_boom/s);
+  });
+});
+
+describe('refreshPublishedFiles', () => {
+  it('scheda non pubblicata: nessun file', async () => {
+    db = createFakeDb({ biographies: [row({ id: 'bio-1', status: 'draft' })] });
+    await refreshPublishedFiles(db.client, 'bio-1');
+    expect(writeTextFiles).not.toHaveBeenCalled();
+  });
+
+  it('riaperta mentre si crea il PDF: il vecchio PDF non torna sulla scheda', async () => {
+    db = createFakeDb({
+      biographies: [row({ id: 'bio-1', status: 'published' })],
+      biography_media: [{ id: 'c', biography_id: 'bio-1', layout: 'cover' }],
+    });
+    writePdf.mockImplementationOnce(async () => {
+      bio().status = 'draft';
+      return { finalPdfUrl: 'https://x/final.pdf', listingCoverUrl: null };
+    });
+    await refreshPublishedFiles(db.client, 'bio-1');
+    expect(bio().final_pdf_url ?? null).toBeNull();
+  });
+
+  it('scrittura non coperta: testo e Word, niente PDF', async () => {
+    db = createFakeDb({
+      biographies: [row({ id: 'bio-1', status: 'published', record_script: 'Arab' })],
+      biography_media: [{ id: 'c', biography_id: 'bio-1', layout: 'cover' }],
+    });
+    await afterPublication(db.client, 'bio-1');
+    expect(writeTextFiles).toHaveBeenCalled();
+    expect(writePdf).not.toHaveBeenCalled();
+  });
+});
+
+describe('retryMissingFiles', () => {
+  it('rifà solo i file mancanti delle schede pubblicate e riferisce gli errori', async () => {
+    const ready = { status: 'published', export_txt_url: 'x', export_docx_url: 'x' };
+    db = createFakeDb({
+      biographies: [
+        row({ id: 'intera', ...ready, final_pdf_url: 'x' }),
+        row({ id: 'senza-pdf', ...ready }),
+        row({ id: 'senza-copertina', ...ready }),
+        row({ id: 'bozza', status: 'draft' }),
+        row({ id: 'guasta', status: 'published', final_pdf_url: 'x' }),
+      ],
+      biography_media: [{ id: 'c', biography_id: 'senza-pdf', layout: 'cover' }],
+    });
+    writeTextFiles.mockImplementation(async (_svc, id) => {
+      if (id === 'guasta') throw new Error('storage');
+    });
+    expect(await retryMissingFiles(db.client)).toEqual({ refreshed: 1, failed: ['guasta'] });
+    expect(bio('senza-pdf').final_pdf_url).toContain('final.pdf');
   });
 });

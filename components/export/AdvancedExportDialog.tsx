@@ -18,13 +18,14 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { Download, Loader as Loader2, Info, TriangleAlert as AlertTriangle, X, RefreshCw, FileWarning, Eye } from 'lucide-react';
 import { BIOGRAPHY_SECTIONS } from '@/lib/editor-constants';
-import { generateBiographyPDF, resolvePdfTranslations, checkBiographyPdfReadiness, getPdfReadinessMessage, type PdfReadinessIssue } from '@/lib/pdf-export';
+import { findUnprintableCharacters, generateBiographyPDF, resolvePdfTranslations, checkBiographyPdfReadiness, getPdfReadinessMessage, type PdfReadinessIssue } from '@/lib/pdf-export';
 import { exportAsPlainText, exportAsDOCX } from '@/lib/export-utils';
 import {
   BOOK_STRUCTURE_SELECT,
   selectBookParts,
   type BookPart,
   type BookStructureRow,
+  bookPartTitle,
 } from '@/lib/book-parts';
 import { downloadPermanencePlainText } from '@/lib/permanence-text-export';
 import { fetchUmIdBaseUrl } from '@/lib/um-id-url-client';
@@ -174,6 +175,21 @@ export function AdvancedExportDialog({
 
   const isPdfFormat = format === 'pdf-b5-standard';
 
+  // Emoji e altre scritture non stanno nel libro: meglio saperlo prima che scoprirlo stampato.
+  const [unprintable, setUnprintable] = useState<string[]>([]);
+  useEffect(() => {
+    if (!open || !isPdfFormat) return;
+    let current = true;
+    findUnprintableCharacters(biography)
+      .then((found) => current && setUnprintable(found))
+      .catch(() => current && setUnprintable([]));
+    return () => {
+      current = false;
+    };
+    // `biography` è un oggetto nuovo a ogni disegno: contano l'apertura e il formato.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isPdfFormat, biography.id]);
+
   const checkReadiness = useCallback(async () => {
     if (!biography.id) return;
     setReadinessStatus('checking');
@@ -277,6 +293,32 @@ export function AdvancedExportDialog({
     return formatted;
   };
 
+  /** Dedica, prefazione e le altre parti accese: vanno nel testo e in Word come nel PDF. */
+  const loadBookParts = async (): Promise<{ front: BookPart[]; back: BookPart[] }> => {
+    if (!biography.id) return { front: [], back: [] };
+    const { data, error } = await supabase
+      .from('biography_book_structure')
+      .select(BOOK_STRUCTURE_SELECT)
+      .eq('biography_id', biography.id)
+      .maybeSingle();
+    if (error) throw new Error('BOOK_PARTS_UNAVAILABLE');
+    return selectBookParts(data as BookStructureRow | null);
+  };
+
+  const exportWord = async (
+    bioLike: BiographyData & { content_freeflow?: string },
+    sections: Array<{ key: string; title: string; content: string }>,
+    separate: boolean
+  ) => {
+    const tag = resolveRecordLanguageTag(biography);
+    const { front, back } = await loadBookParts();
+    const titled = (parts: BookPart[]) => parts.map((p) => ({ ...p, title: bookPartTitle(p.key, tag) }));
+    await exportAsDOCX({ ...bioLike, record_language_tag: tag }, sections, separate, {
+      front: titled(front),
+      back: titled(back),
+    });
+  };
+
   const exportPermanenceTxt = async (
     bioLike: BiographyData & { content_freeflow?: string },
     sectionBodies?: string[]
@@ -342,17 +384,7 @@ export function AdvancedExportDialog({
     // Indirizzo di risoluzione a runtime: UM_ID_BASE_URL non sta nel pacchetto.
     const umIdBaseUrl = await fetchUmIdBaseUrl();
 
-    let bookParts: { front: BookPart[]; back: BookPart[] } | undefined;
-    try {
-      const { data: structure } = await supabase
-        .from('biography_book_structure')
-        .select(BOOK_STRUCTURE_SELECT)
-        .eq('biography_id', biography.id)
-        .maybeSingle();
-      bookParts = selectBookParts(structure as BookStructureRow | null);
-    } catch {
-      bookParts = undefined;
-    }
+    const bookParts = await loadBookParts();
 
     await downloadPermanencePlainText(
       merged,
@@ -391,7 +423,7 @@ export function AdvancedExportDialog({
         } else if (format === 'txt') {
           await exportPermanenceTxt(finalBio);
         } else if (format === 'docx') {
-          await exportAsDOCX(finalBio, [], false);
+          await exportWord(finalBio, [], false);
         }
         if (!keepOpenForDraftFlow) onOpenChange(false);
         return true;
@@ -409,7 +441,7 @@ export function AdvancedExportDialog({
         } else if (format === 'txt') {
           await exportPermanenceTxt(biography);
         } else if (format === 'docx') {
-          await exportAsDOCX(biography, [], false);
+          await exportWord(biography, [], false);
         }
         if (!keepOpenForDraftFlow) onOpenChange(false);
         return true;
@@ -461,7 +493,7 @@ export function AdvancedExportDialog({
           sections.map((s) => `=== ${s.title} ===\n\n${s.content}`)
         );
       } else if (format === 'docx') {
-        await exportAsDOCX(biography, sections, separateFiles);
+        await exportWord(biography, sections, separateFiles);
       }
 
       if (!keepOpenForDraftFlow) onOpenChange(false);
@@ -473,6 +505,10 @@ export function AdvancedExportDialog({
         setExportError(coverWarning);
       } else if (error?.message === 'FONT_LOAD_FAILED') {
         setExportError(t.exportDialog.fontLoadError);
+      } else if (error?.message === 'PHOTO_UNAVAILABLE') {
+        setExportError(t.exportDialog.photoUnavailable);
+      } else if (error?.message === 'BOOK_PARTS_UNAVAILABLE') {
+        setExportError(t.exportDialog.bookPartsUnavailable);
       } else {
         setExportError(t.exportDialog.exportError);
       }
@@ -603,6 +639,10 @@ export function AdvancedExportDialog({
         setExportError(coverWarning);
       } else if (error?.message === 'FONT_LOAD_FAILED') {
         setExportError(t.exportDialog.fontLoadError);
+      } else if (error?.message === 'PHOTO_UNAVAILABLE') {
+        setExportError(t.exportDialog.photoUnavailable);
+      } else if (error?.message === 'BOOK_PARTS_UNAVAILABLE') {
+        setExportError(t.exportDialog.bookPartsUnavailable);
       } else {
         setExportError(t.exportDialog.exportError);
       }
@@ -702,6 +742,18 @@ export function AdvancedExportDialog({
           <div className="notice tone-danger flex items-start gap-3 px-4 py-3">
             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
             <p className="text-sm leading-relaxed flex-1">{exportError}</p>
+          </div>
+        )}
+
+        {isPdfFormat && unprintable.length > 0 && (
+          <div className="notice tone-warning flex items-start gap-3 px-4 py-3" role="status">
+            <Info className="h-4 w-4 mt-0.5 shrink-0" />
+            <p className="text-sm leading-relaxed flex-1">
+              {t.exportDialog.unprintableCharacters.replace(
+                '{characters}',
+                unprintable.slice(0, 20).join('  ') + (unprintable.length > 20 ? ' …' : '')
+              )}
+            </p>
           </div>
         )}
 

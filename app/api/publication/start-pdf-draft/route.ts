@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
 
     const { data: bio } = await dbClient
       .from('biographies')
-      .select('user_id, status, record_script, translation_of')
+      .select('user_id, status, record_script, translation_of, is_frozen')
       .eq('id', biographyId)
       .maybeSingle();
 
@@ -54,6 +54,9 @@ export async function POST(req: NextRequest) {
     }
     if ((bio as any).user_id !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if ((bio as { is_frozen?: boolean | null }).is_frozen) {
+      return NextResponse.json({ error: 'frozen' }, { status: 409 });
     }
     if (!isPdfScriptCovered((bio as { record_script?: string | null }).record_script)) {
       return NextResponse.json(

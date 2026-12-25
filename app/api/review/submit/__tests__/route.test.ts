@@ -225,4 +225,33 @@ describe('POST /api/review/submit', () => {
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: 'Internal error' });
   });
+
+  it('allinea la versione finale al foglio e toglie i file del testo vecchio', async () => {
+    Object.assign(db.tables.biographies[0], {
+      biography_mode: 'freeflow',
+      final_version: '<p>Testo di prima della correzione.</p>',
+      final_pdf_url: 'https://x/biography-exports/final.pdf',
+    });
+    expect((await POST(req())).status).toBe(202);
+    expect(db.tables.biographies[0]).toMatchObject({ final_version: ORIG_TEXT, final_pdf_url: null });
+  });
+
+  it('se il testo non si allinea la scheda torna com\'era e lo screening non parte', async () => {
+    const seedRows = db.tables;
+    db = createFakeDb(seedRows, {
+      failUpdate: (_t, patch) => ('final_pdf_url' in patch ? { message: 'rete' } : null),
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect((await POST(req())).status).toBe(500);
+    expect(db.tables.biographies[0].status).toBe('draft');
+    expect(startAnalysisJob).not.toHaveBeenCalled();
+  });
+
+  it('biografia in pausa o bloccata: 409 e nessuna scrittura', async () => {
+    db.tables.biographies[0].is_frozen = true;
+    const res = await POST(req());
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'frozen' });
+    expect(db.log).toHaveLength(0);
+  });
 });

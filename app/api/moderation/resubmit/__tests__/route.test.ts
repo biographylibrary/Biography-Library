@@ -187,4 +187,18 @@ describe('POST /api/moderation/resubmit', () => {
     expect(db.tables.moderation_reports[1].status).toBe('decided');
     expect(db.tables.user_notifications?.[0]).toMatchObject({ user_id: 'mod-1' });
   });
+
+  it('manda ai revisori il foglio corretto, non la versione finale di prima', async () => {
+    Object.assign(db.tables.biographies[0], { biography_mode: 'freeflow', content_freeflow: 'corretto', final_version: 'di prima' });
+    expect((await POST(req())).status).toBe(200);
+    expect(db.tables.biographies[0].final_version).toBe('corretto');
+  });
+
+  it('biografia bloccata: 409 e nessuna scrittura', async () => {
+    db.tables.biographies[0].is_frozen = true;
+    const res = await POST(req());
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe('frozen');
+    expect(db.log).toHaveLength(0);
+  });
 });

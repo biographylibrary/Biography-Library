@@ -4,12 +4,12 @@ import { startAnalysisJob } from '@/lib/server/analysis-jobs';
 import {
   buildServiceClient,
   checkPerUserThrottle,
-  generateAndStoreExports,
   routeScreeningFailureToManualReview,
   runReviewSubmitScreening,
 } from '@/lib/server/review-submit-pipeline';
 import { isPdfScriptCovered } from '@/lib/pdf/covered-scripts';
 import { editionIdenticalBlock, editionOriginalBlock } from '@/lib/server/edition-publish';
+import { prepareSubmittedText } from '@/lib/server/publication-text';
 
 type AnyClient = SupabaseClient<any, any, any>;
 
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
 
     const { data: bio } = await serviceClient
       .from('biographies')
-      .select('user_id, status, final_version, record_script')
+      .select('user_id, status, final_version, record_script, is_frozen')
       .eq('id', biographyId)
       .maybeSingle();
 
@@ -73,6 +73,9 @@ export async function POST(req: NextRequest) {
     }
     if ((bio as { user_id?: string }).user_id !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if ((bio as { is_frozen?: boolean | null }).is_frozen) {
+      return NextResponse.json({ error: 'frozen' }, { status: 409 });
     }
     const originalBlock = await editionOriginalBlock(serviceClient, biographyId);
     if (originalBlock) {
@@ -102,20 +105,33 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await generateAndStoreExports(serviceClient, biographyId);
-
     const now = new Date().toISOString();
-    const { error: lockErr } = await serviceClient
+    const { data: locked, error: lockErr } = await serviceClient
       .from('biographies')
       .update({
         status: 'locked_pending_screening',
         final_pdf_approved_at: now,
         ai_screening_status: 'pending',
       })
-      .eq('id', biographyId);
+      .eq('id', biographyId)
+      .eq('status', 'final_version')
+      .select('id')
+      .maybeSingle();
 
     if (lockErr) {
       console.error('[approve-text] lock update error:', lockErr);
+      return NextResponse.json({ error: 'Update failed' }, { status: 500 });
+    }
+    if (!locked) return NextResponse.json({ error: 'invalid_status' }, { status: 409 });
+
+    const textError = await prepareSubmittedText(serviceClient, biographyId, 'final_version');
+    if (textError) {
+      console.error('[approve-text] text not aligned:', textError);
+      await serviceClient
+        .from('biographies')
+        .update({ status: 'final_version', final_pdf_approved_at: null, ai_screening_status: null })
+        .eq('id', biographyId)
+        .eq('status', 'locked_pending_screening');
       return NextResponse.json({ error: 'Update failed' }, { status: 500 });
     }
 

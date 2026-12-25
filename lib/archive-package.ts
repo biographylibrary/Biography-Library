@@ -168,6 +168,10 @@ export function buildIndexJson(umId: string, versions: ArchiveVersionEntry[]): s
   return `${JSON.stringify({ um_id: toCanonical(umId), versions }, null, 2)}\n`;
 }
 
+/**
+ * Si può depositare adesso? Le versioni successive sono ammesse: che il contenuto sia davvero
+ * cambiato lo controlla `syncArchivePackage`. Un memorial aspetta la fine del periodo provvisorio.
+ */
 export function decideArchiveDeposit(input: {
   biographyType: 'autobiography' | 'memorial';
   provisionalUntil: string | null;
@@ -175,36 +179,42 @@ export function decideArchiveDeposit(input: {
   existingVersions: number[];
   reason: ArchiveReason;
 }): { deposit: boolean; version: number } {
-  const next = input.existingVersions.length
+  const version = input.existingVersions.length
     ? Math.max(...input.existingVersions) + 1
     : 1;
-  const windowOpen =
+  const wait =
     input.biographyType === 'memorial' &&
-    input.provisionalUntil != null &&
-    new Date(input.provisionalUntil).getTime() > input.now.getTime();
+    (input.provisionalUntil == null
+      ? input.existingVersions.length === 0
+      : new Date(input.provisionalUntil).getTime() > input.now.getTime());
+  // La prima versione è quella dell'originale: contiene già le traduzioni pubblicate.
+  const editionTooEarly = input.reason === 'edition_published' && input.existingVersions.length === 0;
+  return { deposit: input.reason !== 'data_protection' && !wait && !editionTooEarly, version };
+}
 
-  if (input.reason === 'publication') {
-    if (input.biographyType !== 'autobiography') return { deposit: false, version: next };
-    if (input.existingVersions.length > 0) return { deposit: false, version: next };
-    return { deposit: true, version: 1 };
-  }
+/** Motivo scritto nel registro: prima versione o ripubblicazione, qualunque lavoro l'abbia avviata. */
+export function archiveReasonFor(
+  reason: ArchiveReason,
+  biographyType: 'autobiography' | 'memorial',
+  hasVersions: boolean
+): ArchiveReason {
+  if (reason === 'edition_published' || reason === 'data_protection') return reason;
+  if (hasVersions) return 'republication';
+  return biographyType === 'memorial' ? 'provisional_expired' : 'publication';
+}
 
-  if (input.reason === 'data_protection') return { deposit: false, version: next };
+/** Voci di metadata.json che cambiano a ogni deposito anche se il contenuto è identico. */
+const VOLATILE_METADATA = ['version', 'generated_at', 'reason', 'provisional_until'];
 
-  if (input.reason === 'provisional_expired') {
-    if (input.biographyType !== 'memorial') return { deposit: false, version: next };
-    if (windowOpen || input.provisionalUntil == null) return { deposit: false, version: next };
-    if (input.existingVersions.length > 0) return { deposit: false, version: next };
-    return { deposit: true, version: 1 };
-  }
-
-  if (input.reason === 'edition_published') {
-    if (windowOpen) return { deposit: false, version: next };
-    if (input.existingVersions.length === 0) return { deposit: false, version: next };
-    return { deposit: true, version: next };
-  }
-
-  if (windowOpen) return { deposit: false, version: next };
-  if (input.existingVersions.length === 0) return { deposit: false, version: next };
-  return { deposit: true, version: next };
+/**
+ * Riassunto del contenuto di un pacchetto, senza ciò che cambia a ogni deposito:
+ * due pacchetti con lo stesso riassunto custodiscono la stessa cosa.
+ */
+export function archiveContentKey(manifest: string, metadataJson: string): string {
+  const files = manifest
+    .split('\n')
+    .filter((line) => line && !line.startsWith('GENERATED ') && !line.startsWith('metadata.json '));
+  const metadata = JSON.parse(metadataJson) as Record<string, unknown>;
+  for (const key of VOLATILE_METADATA) delete metadata[key];
+  return JSON.stringify([files, metadata]);
 }

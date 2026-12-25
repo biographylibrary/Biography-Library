@@ -4,15 +4,16 @@ import { startAnalysisJob } from '@/lib/server/analysis-jobs';
 import {
   buildServiceClient,
   checkPerUserThrottle,
-  generateAndStoreExports,
   routeScreeningFailureToManualReview,
   runReviewSubmitScreening,
 } from '@/lib/server/review-submit-pipeline';
-import { generateUploadFinalPdf } from '@/lib/server/final-pdf-artifacts';
+import { renderFinalPdf } from '@/lib/server/final-pdf-artifacts';
 import { resolveRecordLanguageTag } from '@/lib/record-language';
 import { isPdfScriptCovered } from '@/lib/pdf/covered-scripts';
 import { editionIdenticalBlock, editionOriginalBlock } from '@/lib/server/edition-publish';
 import { biographyHasCoverPhoto } from '@/lib/server/edition-cover-check';
+import { computePublicFingerprint } from '@/lib/server/publication-fingerprint';
+import { prepareSubmittedText, unifiedTextPatch } from '@/lib/server/publication-text';
 
 type AnyClient = SupabaseClient<any, any, any>;
 
@@ -23,6 +24,16 @@ function buildAnonClient(jwt: string): AnyClient {
     auth: { persistSession: false },
     global: { headers: { Authorization: `Bearer ${jwt}` } },
   }) as AnyClient;
+}
+
+/** Errori del motore PDF che l'autore può capire e risolvere. */
+const PDF_ERROR_CODES: Record<string, string> = {
+  PHOTO_UNAVAILABLE: 'photo_unavailable',
+  BOOK_PARTS_UNAVAILABLE: 'book_parts_unavailable',
+};
+
+function pdfErrorCode(err: unknown): string {
+  return (err instanceof Error && PDF_ERROR_CODES[err.message]) || 'final_pdf_failed';
 }
 
 export async function POST(req: NextRequest) {
@@ -56,7 +67,9 @@ export async function POST(req: NextRequest) {
 
     const { data: bio } = await serviceClient
       .from('biographies')
-      .select('user_id, status, pdf_draft_iteration, final_version, record_language_tag, record_script, translation_of')
+      .select(
+        'user_id, status, is_frozen, pdf_draft_iteration, final_version, content_freeflow, biography_mode, record_language_tag, record_script, translation_of'
+      )
       .eq('id', biographyId)
       .maybeSingle();
 
@@ -65,6 +78,9 @@ export async function POST(req: NextRequest) {
     }
     if ((bio as any).user_id !== user.id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    if ((bio as { is_frozen?: boolean | null }).is_frozen) {
+      return NextResponse.json({ error: 'frozen' }, { status: 409 });
     }
     const originalBlock = await editionOriginalBlock(serviceClient, biographyId);
     if (originalBlock) {
@@ -113,52 +129,79 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const contentLanguage: string = resolveRecordLanguageTag(bio as any);
-
-    let finalPdfUrl: string;
-    let listingCoverUrl: string | null = null;
-    try {
-      const artifacts = await generateUploadFinalPdf(serviceClient, biographyId, contentLanguage);
-      finalPdfUrl = artifacts.finalPdfUrl;
-      listingCoverUrl = artifacts.listingCoverUrl;
-    } catch (e) {
-      console.error('[approve-final-pdf] final PDF generation/upload failed:', e);
-      return NextResponse.json(
-        {
-          error: 'final_pdf_failed',
-          message: 'Could not generate or store the final PDF. Please try again.',
-        },
-        { status: 500 }
-      );
+    // Schede vecchie: foglio e versione finale possono essere ancora diversi. Vale ciò che l'autore ha visto.
+    const textPatch = unifiedTextPatch(bio as any, 'pdf_draft');
+    if (Object.keys(textPatch).length > 0) {
+      const { error: textErr } = await serviceClient
+        .from('biographies')
+        .update(textPatch)
+        .eq('id', biographyId)
+        .eq('status', 'pdf_draft')
+        .eq('final_version', finalV);
+      if (textErr) return NextResponse.json({ error: 'Update failed' }, { status: 500 });
     }
 
-    await generateAndStoreExports(serviceClient, biographyId);
+    // Il PDF si genera per essere sicuri che si possa stampare: quello definitivo, con identificativo
+    // e data, si scrive dopo la pubblicazione. In questi secondi il testo può ancora cambiare: si confronta.
+    const fingerprintBefore = await computePublicFingerprint(serviceClient, biographyId);
+    try {
+      await renderFinalPdf(serviceClient, biographyId, resolveRecordLanguageTag(bio as any));
+    } catch (e) {
+      console.error('[approve-final-pdf] final PDF generation failed:', e);
+      return NextResponse.json({ error: pdfErrorCode(e) }, { status: 500 });
+    }
 
-    const now = new Date().toISOString();
-    const { error: lockErr } = await serviceClient
+    const { data: locked, error: lockErr } = await serviceClient
       .from('biographies')
       .update({
         status: 'locked_pending_screening',
-        final_pdf_approved_at: now,
+        final_pdf_approved_at: new Date().toISOString(),
         pdf_draft_iteration: null,
         ai_screening_status: 'pending',
-        final_pdf_url: finalPdfUrl,
-        listing_cover_url: listingCoverUrl,
       })
-      .eq('id', biographyId);
+      .eq('id', biographyId)
+      .eq('status', 'pdf_draft')
+      .select('id')
+      .maybeSingle();
 
     if (lockErr) {
       console.error('[approve-final-pdf] lock update error:', lockErr);
       return NextResponse.json({ error: 'Update failed' }, { status: 500 });
     }
+    if (!locked) return NextResponse.json({ error: 'invalid_status' }, { status: 409 });
+
+    const backToDraft = async () => {
+      const { error } = await serviceClient
+        .from('biographies')
+        .update({
+          status: 'pdf_draft',
+          final_pdf_approved_at: null,
+          pdf_draft_iteration: iter,
+          ai_screening_status: null,
+        })
+        .eq('id', biographyId)
+        .eq('status', 'locked_pending_screening');
+      if (error) console.error('[approve-final-pdf] lock not undone:', error);
+    };
+    // Dopo il blocco nessuno può più scrivere: questa è l'impronta di ciò che andrebbe al controllo.
+    if ((await computePublicFingerprint(serviceClient, biographyId).catch(() => null)) !== fingerprintBefore) {
+      await backToDraft();
+      return NextResponse.json({ error: 'text_changed' }, { status: 409 });
+    }
+    const textError = await prepareSubmittedText(serviceClient, biographyId, 'pdf_draft');
+    if (textError) {
+      console.error('[approve-final-pdf] text not aligned:', textError);
+      await backToDraft();
+      return NextResponse.json({ error: 'Update failed' }, { status: 500 });
+    }
 
     // Il controllo finale (preprint) non blocca: solo lo screening di conformità decide.
-    // Lo screening parte in background; PDF e URL sono già in riga biografia.
+    // Lo screening parte in background; i file definitivi si scrivono dopo la pubblicazione.
     try {
       const { jobId } = await startAnalysisJob(serviceClient, biographyId, 'screening', () =>
         runReviewSubmitScreening(serviceClient, biographyId)
       );
-      return NextResponse.json({ jobId, finalPdfUrl, listingCoverUrl }, { status: 202 });
+      return NextResponse.json({ jobId }, { status: 202 });
     } catch (e: any) {
       if (e?.message === 'Biography not found') {
         return NextResponse.json({ error: 'Biography not found' }, { status: 404 });

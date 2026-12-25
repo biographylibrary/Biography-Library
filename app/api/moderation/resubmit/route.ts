@@ -13,6 +13,7 @@ import {
   checkPerUserThrottle,
 } from '@/lib/server/review-submit-pipeline';
 import { editionOriginalBlock } from '@/lib/server/edition-publish';
+import { prepareSubmittedText } from '@/lib/server/publication-text';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,26 +43,29 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
+  const { data: current } = await svc
+    .from('biographies')
+    .select('is_frozen')
+    .eq('id', biographyId)
+    .eq('user_id', auth.user.id)
+    .maybeSingle();
+  if ((current as { is_frozen?: boolean | null } | null)?.is_frozen) {
+    return NextResponse.json({ error: 'frozen' }, { status: 409 });
+  }
+
   const { data: moved, error } = await svc
     .from('biographies')
     .update({ status: 'revision_pending_review' })
     .eq('id', biographyId)
     .eq('user_id', auth.user.id)
     .eq('status', 'revision_requested')
-    .select('id, content_freeflow')
+    .select('id')
     .maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!moved) return NextResponse.json({ error: 'Nothing to resubmit' }, { status: 400 });
 
-  // Il libro e il PDF pubblicati riportano ancora il testo contestato: valgono solo dopo la correzione.
-  const correctedText = (moved as { content_freeflow?: string | null }).content_freeflow;
-  const { error: finalError } = await svc
-    .from('biographies')
-    .update({
-      final_pdf_url: null,
-      ...(correctedText?.trim() ? { final_version: correctedText } : {}),
-    })
-    .eq('id', biographyId);
+  // Il libro e i file pubblicati riportano ancora il testo contestato: valgono solo dopo la correzione.
+  const finalError = await prepareSubmittedText(svc, biographyId, 'revision_requested');
   if (finalError) {
     await svc.from('biographies').update({ status: 'revision_requested' }).eq('id', biographyId);
     return NextResponse.json({ error: 'server_error' }, { status: 500 });

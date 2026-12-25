@@ -2,7 +2,7 @@
 
 export const HELP_KB_FR = `# Biography Library — Platform Knowledge Base
 
-Version: 1.35 — 2026-12-25
+Version: 1.36 — 2026-12-25
 
 ## account_and_biography_model
 
@@ -68,6 +68,8 @@ Après l’envoi, un contrôle automatique lit tout le texte qui sera mis en lig
 
 Le cas est confié à un réviseur qui lit la langue du texte. Vous recevez un e-mail et une notification, dans votre langue, au début et à la fin de la révision. Si des modifications sont nécessaires, vous en voyez la raison et le texte redevient modifiable. Si personne lisant cette langue n’est disponible, en cas d’urgence la personne chargée de la révision peut faire traduire le texte automatiquement, uniquement pour décider : la traduction n’est pas publiée.
 
+Depuis la révision du PDF, vous pouvez revenir à l’écriture avec « Revenir à l’écriture » : le texte reste tel quel et la révision du PDF reprend depuis le début. Une traduction peut aussi être supprimée après sa publication ; l’original et ses photos ne sont pas touchés. Une biographie bloquée par l’équipe ne peut être ni envoyée ni publiée tant que le blocage n’est pas levé.
+
 File des réviseurs (/admin/review) : chaque biographie under_review est visible avec le motif (signalée, doutes légers avec révision demandée par l’auteur, photos non contrôlées, contrôle échoué, texte modifié, incomplet), la personne assignée et un avertissement si aucun réviseur ne lit la langue. « Relancer le contrôle » réexamine le texte actuel et le publie s’il le passe. Les langues des réviseurs se règlent dans Administration, Utilisateurs ; à défaut, la langue du profil compte. Un cas n’est jamais assigné à l’auteur de la biographie. Rappels aux jours 7, 21 et 28, puis chaque semaine. Une révision restée deux heures sans cas ouvert en reçoit un par la tâche quotidienne.
 Voie de l’auteur : seulement gravité 1, aucun cas humain auparavant, deux retours au maximum, puis une personne décide (table publication_author_checks, encadré dans l’éditeur). Traduction d’urgence : dans la page de lecture, seulement pour l’équipe qui ne lit pas la langue ; si quelqu’un la lit, les noms s’affichent et une confirmation est demandée ; chaque utilisation est écrite dans le cas.
 
@@ -85,7 +87,11 @@ Panneau Structure du livre : avant-propos optionnel (Dédicace, Épigraphe, Pré
 
 Importer du texte ou un audio est toujours visible, juste avant Exporter. On colle ou téléverse .txt, .rtf ou .docx sur la page ; un fichier .txt, .rtf ou .docx peut peser jusqu'à 5 Mo. Un PDF numérique dont le texte se sélectionne est aussi accepté, jusqu'à 30 Mo. On demande d'abord s'il faut garder la couverture originale. Si oui, cette image est la première page du PDF généré. Si la forme diffère de la page du livre (176×250 mm), on ne l'étire pas : elle reste au centre avec une bordure beige, la même couleur que la quatrième de couverture. Si la forme correspond déjà, elle remplit la page. Gras, italique et titres restent seulement si la police du PDF les enregistre encore. Les titres deviennent des chapitres. Un texte sans titres reste entier. L'intérieur est recomposé en texte, pas en photo des pages. Si le PDF n'est qu'une photo ou un scan, on le dit clairement, sans promettre de reconnaître l'écriture. S'il y a déjà du texte, une question demande de le remplacer ou d'ajouter le nouveau à la fin. Rien n'est choisi d'avance. Importer du texte ou un audio est toujours visible, juste avant Exporter. L'export est PDF, Word et texte de toute la page. Le fichier exporté vous appartient.
 
+L’importation conserve le texte placé avant le premier titre, les retours à la ligne, les lettres accentuées des anciens fichiers texte et, depuis les fichiers .rtf, le gras, l’italique et les titres. Les photos contenues dans un fichier Word ne sont pas importées, et un avis le signale : ajoutez-les dans Photos. Les fichiers PDF et Word contiennent la dédicace, la préface et les autres parties du livre activées, avec les dates dans la langue du texte. La police du livre ne contient ni emoji ni écritures comme le japonais ou l’arabe : avant de créer le PDF, la fenêtre énumère les caractères qui manqueront ; ils restent en ligne et dans les fichiers Word et texte. Si une photo ne peut pas être téléchargée, le livre n’est pas créé et un message explique pourquoi. La quatrième de couverture indique la licence choisie, ou « Tous droits réservés » si vous n’en avez choisi aucune.
+
 « Choisir un enregistrement audio » accepte un message vocal ou un enregistrement fait hors de l’app : les formats les plus courants des téléphones (M4A, MP3, WAV, OGG, AMR et autres), jusqu’à 2 heures et 300 Mo, un seul à la fois. Un long enregistrement est divisé aux pauses, transformé en texte et montré en aperçu avant d’être ajouté à la page. Dans « Raconter », sous chaque question, « Utiliser un enregistrement que j’ai déjà » fait de même et le texte va dans ce sujet. Notre serveur, en Suisse, convertit le fichier et le supprime aussitôt après ; Infomaniak le transforme en texte. Les fonctions d’IA doivent être activées.
+
+Fichiers d’une biographie publiée. Le PDF définitif, le fichier texte et le fichier Word sont créés juste après la publication, car c’est seulement alors qu’ils ont une date et une adresse permanente : cela peut prendre quelques minutes. Ils ne s’ouvrent que pour les personnes qui peuvent lire la biographie. Si la biographie devient privée, revient au brouillon ou est supprimée, le lien ne les ouvre plus.
 
 ## translations
 

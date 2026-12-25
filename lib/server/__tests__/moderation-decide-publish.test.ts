@@ -9,12 +9,10 @@ vi.mock('@/lib/server/review-submit-pipeline', () => ({ buildServiceClient: () =
 vi.mock('@/lib/agents/purge-agent-memory', () => ({ purgeAgentMemoryForBiography: (...a: unknown[]) => purge(...(a as [])) }));
 vi.mock('@/lib/server/email/publication-helpers', () => ({ notifyAuthorPublicationEmail: vi.fn(async () => undefined) }));
 vi.mock('@/lib/server/moderation-register', () => ({ writeModerationMessage: vi.fn(async () => undefined) }));
-const { syncArchivePackage } = vi.hoisted(() => ({
-  syncArchivePackage: vi.fn(async () => undefined),
+const { afterPublication } = vi.hoisted(() => ({
+  afterPublication: vi.fn(async (..._a: unknown[]) => undefined),
 }));
-vi.mock('@/lib/server/archive-package-store', () => ({
-  syncArchivePackage: (...a: unknown[]) => syncArchivePackage(...(a as [])),
-}));
+vi.mock('@/lib/server/after-publication', () => ({ afterPublication }));
 
 import { serverSubmitDecision } from '@/lib/server/moderation-decide-pipeline';
 import { computePublicFingerprint, recordScreening } from '@/lib/server/publication-fingerprint';
@@ -55,8 +53,7 @@ const decide = (bioPatch: Record<string, unknown> | null, decision = 'publish') 
 beforeEach(() => {
   seed();
   purge.mockClear();
-  syncArchivePackage.mockClear();
-  syncArchivePackage.mockImplementation(async () => undefined);
+  afterPublication.mockClear();
 });
 
 describe('decisione di moderazione: pubblicazione', () => {
@@ -147,8 +144,8 @@ describe('edizione commemorativa ripubblicata', () => {
   });
 });
 
-describe('deposito archivio per edizioni', () => {
-  it('prima pubblicazione staff deposita edition_published sull\'originale', async () => {
+describe('file e archivio dopo la decisione dello staff', () => {
+  it('prima pubblicazione di una traduzione: parte il lavoro comune', async () => {
     db = createFakeDb({
       biographies: [
         {
@@ -175,15 +172,11 @@ describe('deposito archivio per edizioni', () => {
     await screened();
     const r = await decide({ status: 'published', published_at: '2026-10-01T00:00:00Z' });
     expect(r.error).toBeNull();
-    expect(syncArchivePackage).toHaveBeenCalledWith(
-      expect.anything(),
-      'orig',
-      'edition_published'
-    );
+    expect(afterPublication).toHaveBeenCalledWith(db.client, 'b1');
   });
 
-  it('ripubblicazione staff deposita edition_published; deposito fallito non blocca', async () => {
-    syncArchivePackage.mockRejectedValueOnce(new Error('archive_boom'));
+  it('ripubblicazione: parte lo stesso, e se fallisce la scheda resta pubblicata', async () => {
+    afterPublication.mockRejectedValueOnce(new Error('archive_boom'));
     db = createFakeDb({
       biographies: [
         {
@@ -211,7 +204,7 @@ describe('deposito archivio per edizioni', () => {
     const r = await decide({ status: 'published', published_at: '2026-10-01T00:00:00Z' });
     expect(r.error).toBeNull();
     expect(db.tables.biographies.find((b) => b.id === 'b1')?.status).toBe('published');
-    expect(syncArchivePackage).toHaveBeenCalled();
+    expect(afterPublication).toHaveBeenCalledWith(db.client, 'b1');
   });
 });
 

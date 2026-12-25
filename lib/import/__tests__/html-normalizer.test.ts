@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   matchSectionTitle,
-  sanitizeHtmlString,
   splitHtmlByTopHeadings,
 } from '@/lib/import/html-normalizer';
-
-describe('sanitizeHtmlString', () => {
-  it('strips disallowed tags and control characters', () => {
-    const out = sanitizeHtmlString('<p>Hello</p><script>x</script><span>World</span>');
-    expect(out).toContain('<p>Hello</p>');
-    expect(out).not.toContain('script');
-  });
-});
 
 describe('splitHtmlByTopHeadings', () => {
   it('splits on h1 boundaries', () => {

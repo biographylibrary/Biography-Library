@@ -7,7 +7,9 @@ import { notifyAuthorPublicationEmail } from '@/lib/server/email/publication-hel
 import { NOTICES, insertNotification } from '@/lib/server/notifications';
 import { ensureUmIdFor } from '@/lib/server/um-id-registry';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
-import { provisionalUntilOnFirstPublish, republicationClock } from '@/lib/provisional-window';
+import { afterPublication } from '@/lib/server/after-publication';
+import { publicationDates } from '@/lib/server/publication-dates';
+import { runAfterResponse } from '@/lib/server/run-after-response';
 import { checkPublishGate, gatedPublish } from '@/lib/server/publication-fingerprint';
 
 export type ModerationServerResult = {
@@ -212,27 +214,16 @@ export async function serverSubmitDecision(params: {
     if (undoError) console.error('[moderation-decide] report not reopened', undoError.message);
   };
 
-  let republication = false;
-  let translationOf: string | null = null;
   if (bioPatch && Object.keys(bioPatch).length > 0) {
     const patch: Record<string, unknown> = { ...bioPatch };
+    let translationOf: string | null = null;
     if (patch.status === 'published') {
       const { data: current } = await service
         .from('biographies')
-        .select('status, biography_type, published_at, provisional_until, translation_of')
+        .select('translation_of')
         .eq('id', biographyId)
         .maybeSingle();
-      const row = current as {
-        status?: string;
-        biography_type?: string | null;
-        published_at?: string | null;
-        provisional_until?: string | null;
-        translation_of?: string | null;
-      } | null;
-      translationOf =
-        typeof row?.translation_of === 'string' && row.translation_of.trim()
-          ? row.translation_of
-          : null;
+      translationOf = (current as { translation_of?: string | null } | null)?.translation_of || null;
       if (translationOf) {
         const { editionMayPublish } = await import('@/lib/server/edition-publish');
         const { data: original } = await service
@@ -248,20 +239,13 @@ export async function serverSubmitDecision(params: {
           return { error: 'original_not_published', conflict: false };
         }
       }
-      if (row?.status === 'revision_pending_review') {
-        delete patch.published_at;
-        if (translationOf) {
-          patch.revised_at = now;
-        } else {
-          Object.assign(patch, republicationClock(row.biography_type, now));
-        }
-        republication = true;
-      } else if (row?.published_at) {
-        // Torna online dopo una sospensione o una nuova revisione: la data resta quella vera.
-        delete patch.published_at;
-      } else if (!translationOf && row?.biography_type === 'memorial' && !row.provisional_until && typeof patch.published_at === 'string') {
-        const until = provisionalUntilOnFirstPublish('memorial', patch.published_at);
-        if (until) patch.provisional_until = until;
+      // Le date le decide il server, non il browser.
+      for (const key of ['published_at', 'revised_at', 'provisional_until']) delete patch[key];
+      try {
+        Object.assign(patch, await publicationDates(service, biographyId, now));
+      } catch (err) {
+        await undoDecision();
+        return { error: err instanceof Error ? err.message : 'publication_dates_failed', conflict: false };
       }
     }
     if (patch.status === 'published') {
@@ -295,21 +279,7 @@ export async function serverSubmitDecision(params: {
         console.error('[moderation-decide] purgeAgentMemory failed (non-blocking)', err);
       }
     }
-    if (patch.status === 'published' && translationOf) {
-      try {
-        const { syncArchivePackage } = await import('@/lib/server/archive-package-store');
-        await syncArchivePackage(service, translationOf, 'edition_published');
-      } catch (err) {
-        console.error('[moderation-decide] archive package failed (non-blocking)', err);
-      }
-    } else if (republication) {
-      try {
-        const { syncArchivePackage } = await import('@/lib/server/archive-package-store');
-        await syncArchivePackage(service, biographyId, 'republication');
-      } catch (err) {
-        console.error('[moderation-decide] archive package failed (non-blocking)', err);
-      }
-    }
+    if (patch.status === 'published') runAfterResponse(() => afterPublication(service, biographyId));
   }
 
   const notifyError =

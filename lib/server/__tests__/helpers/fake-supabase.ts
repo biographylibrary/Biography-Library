@@ -13,6 +13,8 @@ export interface FakeDbOptions {
   /** Restituisce un errore per far fallire un update (per esempio l'attesa fra capitoli). */
   failUpdate?: (table: string, patch: Row, row: Row) => { message: string; code?: string } | null;
   failInsert?: (table: string, row: Row) => { message: string; code?: string } | null;
+  /** Fa fallire le letture di una tabella. */
+  failSelect?: (table: string) => { message: string } | null;
   /** Chiamata a ogni update riuscito, nell'ordine in cui avvengono. */
   onUpdate?: (table: string, patch: Row, row: Row) => void;
 }
@@ -106,6 +108,8 @@ export function createFakeDb(seed: Record<string, Row[]> = {}, options: FakeDbOp
         for (const row of hit) log.push({ op: 'delete', table, data: row });
         return { data: hit, error: null, count: hit.length };
       }
+      const readError = options.failSelect?.(table) ?? null;
+      if (readError) return { data: null, error: readError, count: null };
       let out = matching();
       const count = out.length;
       if (orderBy) {

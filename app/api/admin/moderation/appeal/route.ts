@@ -6,6 +6,8 @@ import { NOTICES } from '@/lib/server/notifications';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
 import { checkPublishGate, gatedPublish } from '@/lib/server/publication-fingerprint';
 import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { afterPublication } from '@/lib/server/after-publication';
+import { runAfterResponse } from '@/lib/server/run-after-response';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,6 +95,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: published.code, message: published.message }, { status: 409 });
     }
     if (!published.ok) return NextResponse.json({ error: published.error }, { status: 500 });
+    runAfterResponse(() => afterPublication(svc, row.biography_id));
   } else if (restoredStatus) {
     const { error: bioErr } = await svc
       .from('biographies')

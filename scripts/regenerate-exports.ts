@@ -1,6 +1,7 @@
 /**
- * Rigenera PDF, txt e docx già prodotti con intestazione di permanenza
- * (identificativo UM, indirizzo di risoluzione, luogo con WGS 84).
+ * Rigenera PDF, txt e docx delle biografie pubblicate, con intestazione di permanenza
+ * (identificativo UM, indirizzo di risoluzione, luogo con WGS 84). Usa la stessa funzione
+ * della pubblicazione: refreshPublishedFiles in lib/server/after-publication.ts.
  *
  * Non conia UM, non tocca um_identifiers, non cambia published_at.
  *
@@ -63,20 +64,14 @@ type Row = {
   um_id: string | null;
   status: string | null;
   biography_type: string | null;
-  record_language_tag: string | null;
   final_pdf_url: string | null;
   export_txt_url: string | null;
   export_docx_url: string | null;
-  listing_cover_url: string | null;
 };
 
 async function main(): Promise<void> {
   const { umIdBaseUrl } = await import('@/lib/um-id-url');
-  const { resolveRecordLanguageTag } = await import('@/lib/record-language');
-  const { generateUploadFinalPdf } = await import('@/lib/server/final-pdf-artifacts');
-  const { generateAndStorePermanenceTextExports } = await import(
-    '@/lib/server/permanence-stored-exports'
-  );
+  const { refreshPublishedFiles } = await import('@/lib/server/after-publication');
 
   let baseUrl: string;
   try {
@@ -93,8 +88,9 @@ async function main(): Promise<void> {
   const { data, error } = await supabase
     .from('biographies')
     .select(
-      'id, slug, title, um_id, status, biography_type, record_language_tag, final_pdf_url, export_txt_url, export_docx_url, listing_cover_url'
+      'id, slug, title, um_id, status, biography_type, final_pdf_url, export_txt_url, export_docx_url'
     )
+    .eq('status', 'published')
     .or('final_pdf_url.not.is.null,export_txt_url.not.is.null,export_docx_url.not.is.null')
     .order('created_at', { ascending: true });
 
@@ -138,24 +134,7 @@ async function main(): Promise<void> {
   for (const row of rows) {
     const label = row.slug || row.id;
     try {
-      await generateAndStorePermanenceTextExports(supabase, row.id);
-      if (!textOnly && row.final_pdf_url) {
-        const lang = resolveRecordLanguageTag(row);
-        const artifacts = await generateUploadFinalPdf(supabase, row.id, lang);
-        const update: Record<string, string | null> = {
-          final_pdf_url: artifacts.finalPdfUrl,
-        };
-        if (artifacts.listingCoverUrl) {
-          update.listing_cover_url = artifacts.listingCoverUrl;
-        }
-        const { error: pdfUpdateError } = await supabase
-          .from('biographies')
-          .update(update)
-          .eq('id', row.id);
-        if (pdfUpdateError) {
-          throw new Error(pdfUpdateError.message);
-        }
-      }
+      await refreshPublishedFiles(supabase, row.id, { textOnly });
       ok += 1;
       console.log(`ok  ${label}`);
     } catch (e) {

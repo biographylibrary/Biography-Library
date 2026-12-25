@@ -290,14 +290,18 @@ async function removePhotos(folder: string) {
 }
 
 export async function deleteBiography(id: string, userId: string) {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return { error: 'Authentication required' };
   await removePhotos(`${userId}/${id}`);
 
-  const { error } = await supabase
-    .from('biographies')
-    .delete()
-    .eq('id', id);
-
-  return { error: error?.message ?? null };
+  // Dal server: PDF, testo e Word pubblicati li può togliere solo lui.
+  const res = await fetch(`/api/biography/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${data.session.access_token}` },
+  }).catch(() => null);
+  if (res?.ok) return { error: null };
+  const body = (await res?.json().catch(() => null)) as { error?: string } | null | undefined;
+  return { error: body?.error ?? 'Delete failed' };
 }
 
 /**
@@ -305,10 +309,17 @@ export async function deleteBiography(id: string, userId: string) {
  * senza account, non ci sarebbe più il permesso di farlo.
  */
 export async function deleteAccount(userId: string) {
-  // I brani di voce stanno in un archivio che solo il server può svuotare.
+  // Brani di voce, PDF, testo e Word stanno in archivi che solo il server può svuotare.
   const { data: auth } = await supabase.auth.getSession();
   if (auth.session && !(await voiceRequest(auth.session.access_token, { method: 'DELETE' }))) {
     return { error: 'delete_failed' };
+  }
+  if (auth.session) {
+    const res = await fetch('/api/account/files', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${auth.session.access_token}` },
+    }).catch(() => null);
+    if (!res?.ok) return { error: 'delete_failed' };
   }
 
   const { data: folders } = await supabase.storage.from('biography-photos').list(userId);

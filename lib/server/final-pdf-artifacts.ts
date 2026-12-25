@@ -28,19 +28,19 @@ export async function loadBiographyDataForPdfExport(
     .eq('id', biographyId)
     .maybeSingle();
 
-  if (error || !bio) {
-    throw new Error('Biography not found');
-  }
+  if (error) throw new Error(`biography_unavailable: ${error.message}`);
+  if (!bio) throw new Error('Biography not found');
 
   let content: Record<string, { text: string }> = {};
 
   if (bio.biography_mode === 'sections') {
-    const { data: rows } = await svc
+    const { data: rows, error: sectionsError } = await svc
       .from('biography_sections')
       .select('section_key, content')
       .eq('biography_id', biographyId)
       .order('section_key');
 
+    if (sectionsError) throw new Error(`sections_unavailable: ${sectionsError.message}`);
     for (const row of (rows as any[]) ?? []) {
       if (row.section_key) {
         content[row.section_key] = { text: row.content ?? '' };
@@ -150,77 +150,95 @@ export type FinalPdfArtifacts = {
   listingCoverUrl: string | null;
 };
 
+/** Il motore PDF usa un solo client per processo: i PDF si generano uno alla volta. */
+let pdfQueue: Promise<unknown> = Promise.resolve();
+
+function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
+  const run = pdfQueue.then(task, task);
+  pdfQueue = run.catch(() => undefined);
+  return run;
+}
+
+/** Il libro completo, senza filigrana. Non lo carica: serve anche a verificare che si possa produrre. */
+export async function renderFinalPdf(
+  svc: AnyClient,
+  biographyId: string,
+  contentLanguage: string
+): Promise<ArrayBuffer> {
+  return oneAtATime(async () => {
+    setPdfExportSupabaseClient(svc);
+    try {
+      const readiness = await checkBiographyPdfReadiness(biographyId, false);
+      if (readiness.issues.includes('unsupported-script')) {
+        throw new Error('unsupported_script');
+      }
+
+      const bioData = await loadBiographyDataForPdfExport(svc, biographyId);
+      const labels = DEFAULT_PDF_LABELS[uiLangFromTag(contentLanguage)];
+      const buf = await generateBiographyPDF(
+        bioData,
+        'b5-standard',
+        labels,
+        null,
+        contentLanguage || 'en',
+        false,
+        true,
+        // Deposito permanente: l'indirizzo di risoluzione entra nel documento.
+        // umIdBaseUrl() fallisce se la variabile manca, ed è voluto: meglio non
+        // produrre il PDF finale che depositarne uno con l'indirizzo errato.
+        umIdBaseUrl()
+      );
+      if (!(buf instanceof ArrayBuffer)) {
+        throw new Error('PDF generation did not return buffer');
+      }
+      return buf;
+    } finally {
+      setPdfExportSupabaseClient(null);
+    }
+  });
+}
+
 /**
- * Renders the full book PDF (no watermark), uploads to `biography-exports/{id}/final.pdf`,
- * genera una JPEG dalla prima pagina e la carica come `listing-cover.jpg` per il catalogo.
- * Non aggiorna il DB (lo fa il caller dopo il lock).
+ * Genera il PDF definitivo, lo carica in `biography-exports/{id}/final.pdf` e ne ricava la
+ * copertina del catalogo (`listing-cover.jpg`). Non aggiorna il database: lo fa il chiamante.
  */
 export async function generateUploadFinalPdf(
   svc: AnyClient,
   biographyId: string,
   contentLanguage: string
 ): Promise<FinalPdfArtifacts> {
-  setPdfExportSupabaseClient(svc);
+  const buf = await renderFinalPdf(svc, biographyId, contentLanguage);
+
+  const pdfPath = `biography-exports/${biographyId}/final.pdf`;
+  const { error: upErr } = await svc.storage.from('biography-exports').upload(pdfPath, Buffer.from(buf), {
+    contentType: 'application/pdf',
+    upsert: true,
+  });
+  if (upErr) {
+    console.error('[final-pdf-artifacts] upload error:', upErr);
+    throw new Error('final_pdf_upload_failed');
+  }
+
+  const { data: pub } = svc.storage.from('biography-exports').getPublicUrl(pdfPath);
+  const finalPdfUrl = pub.publicUrl;
+
+  let listingCoverUrl: string | null = null;
   try {
-    const readiness = await checkBiographyPdfReadiness(biographyId, false);
-    if (readiness.issues.includes('unsupported-script')) {
-      throw new Error('unsupported_script');
-    }
-
-    const bioData = await loadBiographyDataForPdfExport(svc, biographyId);
-    const labels = DEFAULT_PDF_LABELS[uiLangFromTag(contentLanguage)];
-    const buf = await generateBiographyPDF(
-      bioData,
-      'b5-standard',
-      labels,
-      null,
-      contentLanguage || 'en',
-      false,
-      true,
-      // Deposito permanente: l'indirizzo di risoluzione entra nel documento.
-      // umIdBaseUrl() fallisce se la variabile manca, ed è voluto: meglio non
-      // produrre il PDF finale che depositarne uno con l'indirizzo errato.
-      umIdBaseUrl()
-    );
-
-    if (!(buf instanceof ArrayBuffer)) {
-      throw new Error('PDF generation did not return buffer');
-    }
-
-    const pdfPath = `biography-exports/${biographyId}/final.pdf`;
-    const body = Buffer.from(buf);
-    const { error: upErr } = await svc.storage.from('biography-exports').upload(pdfPath, body, {
-      contentType: 'application/pdf',
+    const jpegBuf = await renderPdfFirstPageToJpegBuffer(buf);
+    const coverPath = `biography-exports/${biographyId}/listing-cover.jpg`;
+    const { error: coverErr } = await svc.storage.from('biography-exports').upload(coverPath, jpegBuf, {
+      contentType: 'image/jpeg',
       upsert: true,
     });
-    if (upErr) {
-      console.error('[final-pdf-artifacts] upload error:', upErr);
-      throw new Error('final_pdf_upload_failed');
+    if (coverErr) {
+      console.error('[final-pdf-artifacts] listing cover upload error:', coverErr);
+    } else {
+      const { data: coverPub } = svc.storage.from('biography-exports').getPublicUrl(coverPath);
+      listingCoverUrl = coverPub.publicUrl;
     }
-
-    const { data: pub } = svc.storage.from('biography-exports').getPublicUrl(pdfPath);
-    const finalPdfUrl = pub.publicUrl;
-
-    let listingCoverUrl: string | null = null;
-    try {
-      const jpegBuf = await renderPdfFirstPageToJpegBuffer(buf);
-      const coverPath = `biography-exports/${biographyId}/listing-cover.jpg`;
-      const { error: coverErr } = await svc.storage.from('biography-exports').upload(coverPath, jpegBuf, {
-        contentType: 'image/jpeg',
-        upsert: true,
-      });
-      if (coverErr) {
-        console.error('[final-pdf-artifacts] listing cover upload error:', coverErr);
-      } else {
-        const { data: coverPub } = svc.storage.from('biography-exports').getPublicUrl(coverPath);
-        listingCoverUrl = coverPub.publicUrl;
-      }
-    } catch (e) {
-      console.error('[final-pdf-artifacts] listing cover render/upload failed:', e);
-    }
-
-    return { finalPdfUrl, listingCoverUrl };
-  } finally {
-    setPdfExportSupabaseClient(null);
+  } catch (e) {
+    console.error('[final-pdf-artifacts] listing cover render/upload failed:', e);
   }
+
+  return { finalPdfUrl, listingCoverUrl };
 }

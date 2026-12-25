@@ -45,7 +45,7 @@ export function ModeSwitchWarningDialog({
   onConfirm,
   onCancel,
 }: ModeSwitchWarningDialogProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [step, setStep] = useState<Step>(1);
   const [deleteCheckbox, setDeleteCheckbox] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -71,6 +71,7 @@ export function ModeSwitchWarningDialog({
     setIsExporting(true);
     try {
       const bioData = {
+        record_language_tag: language,
         title: biography.title,
         author_name: biography.author_name,
         content: biography.content,

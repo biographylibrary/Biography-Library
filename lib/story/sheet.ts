@@ -41,8 +41,8 @@ function find(list: string[], wanted: string[], from = 0): number {
 }
 
 const titleOf = (paragraph: string) => {
-  const match = HEADING.exec(paragraph);
-  return match ? storedToPlainText(match[1]).trim() : null;
+  // Si legge la riga intera: da solo, un titolo come «1946. La guerra» sembrerebbe un elenco.
+  return HEADING.test(paragraph) ? storedToPlainText(paragraph.split('\n')[0]).trim() : null;
 };
 
 /** Posto del capitolo nel percorso, in qualunque lingua sia scritto il titolo; -1 se è un capitolo dell'autore. */
@@ -186,6 +186,22 @@ function changes(from: string[], to: string[]): Hunk[] {
   return hunks;
 }
 
+/** Per ogni paragrafo di `from`, il suo posto in `to`; -1 se è stato tolto o cambiato. */
+function keptPlaces(from: string[], to: string[]): number[] {
+  const places: number[] = [];
+  let shift = 0;
+  const keepUntil = (end: number) => {
+    while (places.length < end) places.push(places.length + shift);
+  };
+  for (const { start, removed, added } of changes(from, to)) {
+    keepUntil(start);
+    places.push(...removed.map(() => -1));
+    shift += added.length - removed.length;
+  }
+  keepUntil(from.length);
+  return places;
+}
+
 export interface TextChange {
   before: string;
   /** Le frasi nuove, con le parole cambiate riconoscibili. Vuoto se la parte è stata tolta. */
@@ -224,18 +240,24 @@ export function mergeSheets(base: string, local: string, remote: string): string
   const from = toParagraphs(base);
   const list = toParagraphs(local);
   if (toSheet(from) === toSheet(list)) return remote;
-  for (const { start, removed, added } of changes(from, toParagraphs(remote))) {
-    const at = find(list, removed);
-    if (at >= 0) {
+  const places = keptPlaces(from, list);
+  // Dal fondo: così i posti calcolati per le parti prima restano giusti.
+  for (const { start, removed, added } of changes(from, toParagraphs(remote)).reverse()) {
+    const at = places[start];
+    if (removed.length && at >= 0 && removed.every((_, n) => places[start + n] === at + n)) {
       list.splice(at, removed.length, ...added);
       continue;
     }
-    if (!added.length || find(list, added) >= 0) continue;
-    const before = start > 0 ? list.indexOf(from[start - 1]) : -1;
-    const following = from[start + removed.length];
-    const after = following === undefined ? -1 : list.indexOf(following);
-    const place = before >= 0 ? before + 1 : after >= 0 ? after : list.length;
-    list.splice(place, 0, ...added);
+    const before = start > 0 ? places[start - 1] : -1;
+    let next = start + removed.length;
+    while (next < from.length && places[next] < 0) next += 1;
+    const following = next < from.length ? places[next] : list.length;
+    let previous = start - 1;
+    while (previous >= 0 && places[previous] < 0) previous -= 1;
+    const nearby = list.slice(previous >= 0 ? places[previous] + 1 : 0, following);
+    // La stessa novità scritta da entrambe le parti, nello stesso punto, non si ripete.
+    if (!added.length || find(nearby, added) >= 0) continue;
+    list.splice(before >= 0 ? before + 1 : following, 0, ...added);
   }
   return toSheet(list);
 }

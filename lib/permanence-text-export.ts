@@ -13,6 +13,7 @@ export { formatPlaceExportValue };
 import { formatUmYear, formatDateWithUmYear, toJDN, umYearFromDate } from '@/lib/um';
 import { toCanonical } from '@/lib/um-id';
 import { stripHtmlTags } from '@/lib/export-utils';
+import { exportFileBase } from '@/lib/export-file-name';
 import { type UiLang } from '@/lib/person-events';
 import { uiLangFromTag } from '@/lib/text-ui-lang';
 import { formatBookPartsPlainText, type BookPart } from '@/lib/book-parts';
@@ -298,10 +299,6 @@ export async function downloadPermanencePlainText(
     bookParts
   );
   const date = new Date().toISOString().split('T')[0];
-  const base = (bio.name_as_written || bio.title || 'biography')
-    .replace(/[^a-z0-9]+/gi, '-')
-    .toLowerCase()
-    .replace(/^-|-$/g, '');
   const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-  saveAs(blob, `${base || 'biography'}_${date}.txt`);
+  saveAs(blob, `${exportFileBase(bio.name_as_written || bio.title)}_${date}.txt`);
 }

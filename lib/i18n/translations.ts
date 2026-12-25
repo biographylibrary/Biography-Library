@@ -322,6 +322,12 @@ export interface Translations {
     backCoverPropertyStatement: string;
     backCoverAiStatement: string;
     backCoverFooter: string;
+    rightsReserved: string;
+    rightsLicensed: string;
+    backCoverLicenseStatement: string;
+    unprintableCharacters: string;
+    photoUnavailable: string;
+    bookPartsUnavailable: string;
     noCoverPhotoWarning: string;
     pdfDraftNotice: string;
     draftIterationNone: string;
@@ -558,6 +564,10 @@ export interface Translations {
       approveDisabledHint: string;
       approveAiPendingHint: string;
       approveAiSuggestionsHint: string;
+      backToWriting: string;
+      backToWritingDone: string;
+      textChanged: string;
+      finalPdfFailed: string;
       severity3BlockHint: string;
       publishedTitle: string;
       publishedDesc: string;
@@ -2296,7 +2306,7 @@ export const translations: Record<Language, Translations> = {
       deleteEdition: 'Delete this translation',
       deleteEditionConfirm: 'Delete this translation?',
       deleteEditionConfirmBody:
-        'The draft translation will be deleted. The original and its photos are not touched.',
+        'The translation will be deleted for good, with its PDF and its other files. If it is published, readers will no longer find it. The original and its photos are not touched.',
       errorInvalidLanguage: 'That language is not accepted for the text.',
       errorNotFound: 'The original story was not found.',
       errorForbidden: 'You cannot create a translation of this story.',
@@ -2626,6 +2636,12 @@ export const translations: Record<Language, Translations> = {
       backCoverAiStatement:
         "Biography Library prohibits the use of content hosted on its servers for text mining, AI training or machine learning, pursuant to the Swiss Copyright Act (CopA/LDA) and the author's exclusive right of use under Swiss law.",
       backCoverFooter: 'Biography Library · biographylibrary.org',
+      rightsReserved: "All rights reserved.",
+      rightsLicensed: "Some rights reserved: {license}.",
+      backCoverLicenseStatement: "The text of this biography belongs to its author, who shares it under the licence shown above. Anyone who uses it must respect its terms; any other use requires the author's permission. Licence text:",
+      unprintableCharacters: "The book cannot print these characters: {characters}. They will be missing from the PDF, but they stay online and in the Word and text files.",
+      photoUnavailable: "A photo could not be downloaded, so the book was not created. Check your connection and try again. If it happens again, upload the photo once more in the Photos section.",
+      bookPartsUnavailable: "The dedication, preface or other parts of the book could not be read, so the book was not created. Please try again.",
       noCoverPhotoWarning: 'A cover photo is required to generate the PDF. Upload a photo and tag it as cover in the Photos section.',
       pdfDraftNotice: 'This is a draft proof PDF. It reflects the current state of your biography and lets you verify layout and content before submitting for review.',
       draftIterationNone: 'No draft PDF generated yet. Exporting will create your first draft.',
@@ -2870,6 +2886,10 @@ export const translations: Record<Language, Translations> = {
           'Export at least one watermarked PDF draft before approving. Open Export to generate your first draft.',
         approveAiPendingHint:
           'Wait for the AI draft review to finish after exporting, or export a new draft if needed.',
+        backToWriting: 'Back to writing',
+        backToWritingDone: 'The biography is a draft again. The PDF review will start from the beginning.',
+        textChanged: 'The text changed while the PDF was being prepared, so it was not approved. Check it and approve again.',
+        finalPdfFailed: 'The final PDF could not be created. Please try again.',
         approveAiSuggestionsHint:
           'AI suggested improvements in Export. You can still approve if you are satisfied with this draft.',
         severity3BlockHint:
@@ -3778,9 +3798,9 @@ export const translations: Record<Language, Translations> = {
       layoutTwoHorizontal: 'Two photos — stacked (pair)',
       layoutThreeMixed: 'Three photos — wide top, two below',
       coverCompositeTitle: 'Cover photo (title card)',
-      customA5CoverLabel: 'Custom A5 cover (176×250mm)',
+      customA5CoverLabel: 'Custom B5 cover (176×250 mm)',
       customA5CoverHint:
-        'Upload a pre-designed image in A5 format (176×250mm, 300dpi recommended). If the image has different proportions, it will be adapted to fit.',
+        'Upload a pre-designed image in B5 format (176×250 mm, 300 dpi recommended). If the proportions are different, the image is shown whole on a beige background.',
       galleryPhotosHeading: 'Photo gallery',
       deleteButton: 'Delete photo',
       deleteConfirmTitle: 'Delete photo',
@@ -4632,7 +4652,7 @@ export const translations: Record<Language, Translations> = {
       deleteEdition: 'Elimina questa traduzione',
       deleteEditionConfirm: 'Eliminare questa traduzione?',
       deleteEditionConfirmBody:
-        'La bozza di traduzione sarà eliminata. L\'originale e le sue foto non vengono toccati.',
+        'La traduzione sarà eliminata per sempre, con il suo PDF e gli altri file. Se è pubblicata, i lettori non la troveranno più. L’originale e le sue foto non vengono toccati.',
       errorInvalidLanguage: 'Questa lingua non è accettata per il testo.',
       errorNotFound: 'La storia originale non è stata trovata.',
       errorForbidden: 'Non puoi creare una traduzione di questa storia.',
@@ -4962,6 +4982,12 @@ export const translations: Record<Language, Translations> = {
       backCoverAiStatement:
         "Biography Library vieta l’uso dei contenuti ospitati sui propri server per text mining, addestramento IA o machine learning, ai sensi della Legge svizzera sul diritto d’autore (LDA) e del diritto esclusivo d’uso dell’autore previsto dal diritto svizzero.",
       backCoverFooter: 'Biography Library · biographylibrary.org',
+      rightsReserved: "Tutti i diritti riservati.",
+      rightsLicensed: "Alcuni diritti riservati: {license}.",
+      backCoverLicenseStatement: "Il testo di questa biografia appartiene a chi l’ha scritto, che lo condivide con la licenza indicata qui sopra. Chi lo usa deve rispettarne le condizioni; ogni altro uso richiede il permesso dell’autore. Testo della licenza:",
+      unprintableCharacters: "Il libro non può stampare questi segni: {characters}. Nel PDF mancheranno, ma restano online e nei file Word e di testo.",
+      photoUnavailable: "Una foto non si è scaricata, quindi il libro non è stato creato. Controlla la connessione e riprova. Se succede ancora, carica di nuovo la foto nella sezione Foto.",
+      bookPartsUnavailable: "Non è stato possibile leggere la dedica, la prefazione o le altre parti del libro, quindi il libro non è stato creato. Riprova.",
       noCoverPhotoWarning: 'È necessaria una foto di copertina per generare il PDF. Carica una foto e contrassegnala come copertina nella sezione Foto.',
       pdfDraftNotice: 'Questo è un PDF di bozza. Riflette lo stato attuale della biografia e ti permette di verificare il layout e il contenuto prima di inviarlo alla revisione.',
       draftIterationNone: 'Nessun PDF di bozza generato ancora. Esportando creerai la prima bozza.',
@@ -5208,6 +5234,10 @@ export const translations: Record<Language, Translations> = {
           'Esporta almeno una bozza PDF con filigrana prima di approvare. Apri Export per generare la prima bozza.',
         approveAiPendingHint:
           'Attendi il termine della revisione IA della bozza dopo l\'export, oppure esporta una nuova bozza se necessario.',
+        backToWriting: 'Torna alla scrittura',
+        backToWritingDone: 'La biografia è di nuovo in bozza. La revisione del PDF ripartirà dall’inizio.',
+        textChanged: 'Il testo è cambiato mentre il PDF era in preparazione, quindi non è stato approvato. Controllalo e approva di nuovo.',
+        finalPdfFailed: 'Non è stato possibile creare il PDF definitivo. Riprova.',
         approveAiSuggestionsHint:
           'L\'IA ha suggerito miglioramenti in Export. Puoi comunque approvare se sei soddisfatto di questa bozza.',
         severity3BlockHint:
@@ -6116,9 +6146,9 @@ export const translations: Record<Language, Translations> = {
       layoutTwoHorizontal: 'Due foto — impilate (coppia)',
       layoutThreeMixed: 'Tre foto — una larga sopra, due sotto',
       coverCompositeTitle: 'Foto di copertina (titolo)',
-      customA5CoverLabel: 'Copertina personalizzata A5 (176×250mm)',
+      customA5CoverLabel: 'Copertina personalizzata B5 (176×250 mm)',
       customA5CoverHint:
-        "Carica un'immagine già impaginata in formato A5 (176×250mm, 300dpi consigliati). Se l'immagine ha proporzioni diverse, verrà adattata al formato.",
+        "Carica un'immagine già impaginata in formato B5 (176×250 mm, 300 dpi consigliati). Se le proporzioni sono diverse, l'immagine appare intera su fondo beige.",
       galleryPhotosHeading: 'Galleria foto',
       deleteButton: 'Elimina foto',
       deleteConfirmTitle: 'Elimina foto',
@@ -6970,7 +7000,7 @@ export const translations: Record<Language, Translations> = {
       deleteEdition: 'Supprimer cette traduction',
       deleteEditionConfirm: 'Supprimer cette traduction ?',
       deleteEditionConfirmBody:
-        'Le brouillon de traduction sera supprimé. L\'original et ses photos ne sont pas touchés.',
+        'La traduction sera supprimée définitivement, avec son PDF et ses autres fichiers. Si elle est publiée, les lecteurs ne la trouveront plus. L’original et ses photos ne sont pas touchés.',
       errorInvalidLanguage: 'Cette langue n\'est pas acceptée pour le texte.',
       errorNotFound: 'L\'histoire originale est introuvable.',
       errorForbidden: 'Vous ne pouvez pas créer une traduction de cette histoire.',
@@ -7300,6 +7330,12 @@ export const translations: Record<Language, Translations> = {
       backCoverAiStatement:
         "Biography Library interdit l’utilisation des contenus hébergés sur ses serveurs pour le text mining, l’entraînement d’IA ou le machine learning, conformément à la Loi suisse sur le droit d’auteur (LDA) et au droit d’usage exclusif de l’auteur en droit suisse.",
       backCoverFooter: 'Biography Library · biographylibrary.org',
+      rightsReserved: "Tous droits réservés.",
+      rightsLicensed: "Certains droits réservés : {license}.",
+      backCoverLicenseStatement: "Le texte de cette biographie appartient à la personne qui l’a écrit et qui le partage sous la licence indiquée ci-dessus. Toute utilisation doit en respecter les conditions ; tout autre usage nécessite l’autorisation de l’auteur. Texte de la licence :",
+      unprintableCharacters: "Le livre ne peut pas imprimer ces caractères : {characters}. Ils manqueront dans le PDF, mais restent en ligne et dans les fichiers Word et texte.",
+      photoUnavailable: "Une photo n’a pas pu être téléchargée, le livre n’a donc pas été créé. Vérifiez votre connexion et réessayez. Si cela se reproduit, chargez de nouveau la photo dans la section Photos.",
+      bookPartsUnavailable: "La dédicace, la préface ou d’autres parties du livre n’ont pas pu être lues, le livre n’a donc pas été créé. Veuillez réessayer.",
       noCoverPhotoWarning: 'Une photo de couverture est requise pour générer le PDF. Importez une photo et marquez-la comme couverture dans la section Photos.',
       pdfDraftNotice: 'Il s\'agit d\'un PDF de brouillon. Il reflète l\'état actuel de votre biographie et vous permet de vérifier la mise en page et le contenu avant de soumettre pour révision.',
       draftIterationNone: 'Aucun PDF de brouillon généré pour l\'instant. L\'exportation créera votre premier brouillon.',
@@ -7547,6 +7583,10 @@ export const translations: Record<Language, Translations> = {
           'Exportez au moins un brouillon PDF filigrané avant d’approuver. Ouvrez Export pour générer votre premier brouillon.',
         approveAiPendingHint:
           'Attendez la fin de la révision IA du brouillon après l’export, ou exportez un nouveau brouillon si nécessaire.',
+        backToWriting: 'Revenir à l’écriture',
+        backToWritingDone: 'La biographie est de nouveau un brouillon. La révision du PDF recommencera du début.',
+        textChanged: 'Le texte a changé pendant la préparation du PDF, il n’a donc pas été approuvé. Vérifiez-le et approuvez de nouveau.',
+        finalPdfFailed: 'Le PDF définitif n’a pas pu être créé. Veuillez réessayer.',
         approveAiSuggestionsHint:
           'L’IA a suggéré des améliorations dans Export. Vous pouvez tout de même approuver si ce brouillon vous convient.',
         severity3BlockHint:
@@ -8455,9 +8495,9 @@ export const translations: Record<Language, Translations> = {
       layoutTwoHorizontal: 'Deux photos — empilées (paire)',
       layoutThreeMixed: 'Trois photos — large en haut, deux en bas',
       coverCompositeTitle: 'Photo de couverture (carte titre)',
-      customA5CoverLabel: 'Couverture personnalisée A5 (176×250mm)',
+      customA5CoverLabel: 'Couverture personnalisée B5 (176×250 mm)',
       customA5CoverHint:
-        'Téléchargez une image déjà mise en page au format A5 (176×250mm, 300dpi recommandés). Si les proportions diffèrent, l’image sera adaptée.',
+        'Téléchargez une image déjà mise en page au format B5 (176×250 mm, 300 dpi recommandés). Si les proportions diffèrent, l’image apparaît entière sur un fond beige.',
       galleryPhotosHeading: 'Galerie photos',
       deleteButton: 'Supprimer la photo',
       deleteConfirmTitle: 'Supprimer la photo',
@@ -9309,7 +9349,7 @@ export const translations: Record<Language, Translations> = {
       deleteEdition: 'Diese Übersetzung löschen',
       deleteEditionConfirm: 'Diese Übersetzung löschen?',
       deleteEditionConfirmBody:
-        'Der Übersetzungsentwurf wird gelöscht. Das Original und seine Fotos bleiben unberührt.',
+        'Die Übersetzung wird endgültig gelöscht, mit ihrem PDF und den anderen Dateien. Falls sie veröffentlicht ist, finden Leser sie nicht mehr. Das Original und seine Fotos bleiben unberührt.',
       errorInvalidLanguage: 'Diese Sprache ist für den Text nicht zulässig.',
       errorNotFound: 'Die Originalgeschichte wurde nicht gefunden.',
       errorForbidden: 'Du kannst keine Übersetzung dieser Geschichte erstellen.',
@@ -9639,6 +9679,12 @@ export const translations: Record<Language, Translations> = {
       backCoverAiStatement:
         'Biography Library untersagt die Nutzung von auf seinen Servern gehosteten Inhalten für Text-Mining, KI-Training oder maschinelles Lernen gemäß dem Schweizer Urheberrechtsgesetz (URG/LDA) und dem ausschließlichen Nutzungsrecht des Autors nach Schweizer Recht.',
       backCoverFooter: 'Biography Library · biographylibrary.org',
+      rightsReserved: "Alle Rechte vorbehalten.",
+      rightsLicensed: "Einige Rechte vorbehalten: {license}.",
+      backCoverLicenseStatement: "Der Text dieser Biografie gehört der Person, die ihn geschrieben hat und ihn unter der oben genannten Lizenz teilt. Wer ihn verwendet, muss ihre Bedingungen einhalten; jede andere Nutzung erfordert die Erlaubnis des Autors. Lizenztext:",
+      unprintableCharacters: "Das Buch kann diese Zeichen nicht drucken: {characters}. Im PDF fehlen sie, online und in den Word- und Textdateien bleiben sie erhalten.",
+      photoUnavailable: "Ein Foto konnte nicht heruntergeladen werden, deshalb wurde das Buch nicht erstellt. Prüfen Sie die Verbindung und versuchen Sie es erneut. Falls es wieder geschieht, laden Sie das Foto im Bereich Fotos noch einmal hoch.",
+      bookPartsUnavailable: "Widmung, Vorwort oder andere Teile des Buches konnten nicht gelesen werden, deshalb wurde das Buch nicht erstellt. Bitte versuchen Sie es erneut.",
       noCoverPhotoWarning: 'Ein Titelfoto ist erforderlich, um das PDF zu erstellen. Lade ein Foto hoch und markiere es als Titelbild im Fotos-Bereich.',
       pdfDraftNotice: 'Dies ist ein Entwurfs-PDF. Es spiegelt den aktuellen Stand der Biografie wider und ermöglicht es dir, Layout und Inhalt vor der Einreichung zur Überprüfung zu verifizieren.',
       draftIterationNone: 'Noch kein Entwurfs-PDF generiert. Beim Exportieren wird dein erster Entwurf erstellt.',
@@ -9885,6 +9931,10 @@ export const translations: Record<Language, Translations> = {
           'Exportieren Sie mindestens einen PDF-Entwurf mit Wasserzeichen, bevor Sie genehmigen. Öffnen Sie Export, um Ihren ersten Entwurf zu erstellen.',
         approveAiPendingHint:
           'Warten Sie nach dem Export auf die KI-Entwurfsprüfung oder exportieren Sie bei Bedarf einen neuen Entwurf.',
+        backToWriting: 'Zurück zum Schreiben',
+        backToWritingDone: 'Die Biografie ist wieder ein Entwurf. Die PDF-Prüfung beginnt von vorn.',
+        textChanged: 'Der Text hat sich geändert, während das PDF vorbereitet wurde, deshalb wurde es nicht genehmigt. Bitte prüfen und erneut genehmigen.',
+        finalPdfFailed: 'Das endgültige PDF konnte nicht erstellt werden. Bitte versuchen Sie es erneut.',
         approveAiSuggestionsHint:
           'Die KI hat in Export Verbesserungen vorgeschlagen. Sie können trotzdem genehmigen, wenn Sie mit diesem Entwurf zufrieden sind.',
         severity3BlockHint:
@@ -10793,9 +10843,9 @@ export const translations: Record<Language, Translations> = {
       layoutTwoHorizontal: 'Zwei Fotos — gestapelt (Paar)',
       layoutThreeMixed: 'Drei Fotos — breit oben, zwei unten',
       coverCompositeTitle: 'Titelbild (Titelseite)',
-      customA5CoverLabel: 'Benutzerdefiniertes A5-Cover (176×250mm)',
+      customA5CoverLabel: 'Eigenes B5-Cover (176×250 mm)',
       customA5CoverHint:
-        'Laden Sie ein fertig gestaltetes Bild im A5-Format hoch (176×250mm, 300dpi empfohlen). Bei abweichenden Proportionen wird es angepasst.',
+        'Laden Sie ein fertig gestaltetes Bild im B5-Format hoch (176×250 mm, 300 dpi empfohlen). Bei anderen Proportionen erscheint das Bild vollständig auf beigem Grund.',
       galleryPhotosHeading: 'Fotogalerie',
       deleteButton: 'Foto löschen',
       deleteConfirmTitle: 'Foto löschen',

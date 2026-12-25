@@ -11,9 +11,11 @@ import {
 } from '@/lib/pdf/cover-composite-layout';
 import { rasterizeCoverPhotoRoundedBrowser } from '@/lib/pdf/cover-photo-raster';
 import { renderSemanticHtmlBody } from '@/lib/pdf/semantic-html-renderer';
-import { planTextBeforeBlockBreak } from '@/lib/pdf/block-pagination';
-import { addImageFitted } from '@/lib/pdf/photo-fit';
+import { addImageFitted, getNaturalImageSize } from '@/lib/pdf/photo-fit';
 import { splitTextToSizeLang } from '@/lib/pdf/text-wrap';
+import { glyphCheckFor, printableText, unprintableCharacters } from '@/lib/pdf/printable-text';
+import { exportFileBase } from '@/lib/export-file-name';
+import { isContentLicenseUri, CONTENT_LICENSE_OPTIONS } from '@/lib/rights';
 import { isPdfScriptCovered } from '@/lib/pdf/covered-scripts';
 import { resolvePdfBiographyLabels } from '@/lib/biography-display';
 import { translations as i18nTranslations, type Language } from '@/lib/i18n/translations';
@@ -186,19 +188,12 @@ const MARGIN_OUTER = MARGIN_SIDE;
 /** Extra mm from inner text top for free-flow body paragraphs (lighter layout, no running title) */
 const FREEFLOW_EXTRA_TOP_MARGIN_MM = 10;
 
-/**
- * Narrative section pages: repeat section title in small grey at the page top (running header).
- * Default false — only body text and page numbers in the content block area.
- */
-const PDF_DRAW_SECTION_RUNNING_HEADER = false;
-
 /** Section-mode chapter title start Y (large heading); clears top margin */
 const SECTION_HEADING_TOP_MM = MARGIN_TOP + 12;
 const CHAPTER_HEADING_BODY_GAP_MM = 8;
 
 const PT_BODY = 11;
 const PT_CHAPTER = 22;
-const PT_RUNNING = 9;
 const PT_PAGE_NUM = 10;
 const PT_CREDITS = 9;
 const PT_TITLE_PAGE_TITLE = 28;
@@ -318,9 +313,9 @@ function ptToMm(pt: number): number {
   return pt / 2.8346456693;
 }
 
-function formatBiographyDate(dateStr: string): string {
+function formatBiographyDate(dateStr: string, language: string): string {
   try {
-    return new Date(dateStr).toLocaleDateString('it-IT', {
+    return new Date(dateStr).toLocaleDateString(uiLangFromTag(language), {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -553,20 +548,6 @@ export async function fetchPermanencePdfData(biographyId: string): Promise<{
   };
 }
 
-function drawRunningHeader(state: PdfState, title: string): void {
-  const { doc, absolutePage } = state;
-  applyFont(doc, 'normal');
-  doc.setFontSize(PT_RUNNING);
-  doc.setTextColor(120, 120, 120);
-  const headerY = 8;
-
-  if (isOddPage(absolutePage)) {
-    doc.text(title, B5_W - MARGIN_OUTER, headerY, { align: 'right' });
-  } else {
-    doc.text(title, MARGIN_OUTER, headerY, { align: 'left' });
-  }
-}
-
 function drawPageNumber(state: PdfState): void {
   const { doc, contentPageNum } = state;
   applyFont(doc, 'normal');
@@ -589,40 +570,25 @@ function renderTextBlock(
   fontSize: number,
   lineHeightMultiplier: number,
   startY: number,
-  textAreaBottom: number,
-  fontStyle: 'normal' | 'italic',
-  sectionTitle?: string,
-  drawHeaderAndNum?: (s: PdfState) => void
+  textAreaBottom: number
 ): void {
   const { doc } = state;
   const lineH = ptToMm(fontSize * lineHeightMultiplier);
-
-  applyFont(doc, fontStyle);
-  doc.setFontSize(fontSize);
-  doc.setTextColor(0, 0, 0);
+  const applyStyle = () => {
+    applyFont(doc, 'normal');
+    doc.setFontSize(fontSize);
+    doc.setTextColor(0, 0, 0);
+  };
+  applyStyle();
 
   let y = startY;
-  const cleanText = stripHtml(text);
-  const paragraphs = cleanText.split(/\n\n+/);
-
-  for (const para of paragraphs) {
+  for (const para of stripHtml(text).split(/\n\n+/)) {
     if (!para.trim()) continue;
-
-    const tw = textAvailableWidth(state.absolutePage);
-    const lines = splitPdfText(doc, para.trim(), tw, state.language);
-
-    for (const line of lines) {
+    for (const line of splitPdfText(doc, para.trim(), textAvailableWidth(state.absolutePage), state.language)) {
       if (y + lineH > textAreaBottom) {
         addNewPage(state, true);
-        if (drawHeaderAndNum) {
-          drawHeaderAndNum(state);
-        } else if (sectionTitle) {
-          drawRunningHeader(state, sectionTitle);
-          drawPageNumber(state);
-        }
-        applyFont(doc, fontStyle);
-        doc.setFontSize(fontSize);
-        doc.setTextColor(0, 0, 0);
+        drawPageNumber(state);
+        applyStyle();
         y = MARGIN_TOP;
       }
       doc.text(line, textStartX(state.absolutePage), y);
@@ -632,52 +598,60 @@ function renderTextBlock(
   }
 }
 
+/** Testo centrato (dedica, epigrafe): comincia un po' sotto l'inizio pagina e, se è lungo, continua. */
+function drawCenteredText(
+  state: PdfState,
+  text: string,
+  startY: number,
+  style: { font: 'normal' | 'italic'; size: number; color: number }
+): number {
+  const { doc } = state;
+  const lineH = ptToMm(PT_BODY * LINE_HEIGHT_BODY);
+  const bottom = B5_H - MARGIN_BOTTOM;
+  const applyStyle = () => {
+    applyFont(doc, style.font);
+    doc.setFontSize(style.size);
+    doc.setTextColor(style.color, style.color, style.color);
+  };
+  applyStyle();
+  const lines = text
+    .trim()
+    .split('\n')
+    .flatMap((part) =>
+      part.trim() ? splitPdfText(doc, part.trim(), textAvailableWidth(state.absolutePage), state.language) : ['']
+    );
+  // Se in questa pagina non ci sta, si parte dal margine in alto: meno pagine spezzate.
+  let y = startY + lines.length * lineH > bottom ? Math.min(startY, MARGIN_TOP + 10) : startY;
+  for (const line of lines) {
+    if (y > bottom) {
+      addNewPage(state, false);
+      applyStyle();
+      y = MARGIN_TOP + 10;
+    }
+    if (line) doc.text(line, B5_W / 2, y, { align: 'center' });
+    y += lineH;
+  }
+  return y;
+}
+
+const DEDICATION_START_Y = 70;
+
 function addDedicationPage(state: PdfState, content: string): void {
   ensureOddPage(state);
-
-  const { doc } = state;
-  applyFont(doc, 'italic');
-  doc.setFontSize(PT_BODY);
-  doc.setTextColor(0, 0, 0);
-
-  const clean = stripHtml(content);
-  const tw = textAvailableWidth(state.absolutePage);
-  const lines = splitPdfText(doc, clean.trim(), tw, state.language);
-  const centerX = B5_W / 2;
-  const startY = 70;
-  const lineH = ptToMm(PT_BODY * LINE_HEIGHT_BODY);
-
-  lines.forEach((line: string, i: number) => {
-    doc.text(line, centerX, startY + i * lineH, { align: 'center' });
-  });
+  drawCenteredText(state, stripHtml(content), DEDICATION_START_Y, { font: 'italic', size: PT_BODY, color: 0 });
 }
 
 function addEpigraphPage(state: PdfState, content: string, source: string | null): void {
   ensureOddPage(state);
-
-  const { doc } = state;
-  applyFont(doc, 'italic');
-  doc.setFontSize(PT_BODY);
-  doc.setTextColor(0, 0, 0);
-
-  const clean = stripHtml(content);
-  const tw = textAvailableWidth(state.absolutePage);
-  const lines = splitPdfText(doc, clean.trim(), tw, state.language);
-  const centerX = B5_W / 2;
-  const startY = 70;
-  const lineH = ptToMm(PT_BODY * LINE_HEIGHT_BODY);
-
-  lines.forEach((line: string, i: number) => {
-    doc.text(line, centerX, startY + i * lineH, { align: 'center' });
+  const y = drawCenteredText(state, stripHtml(content), DEDICATION_START_Y, {
+    font: 'italic',
+    size: PT_BODY,
+    color: 0,
   });
-
-  if (source && source.trim()) {
-    const cleanSource = stripHtml(source);
-    const sourceY = startY + lines.length * lineH + lineH * 0.8;
-    applyFont(doc, 'normal');
-    doc.setFontSize(PT_BODY - 1);
-    doc.setTextColor(100, 100, 100);
-    doc.text(`— ${cleanSource.trim()}`, centerX, sourceY, { align: 'center' });
+  const cleanSource = source ? stripHtml(source).trim() : '';
+  if (cleanSource) {
+    const lineH = ptToMm(PT_BODY * LINE_HEIGHT_BODY);
+    drawCenteredText(state, `— ${cleanSource}`, y + lineH * 0.8, { font: 'normal', size: PT_BODY - 1, color: 100 });
   }
 }
 
@@ -685,9 +659,8 @@ function addSectionWithTitle(
   state: PdfState,
   sectionTitle: string,
   content: string,
-  fontSize: number,
-  lineHeightMultiplier: number,
-  drawRunningHeaderFn: boolean
+  /** Corpo piccolo e senza stili, per i crediti; altrimenti il corpo del libro. */
+  small = false
 ): void {
   const textAreaTop = MARGIN_TOP;
   const textAreaBottom = B5_H - MARGIN_BOTTOM;
@@ -710,53 +683,57 @@ function addSectionWithTitle(
 
   state.contentPageNum++;
 
-  if (drawRunningHeaderFn) {
-    drawRunningHeader(state, sectionTitle);
-  }
   drawPageNumber(state);
 
   const bodyStartY =
     chapterTitleStartY + headingLines.length * headingLineH + CHAPTER_HEADING_BODY_GAP_MM;
 
-  const drawHeader = drawRunningHeaderFn
-    ? (s: PdfState) => {
-        drawRunningHeader(s, sectionTitle);
-        drawPageNumber(s);
-      }
-    : (s: PdfState) => {
-        drawPageNumber(s);
-      };
-
-  renderTextBlock(
-    state,
-    content,
-    fontSize,
-    lineHeightMultiplier,
-    bodyStartY,
-    textAreaBottom,
-    'normal',
-    sectionTitle,
-    drawHeader
-  );
+  if (small) {
+    renderTextBlock(state, content, PT_CREDITS, 1.5, bodyStartY, textAreaBottom);
+  } else {
+    renderBookText(state, content, bodyStartY, textAreaTop);
+  }
 }
 
-async function fetchBookStructure(biographyId: string): Promise<BookStructure | null> {
-  try {
-    const { data, error } = await getPdfSupabase()
-      .from('biography_book_structure')
-      .select('*')
-      .eq('biography_id', biographyId)
-      .maybeSingle();
+/** Il testo del libro con titoli, elenchi e stili. */
+function renderBookText(
+  state: PdfState,
+  stored: string,
+  startY: number,
+  textAreaTop: number,
+  printable: (text: string) => string = (text) => text
+): void {
+  const ctx = {
+    doc: state.doc,
+    y: startY,
+    textAreaTop,
+    textAreaBottom: B5_H - MARGIN_BOTTOM,
+    textStartX,
+    textAvailableWidth,
+    absolutePage: state.absolutePage,
+    applyFont,
+    addNewPage: () => {
+      addNewPage(state, true);
+      drawPageNumber(state);
+      ctx.absolutePage = state.absolutePage;
+    },
+    language: state.language,
+  };
+  renderSemanticHtmlBody(ctx, printable(storedToSafeHtml(stored)));
+}
 
-    if (error || !data) return null;
-    const row = data as BookStructure & { include_author_copyright_page?: boolean };
-    return {
-      ...row,
-      include_author_copyright_page: row.include_author_copyright_page === true,
-    };
-  } catch {
-    return null;
-  }
+/** Dedica, prefazione e le altre parti. Un errore di lettura ferma il libro: senza, uscirebbe incompleto. */
+async function fetchBookStructure(biographyId: string): Promise<BookStructure | null> {
+  const { data, error } = await getPdfSupabase()
+    .from('biography_book_structure')
+    .select('*')
+    .eq('biography_id', biographyId)
+    .maybeSingle();
+
+  if (error) throw new Error('BOOK_PARTS_UNAVAILABLE');
+  if (!data) return null;
+  const row = data as BookStructure & { include_author_copyright_page?: boolean };
+  return { ...row, include_author_copyright_page: row.include_author_copyright_page === true };
 }
 
 function hasContent(value: string | null | undefined): boolean {
@@ -942,12 +919,14 @@ export async function fetchGalleryPhotos(
   mediaOwnerId: string
 ): Promise<GalleryPhoto[]> {
   const client = getPdfSupabase();
-  const { data } = await client
+  const { data, error } = await client
     .from('biography_media')
     .select('id, file_url, caption, layout, display_order')
     .eq('biography_id', mediaOwnerId)
     .in('layout', [...GALLERY_PHOTO_LAYOUTS])
     .order('display_order', { ascending: true });
+
+  if (error) throw new Error('PHOTO_UNAVAILABLE');
 
   const rows = (data as GalleryPhoto[] | null) ?? [];
   if (sheetBiographyId === mediaOwnerId) {
@@ -977,19 +956,23 @@ export async function fetchGalleryPhotos(
   }));
 }
 
-async function fetchPhotoBase64(fileUrl: string): Promise<{ base64: string; format: string } | null> {
-  try {
-    const url = await resolveSignedUrl(fileUrl);
-    const resp = await fetch(url);
-    if (!resp.ok) return null;
-    const contentType = resp.headers.get('content-type');
-    const format = detectImageFormat(url, contentType);
-    const buf = await resp.arrayBuffer();
-    const base64 = arrayBufferToBase64(buf);
-    return { base64, format };
-  } catch {
-    return null;
+/**
+ * Scarica una foto, con un secondo tentativo. Se non arriva il libro si ferma: saltarla in silenzio
+ * darebbe un PDF definitivo senza una foto che l'autore ha scelto.
+ */
+async function fetchPhotoBase64(fileUrl: string): Promise<{ base64: string; format: string }> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const url = await resolveSignedUrl(fileUrl);
+      const resp = await fetch(url);
+      if (!resp.ok) continue;
+      const format = detectImageFormat(url, resp.headers.get('content-type'));
+      return { base64: arrayBufferToBase64(await resp.arrayBuffer()), format };
+    } catch {
+      /* si riprova una volta */
+    }
   }
+  throw new Error('PHOTO_UNAVAILABLE');
 }
 
 const PT_CAPTION = 9;
@@ -1149,68 +1132,31 @@ function renderThreeMixedPhotos(
   }
 }
 
-async function renderGalleryPhotosForSection(
-  state: PdfState,
-  photos: GalleryPhoto[]
-): Promise<void> {
+/** Quante foto stanno insieme in una pagina, per ogni disposizione. */
+const PHOTOS_PER_PAGE: Record<string, number> = {
+  'full-page': 1,
+  'two-vertical': 2,
+  'two-horizontal': 2,
+  'three-mixed': 3,
+};
+
+async function renderGalleryPhotosForSection(state: PdfState, photos: GalleryPhoto[]): Promise<void> {
   let i = 0;
   while (i < photos.length) {
-    const photo = photos[i];
-
-    if (photo.layout === 'full-page') {
-      const resolved = await fetchPhotoBase64(photo.file_url);
-      if (resolved) {
-        renderFullPagePhoto(state, resolved.base64, resolved.format, photo.caption);
-      }
-      i++;
-    } else if (photo.layout === 'two-vertical') {
-      const nextPhoto = i + 1 < photos.length && photos[i + 1].layout === 'two-vertical'
-        ? photos[i + 1]
-        : null;
-
-      const resolvedA = await fetchPhotoBase64(photo.file_url);
-      const resolvedB = nextPhoto ? await fetchPhotoBase64(nextPhoto.file_url) : null;
-
-      if (resolvedA) {
-        renderTwoStackedPhotos(state, { ...resolvedA, caption: photo.caption }, resolvedB ? { ...resolvedB, caption: nextPhoto!.caption } : null);
-      }
-      i += nextPhoto ? 2 : 1;
-    } else if (photo.layout === 'two-horizontal') {
-      const nextPhoto = i + 1 < photos.length && photos[i + 1].layout === 'two-horizontal'
-        ? photos[i + 1]
-        : null;
-
-      const resolvedA = await fetchPhotoBase64(photo.file_url);
-      const resolvedB = nextPhoto ? await fetchPhotoBase64(nextPhoto.file_url) : null;
-
-      if (resolvedA) {
-        renderTwoStackedPhotos(state, { ...resolvedA, caption: photo.caption }, resolvedB ? { ...resolvedB, caption: nextPhoto!.caption } : null);
-      }
-      i += nextPhoto ? 2 : 1;
-    } else if (photo.layout === 'three-mixed') {
-      const photoB = i + 1 < photos.length && photos[i + 1].layout === 'three-mixed'
-        ? photos[i + 1]
-        : null;
-      const photoC = photoB && i + 2 < photos.length && photos[i + 2].layout === 'three-mixed'
-        ? photos[i + 2]
-        : null;
-
-      const resolvedA = await fetchPhotoBase64(photo.file_url);
-      const resolvedB = photoB ? await fetchPhotoBase64(photoB.file_url) : null;
-      const resolvedC = photoC ? await fetchPhotoBase64(photoC.file_url) : null;
-
-      if (resolvedA) {
-        renderThreeMixedPhotos(
-          state,
-          { ...resolvedA, caption: photo.caption },
-          resolvedB ? { ...resolvedB, caption: photoB!.caption } : null,
-          resolvedC ? { ...resolvedC, caption: photoC!.caption } : null
-        );
-      }
-      i += (photoC ? 3 : photoB ? 2 : 1);
-    } else {
-      i++;
+    const { layout } = photos[i];
+    const group = [photos[i]];
+    while (group.length < (PHOTOS_PER_PAGE[layout] ?? 1) && photos[i + group.length]?.layout === layout) {
+      group.push(photos[i + group.length]);
     }
+    i += group.length;
+    if (!PHOTOS_PER_PAGE[layout]) continue;
+
+    const [a, b, c] = await Promise.all(
+      group.map(async (photo) => ({ ...(await fetchPhotoBase64(photo.file_url)), caption: photo.caption }))
+    );
+    if (layout === 'full-page') renderFullPagePhoto(state, a.base64, a.format, a.caption);
+    else if (layout === 'three-mixed') renderThreeMixedPhotos(state, a, b ?? null, c ?? null);
+    else renderTwoStackedPhotos(state, a, b ?? null);
   }
 }
 
@@ -1218,7 +1164,7 @@ async function fetchMediaBase64ByLayout(
   biographyId: string,
   layout: string
 ): Promise<{ base64: string; format: string } | null> {
-  const { data } = await getPdfSupabase()
+  const { data, error } = await getPdfSupabase()
     .from('biography_media')
     .select('file_url')
     .eq('biography_id', biographyId)
@@ -1226,21 +1172,8 @@ async function fetchMediaBase64ByLayout(
     .limit(1)
     .maybeSingle();
 
-  if (!data?.file_url) return null;
-
-  const url = await resolveSignedUrl(data.file_url);
-
-  try {
-    const resp = await fetch(url);
-    if (!resp.ok) return null;
-    const contentType = resp.headers.get('content-type');
-    const format = detectImageFormat(url, contentType);
-    const buf = await resp.arrayBuffer();
-    const base64 = arrayBufferToBase64(buf);
-    return { base64, format };
-  } catch {
-    return null;
-  }
+  if (error) throw new Error('PHOTO_UNAVAILABLE');
+  return data?.file_url ? fetchPhotoBase64(data.file_url) : null;
 }
 
 async function fetchCoverCompositeOptional(
@@ -1258,9 +1191,12 @@ function drawFullBleedCustomCover(
   coverBase64: string,
   coverFormat: string
 ): void {
-  doc.setFillColor(255, 255, 255);
+  // Proporzioni diverse dalla pagina: l'immagine resta intera su fondo beige, mai deformata.
+  doc.setFillColor(0xec, 0xe9, 0xe4);
   doc.rect(0, 0, B5_W, B5_H, 'F');
-  doc.addImage(coverBase64, coverFormat, 0, 0, B5_W, B5_H);
+  const { w, h } = getNaturalImageSize(doc, coverBase64);
+  if (Math.abs(w / h / (B5_W / B5_H) - 1) < 0.01) doc.addImage(coverBase64, coverFormat, 0, 0, B5_W, B5_H);
+  else addImageFitted(doc, coverBase64, coverFormat, 0, 0, B5_W, B5_H);
   enforceB5PageDimensions(doc);
 }
 
@@ -1359,7 +1295,7 @@ async function drawPhotoCover(
 
 async function drawBackCover(
   doc: jsPDF,
-  authorName: string,
+  rightsLine: string,
   backCoverDescription: string,
   backCoverPropertyStatement: string,
   backCoverAiStatement: string,
@@ -1390,8 +1326,6 @@ async function drawBackCover(
   const LOGO_W = 16;
   const logoHmm = LOGO_W * (LOGO_SVG_VB_H / LOGO_SVG_VB_W);
 
-  const year = new Date().getFullYear();
-  const rightsLine = `© ${year} ${authorName} — All rights reserved.`;
   const legalSegments = [
     rightsLine,
     '',
@@ -1606,6 +1540,9 @@ export type PdfTranslations = {
   backCoverPropertyStatement: string;
   backCoverAiStatement: string;
   backCoverFooter: string;
+  rightsReserved: string;
+  rightsLicensed: string;
+  backCoverLicenseStatement: string;
 };
 
 /** Fixed PDF strings in the language of the book (en/it/fr/de; anything else is en). */
@@ -1622,6 +1559,31 @@ export function resolvePdfTranslations(lang: string | null | undefined): PdfTran
     backCoverPropertyStatement: d.backCoverPropertyStatement,
     backCoverAiStatement: d.backCoverAiStatement,
     backCoverFooter: d.backCoverFooter,
+    rightsReserved: d.rightsReserved,
+    rightsLicensed: d.rightsLicensed,
+    backCoverLicenseStatement: d.backCoverLicenseStatement,
+  };
+}
+
+/** Riga dei diritti e frase sulla proprietà: seguono la licenza scelta dall'autore. */
+export function resolveBackCoverRights(
+  author: string,
+  licenseUri: string | null | undefined,
+  text: Pick<
+    PdfTranslations,
+    'rightsReserved' | 'rightsLicensed' | 'backCoverPropertyStatement' | 'backCoverLicenseStatement'
+  >,
+  year: number
+): { rightsLine: string; statement: string } {
+  const uri = licenseUri?.trim();
+  const license = isContentLicenseUri(uri) ? CONTENT_LICENSE_OPTIONS.find((o) => o.uri === uri) : undefined;
+  if (!license) {
+    return { rightsLine: `© ${year} ${author} — ${text.rightsReserved}`, statement: text.backCoverPropertyStatement };
+  }
+  const name = `CC ${license.code.toUpperCase()} 4.0`;
+  return {
+    rightsLine: `© ${year} ${author} — ${text.rightsLicensed.replace('{license}', name)}`,
+    statement: `${text.backCoverLicenseStatement} ${license.uri.replace('https://', '')}`,
   };
 }
 
@@ -1665,7 +1627,7 @@ export async function generateBiographyPDF(
 
   const mediaOwnerId = await resolveMediaOwnerId(getPdfSupabase() as unknown as MediaOwnerClient, biography.id);
 
-  const [, bookStructure, coverComposite, coverA5, galleryPhotos, permanenceData] =
+  const [, storedStructure, coverComposite, coverA5, storedPhotos, permanenceData] =
     await Promise.all([
       loadNotoSerifFonts(),
       biography.id ? fetchBookStructure(biography.id) : Promise.resolve(null),
@@ -1689,18 +1651,39 @@ export async function generateBiographyPDF(
   // Back cover text follows the language of the book (like colophon and
   // headings), never the interface language of whoever clicks "export".
   const pdfText = { ...resolvePdfTranslations(lang), ...stripUndefined(translations) };
-  const pdfTitle = pdfLabels.title;
-  const pdfAuthor = pdfLabels.author_name;
-
+  
   const centerX = B5_W / 2;
 
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
     format: [B5_W, B5_H],
+    // Senza compressione copertina, logo e caratteri portano un libro di solo testo a 10 MB.
+    compress: true,
   });
 
   registerFonts(doc);
+  applyFont(doc);
+  const hasGlyph = glyphCheckFor(doc);
+  const printable = (text: string) => printableText(text, hasGlyph);
+  const pdfTitle = printable(pdfLabels.title);
+  const pdfAuthor = printable(pdfLabels.author_name);
+  const bookStructure = storedStructure && {
+    ...storedStructure,
+    ...Object.fromEntries(
+      Object.entries(storedStructure).map(([key, value]) => [key, typeof value === 'string' ? printable(value) : value])
+    ),
+  } as BookStructure | null;
+  const galleryPhotos = storedPhotos.map((photo) => ({
+    ...photo,
+    caption: photo.caption ? printable(photo.caption) : null,
+  }));
+  const rights = resolveBackCoverRights(
+    printable(biography.author_name),
+    permanenceData.bio?.rights_statement_uri,
+    pdfText,
+    new Date().getFullYear()
+  );
 
   const state: PdfState = {
     doc,
@@ -1754,16 +1737,13 @@ export async function generateBiographyPDF(
     logPdfBuildStep('optional: author copyright page');
     addNewPage(state, false);
     const createdWith = pdfText.createdWith;
-    const allRightsRaw = pdfText.allRightsReserved;
-    const year = new Date().getFullYear();
-    const allRights = allRightsRaw.replace('{year}', String(year));
 
     const creditsLines = [
-      biography.author_name,
-      formatBiographyDate(biography.created_at),
+      printable(biography.author_name),
+      formatBiographyDate(biography.created_at, lang),
       createdWith,
       'biographylibrary.org',
-      allRights,
+      rights.rightsLine,
     ];
 
     applyFont(doc, 'normal');
@@ -1827,10 +1807,7 @@ export async function generateBiographyPDF(
       addSectionWithTitle(
         state,
         pdfText.preface,
-        bs.preface_content!,
-        PT_BODY,
-        LINE_HEIGHT_BODY,
-        false
+        bs.preface_content!
       );
     }
   }
@@ -1873,7 +1850,10 @@ export async function generateBiographyPDF(
       .filter((s) => stripHtml(biography.content[s.key]?.text ?? '').trim())
       .map((s) => ({
         key: s.key,
-        title: s.title,
+        title:
+          i18nTranslations[uiLangFromTag(lang)].sectionTitles[
+            s.key as keyof (typeof i18nTranslations)['en']['sectionTitles']
+          ] ?? s.title,
         text: biography.content[s.key].text,
       }));
   };
@@ -1882,7 +1862,6 @@ export async function generateBiographyPDF(
   const lineH = bodyLineH();
   const isFreeflowContent = biography.biography_mode === 'freeflow';
   const continuationBodyTop = isFreeflowContent ? textAreaTop + FREEFLOW_EXTRA_TOP_MARGIN_MM : textAreaTop;
-  let lastBodyY = continuationBodyTop;
 
   for (let si = 0; si < sections.length; si++) {
     const section = sections[si];
@@ -1927,58 +1906,16 @@ export async function generateBiographyPDF(
       });
       y = chapterTitleStartY + headingLines.length * headingLineH + CHAPTER_HEADING_BODY_GAP_MM;
 
-      if (PDF_DRAW_SECTION_RUNNING_HEADER) {
-        drawRunningHeader(state, section.title);
-      }
     } else {
       y = continuationBodyTop;
     }
 
     drawPageNumber(state);
 
-    applyFont(doc, 'normal');
-    doc.setTextColor(0, 0, 0);
-
-    const semanticCtx = {
-      doc,
-      y,
-      textAreaTop: continuationBodyTop,
-      textAreaBottom,
-      textStartX,
-      textAvailableWidth,
-      absolutePage: state.absolutePage,
-      applyFont,
-      addNewPage: () => {
-        addNewPage(state, true);
-        if (!isFreeflowContent && PDF_DRAW_SECTION_RUNNING_HEADER) {
-          drawRunningHeader(state, section.title);
-        }
-        drawPageNumber(state);
-        semanticCtx.y = continuationBodyTop;
-        semanticCtx.absolutePage = state.absolutePage;
-      },
-      drawPageNumber: () => drawPageNumber(state),
-      drawRunningHeader: PDF_DRAW_SECTION_RUNNING_HEADER
-        ? (title: string) => drawRunningHeader(state, title)
-        : undefined,
-      sectionTitle: !isFreeflowContent ? section.title : undefined,
-      language: lang,
-    };
-
-    semanticCtx.y = renderSemanticHtmlBody(semanticCtx, storedToSafeHtml(section.text));
-    lastBodyY = semanticCtx.y;
-
+    renderBookText(state, section.text, y, continuationBodyTop, printable);
   }
 
   if (galleryPhotos.length > 0) {
-    const galleryBlockH = B5_H - MARGIN_TOP - MARGIN_BOTTOM;
-    if (
-      lastBodyY > continuationBodyTop &&
-      planTextBeforeBlockBreak(lastBodyY, lineH, textAreaBottom, galleryBlockH) === 'pageBreak'
-    ) {
-      addNewPage(state, true);
-      drawPageNumber(state);
-    }
     logPdfBuildStep(`gallery: ${galleryPhotos.length} media row(s)`);
     await renderGalleryPhotosForSection(state, galleryPhotos);
   }
@@ -1996,10 +1933,7 @@ export async function generateBiographyPDF(
       addSectionWithTitle(
         state,
         pdfText.epilogue,
-        bs.epilogue_content!,
-        PT_BODY,
-        LINE_HEIGHT_BODY,
-        false
+        bs.epilogue_content!
       );
     }
 
@@ -2009,10 +1943,7 @@ export async function generateBiographyPDF(
       addSectionWithTitle(
         state,
         pdfText.acknowledgements,
-        bs.acknowledgements_content!,
-        PT_BODY,
-        LINE_HEIGHT_BODY,
-        false
+        bs.acknowledgements_content!
       );
     }
 
@@ -2023,9 +1954,7 @@ export async function generateBiographyPDF(
         state,
         pdfText.specificCredits,
         bs.specific_credits_content!,
-        PT_CREDITS,
-        1.5,
-        false
+        true
       );
     }
   }
@@ -2047,7 +1976,7 @@ export async function generateBiographyPDF(
       permanenceData.relations,
       resolvedUmIdBaseUrl
     );
-    drawPermanenceTextPage(state, recordLines);
+    drawPermanenceTextPage(state, recordLines.map(printable));
   }
 
   // ────────────────────────────────────────
@@ -2058,9 +1987,9 @@ export async function generateBiographyPDF(
 
   await drawBackCover(
     doc,
-    biography.author_name,
+    rights.rightsLine,
     pdfText.backCoverDescription,
-    pdfText.backCoverPropertyStatement,
+    rights.statement,
     pdfText.backCoverAiStatement,
     pdfText.backCoverFooter,
     lang
@@ -2074,10 +2003,38 @@ export async function generateBiographyPDF(
     return doc.output('bloburl') as unknown as string;
   }
 
-  const safeName = biography.title.replace(/[^a-z0-9]/gi, '-').toLowerCase();
   const dateStamp = new Date().toISOString().split('T')[0];
   const draftSuffix = draftIteration != null ? `-draft${draftIteration}` : '';
-  doc.save(`${safeName}${draftSuffix}-${dateStamp}.pdf`);
+  doc.save(`${exportFileBase(pdfLabels.title)}${draftSuffix}-${dateStamp}.pdf`);
+}
+
+/**
+ * I segni che il libro non può stampare (emoji, altre scritture), per dirlo all'autore prima. Si
+ * guardano il testo, il titolo, i nomi, le parti del libro e le didascalie.
+ */
+export async function findUnprintableCharacters(biography: BiographyData): Promise<string[]> {
+  await loadNotoSerifFonts();
+  const doc = new jsPDF();
+  registerFonts(doc);
+  applyFont(doc);
+  const texts = [
+    biography.title,
+    biography.author_name,
+    biography.subject_name,
+    biography.final_version,
+    biography.content_freeflow,
+    ...Object.values(biography.content ?? {}).map((s) => s?.text),
+  ];
+  if (biography.id) {
+    const owner = await resolveMediaOwnerId(getPdfSupabase() as unknown as MediaOwnerClient, biography.id);
+    const [structure, photos] = await Promise.all([
+      fetchBookStructure(biography.id),
+      fetchGalleryPhotos(biography.id, owner),
+    ]);
+    if (structure) texts.push(...Object.values(structure).filter((v): v is string => typeof v === 'string'));
+    texts.push(...photos.map((p) => p.caption));
+  }
+  return unprintableCharacters(texts.filter(Boolean).join('\n'), glyphCheckFor(doc));
 }
 
 export type PdfVariant = 'b5-standard';

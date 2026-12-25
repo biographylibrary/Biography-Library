@@ -13,6 +13,43 @@ export interface News {
 
 export const NEWS: readonly News[] = [
   {
+    at: '2026-12-25T20:16:00Z',
+    text: {
+      it: {
+        title: 'Il tuo libro e i tuoi file sono più curati',
+        body: [
+          'Il retro del libro in PDF riporta ora la licenza che hai scelto. I file Word e PDF contengono anche dedica, prefazione ed epilogo.',
+          'PDF, testo e Word di una biografia pubblicata si aprono solo a chi può leggerla.',
+          'Dalla revisione del PDF puoi tornare a scrivere, e puoi eliminare una traduzione anche dopo averla pubblicata.',
+        ],
+      },
+      en: {
+        title: 'Your book and your files are more carefully made',
+        body: [
+          'The back cover of the PDF book now shows the licence you chose. The Word and PDF files also include the dedication, preface and epilogue.',
+          'The PDF, text and Word files of a published biography open only for people who can read it.',
+          'You can go back to writing from the PDF review, and delete a translation even after publishing it.',
+        ],
+      },
+      fr: {
+        title: 'Votre livre et vos fichiers sont plus soignés',
+        body: [
+          'La quatrième de couverture du livre en PDF indique désormais la licence que vous avez choisie. Les fichiers Word et PDF contiennent aussi la dédicace, la préface et l’épilogue.',
+          'Les fichiers PDF, texte et Word d’une biographie publiée ne s’ouvrent que pour les personnes qui peuvent la lire.',
+          'Depuis la révision du PDF, vous pouvez revenir à l’écriture, et vous pouvez supprimer une traduction même après sa publication.',
+        ],
+      },
+      de: {
+        title: 'Ihr Buch und Ihre Dateien sind sorgfältiger gestaltet',
+        body: [
+          'Die Rückseite des PDF-Buches nennt jetzt die von Ihnen gewählte Lizenz. Word- und PDF-Dateien enthalten auch Widmung, Vorwort und Nachwort.',
+          'PDF-, Text- und Word-Dateien einer veröffentlichten Biografie öffnen sich nur für Personen, die sie lesen dürfen.',
+          'Aus der PDF-Prüfung können Sie zum Schreiben zurückkehren, und eine Übersetzung lässt sich auch nach der Veröffentlichung löschen.',
+        ],
+      },
+    },
+  },
+  {
     at: '2026-12-25T17:30:00Z',
     text: {
       it: {

@@ -1,4 +1,6 @@
-import { provisionalUntilOnFirstPublish } from '@/lib/provisional-window';
+import { afterPublication } from '@/lib/server/after-publication';
+import { publicationDates } from '@/lib/server/publication-dates';
+import { runAfterResponse } from '@/lib/server/run-after-response';
 import { grantMoreTime, leaveTimeForCorrections } from '@/lib/server/completion-deadline';
 import { purgeAgentMemoryForBiography } from '@/lib/agents/purge-agent-memory';
 import { gatedPublish, type GateFailureCode } from '@/lib/server/publication-fingerprint';
@@ -86,17 +88,11 @@ export async function applyAdminBiographyAction(
     case 'force_publish': {
       const { data } = await service
         .from('biographies')
-        .select('published_at, biography_type, provisional_until, translation_of')
+        .select('translation_of')
         .eq('id', biographyId)
         .maybeSingle();
-      const row = data as {
-        published_at: string | null;
-        biography_type: string | null;
-        provisional_until?: string | null;
-        translation_of?: string | null;
-      } | null;
-      if (!row) return { error: 'Biography not found' };
-      isEdition = Boolean(row.translation_of);
+      if (!data) return { error: 'Biography not found' };
+      isEdition = Boolean((data as { translation_of?: string | null }).translation_of);
       if (action === 'approve') {
         const block = await editionOriginalBlock(service, biographyId);
         if (block) return { error: block.message };
@@ -104,16 +100,9 @@ export async function applyAdminBiographyAction(
       patch = {
         status: 'published',
         ...(action === 'approve' ? { reviewed_by: null, reviewed_at: null } : {}),
+        // La data di prima pubblicazione resta quella vera anche dopo una nuova revisione.
+        ...(await publicationDates(service, biographyId, nowIso)),
       };
-      // La data di prima pubblicazione resta quella vera anche dopo una nuova revisione.
-      if (!row.published_at) {
-        patch.published_at = nowIso;
-        const until =
-          isEdition || row.provisional_until
-            ? null
-            : provisionalUntilOnFirstPublish(row.biography_type, nowIso);
-        if (until) patch.provisional_until = until;
-      }
       break;
     }
     default:
@@ -148,8 +137,9 @@ export async function applyAdminBiographyAction(
     if (action === 'reject') await leaveTimeForCorrections(service, biographyId, params.now);
   }
 
-  // Pubblicazione riuscita: si cancella la memoria di Echo di questa biografia.
+  // Pubblicazione riuscita: file e copia di conservazione, poi si cancella la memoria di Echo.
   if (patch.status === 'published') {
+    runAfterResponse(() => afterPublication(service, biographyId));
     try {
       await purgeAgentMemoryForBiography(service, biographyId);
     } catch (err) {

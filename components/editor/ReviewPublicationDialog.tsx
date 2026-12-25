@@ -18,6 +18,7 @@ import {
   Download,
   ShieldCheck,
   TriangleAlert as AlertTriangle,
+  Undo2,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { htmlHasText } from '@/lib/editor/single-document';
@@ -32,8 +33,10 @@ interface ReviewPublicationDialogProps {
   completedSections: string[];
   contentFreeflow: string;
   biographyStatus: BiographyPublicationStatus;
+  /** Biografia in pausa o bloccata: al posto dei passaggi si spiega perché. */
+  frozenNotice?: string | null;
   isPreflightChecking?: boolean;
-  publicationActionLoading?: 'start' | 'approve' | 'prepare' | null;
+  publicationActionLoading?: 'start' | 'approve' | 'prepare' | 'cancel' | null;
   canApproveFinalPdf?: boolean;
   pdfDraftIteration?: number | null;
   draftHasSeverity3Flags?: boolean;
@@ -47,6 +50,7 @@ interface ReviewPublicationDialogProps {
   onStartPdfDraft: () => void;
   onOpenExport: () => void;
   onApproveFinalPdf: () => void;
+  onBackToWriting: () => void;
   /** Scrittura fuori dal motore PDF: conferma sul testo, senza bozza. */
   textOnlyPublication?: boolean;
   textConfirmed?: boolean;
@@ -60,6 +64,7 @@ export function ReviewPublicationDialog({
   biographyMode,
   contentFreeflow,
   biographyStatus,
+  frozenNotice = null,
   isPreflightChecking = false,
   publicationActionLoading = null,
   canApproveFinalPdf = false,
@@ -75,6 +80,7 @@ export function ReviewPublicationDialog({
   onStartPdfDraft,
   onOpenExport,
   onApproveFinalPdf,
+  onBackToWriting,
   textOnlyPublication = false,
   textConfirmed = false,
   onTextConfirmedChange,
@@ -120,7 +126,9 @@ export function ReviewPublicationDialog({
           </div>
         )}
 
-        {underReviewLock ? (
+        {frozenNotice ? (
+          <p className="notice tone-info px-3 py-2.5 text-sm leading-relaxed">{frozenNotice}</p>
+        ) : underReviewLock ? (
           <div className="space-y-3 pt-2">
             <Badge variant="secondary" className="text-xs">
               {lockedPendingScreening ? rp.statusLockedPendingScreening : rp.statusUnderReview}
@@ -362,6 +370,23 @@ export function ReviewPublicationDialog({
                       {rp.stepApproveButton}
                     </Button>
                   </div>
+                </li>
+                <li>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className={actionButtonClass}
+                    disabled={publicationActionLoading !== null}
+                    onClick={onBackToWriting}
+                  >
+                    {publicationActionLoading === 'cancel' ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Undo2 className="h-4 w-4" />
+                    )}
+                    {rp.backToWriting}
+                  </Button>
                 </li>
               </>
             )}

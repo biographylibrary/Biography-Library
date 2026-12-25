@@ -59,6 +59,8 @@ describe('dal testo salvato alle altre parti del sistema', () => {
     for (let seed = 1; seed <= SEEDS; seed++) {
       for (const saved of savedTextsOfJourney(seed)) {
         const plain = storedToPlainText(saved);
+        // Nei file esportati e nel confronto fra edizioni le voci numerate portano il loro numero.
+        const numbered = storedToPlainText(saved, { listNumbers: true });
         const fail = (kind: string, got?: string, want?: string) => fails.push({ seed, kind, text: saved, got, want });
 
         if (normalizeArchiveMarkdown(saved) !== saved) fail('non-canonico', normalizeArchiveMarkdown(saved), saved);
@@ -69,17 +71,17 @@ describe('dal testo salvato alle altre parti del sistema', () => {
           if (concatenateChunkBodies(chunks) !== saved) { fail(`pezzi-${max}`); break; }
         }
 
-        if (words(plainFromStored(saved)) !== words(plain)) fail('confronto-edizioni', plainFromStored(saved), plain);
+        if (words(plainFromStored(saved)) !== words(numbered)) fail('confronto-edizioni', plainFromStored(saved), numbered);
         if (!textsAreIdentical(saved, saved)) fail('identico-a-se-stesso');
 
         const html = storedToSafeHtml(saved);
         if (/[*\\]/.test(storedToPlainText(saved).replace(/\\?[*\\]/g, (m, off, s) => (saved.includes(m) ? '' : m)))) { /* controllo sotto */ }
 
         const txt = buildBiographyTxtContent('T', 'A', '2026-01-01', [{ title: 'S', content: saved }]);
-        if (!txt.includes(plain)) fail('esporta-testo', txt.slice(-120), plain);
+        if (!txt.includes(numbered)) fail('esporta-testo', txt.slice(-120), numbered);
 
         // Nel PDF le voci di elenco portano il loro numero o punto: lì il testo non è identico per costruzione.
-        const hasList = /^(?:[-*+]|\d+\.)(?: |$)/m.test(saved);
+        const hasList = /^(?:[-*+]|\d+[.)])(?: |$)/m.test(saved);
         // Il separatore di scena (***) nel PDF è disegnato come asterischi: si toglie da entrambi.
         const hasRule = /^\*\*\*$/m.test(saved);
         // Il PDF può anche andare a capo con un trattino (sillabazione): non è testo perso.

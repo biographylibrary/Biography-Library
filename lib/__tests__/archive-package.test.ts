@@ -44,7 +44,7 @@ describe('archive package', () => {
     ).toEqual({ deposit: false, version: 1 });
   });
 
-  it('deposits memorial v1 only after the window, and never a second time', () => {
+  it('deposits memorial v1 only after the window, and the next version when the content is published again', () => {
     const now = new Date('2026-10-25T12:00:00.000Z');
     expect(
       decideArchiveDeposit({
@@ -62,8 +62,8 @@ describe('archive package', () => {
         now,
         existingVersions: [1],
         reason: 'provisional_expired',
-      }).deposit
-    ).toBe(false);
+      })
+    ).toEqual({ deposit: true, version: 2 });
   });
 
   it('waits to deposit a republished memorial until the new window has passed', () => {

@@ -3,14 +3,6 @@ import type { Language } from '@/lib/i18n/translations';
 import { translations } from '@/lib/i18n/translations';
 import { stripHtmlToPlain } from '@/lib/import/html-blocks';
 
-const ALLOWED_TAGS = new Set([
-  'p', 'br', 'strong', 'b', 'em', 'i', 'u', 'h1', 'h2', 'h3',
-  'ul', 'ol', 'li', 'blockquote', 'hr', 'sup', 'sub',
-  'table', 'thead', 'tbody', 'tr', 'th', 'td',
-]);
-
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200D\uFEFF]/g;
-
 export const MAMMOTH_STYLE_MAP = [
   "p[style-name='Heading 1'] => h1:fresh",
   "p[style-name='Heading 2'] => h2:fresh",
@@ -26,6 +18,9 @@ export const MAMMOTH_STYLE_MAP = [
   "p[style-name='Titre 3'] => h3:fresh",
   "p[style-name='Überschrift 3'] => h3:fresh",
   "p[style-name='Title'] => h1:fresh",
+  "p[style-name='Titolo'] => h1:fresh",
+  // Senza, l'ultima parola di una pagina si attacca alla prima della pagina dopo.
+  "br[type='page'] => br",
   "p[style-name='Subtitle'] => h2:fresh",
   "r[style-name='Strong'] => strong",
   "b => strong",
@@ -35,58 +30,6 @@ export const MAMMOTH_STYLE_MAP = [
 export interface HtmlHeadingChunk {
   title: string;
   html: string;
-}
-
-function normalizeTagName(tag: string): string {
-  const t = tag.toLowerCase();
-  if (t === 'b') return 'strong';
-  if (t === 'i') return 'em';
-  return t;
-}
-
-/** Server-safe sanitizer (no DOM). */
-export function sanitizeHtmlString(html: string): string {
-  let out = html.replace(CONTROL_CHARS, '');
-  out = out.replace(/<(\/?)([\w]+)([^>]*)>/gi, (_m, slash, tagName, attrs) => {
-    const tag = normalizeTagName(tagName);
-    if (!ALLOWED_TAGS.has(tag)) {
-      return slash ? '' : '';
-    }
-    if (tag === 'br' || tag === 'hr') return `<${tag}>`;
-    if (slash) return `</${tag}>`;
-    return `<${tag}>`;
-  });
-  out = out.replace(/<p>\s*<\/p>/gi, '');
-  out = out.replace(/<h([123])>\s*<\/h\1>/gi, '');
-  return out.trim();
-}
-
-/** Client-side sanitizer with DOM when available. */
-export function sanitizeHtml(html: string): string {
-  if (typeof document === 'undefined') {
-    return sanitizeHtmlString(html);
-  }
-
-  const allowedTags = Array.from(ALLOWED_TAGS);
-
-  const div = document.createElement('div');
-  div.innerHTML = html.replace(CONTROL_CHARS, '');
-
-  const walk = (element: Element) => {
-    Array.from(element.children).forEach((child) => {
-      const tag = child.tagName.toLowerCase();
-      if (!allowedTags.includes(tag)) {
-        const textNode = document.createTextNode(child.textContent || '');
-        child.replaceWith(textNode);
-      } else {
-        Array.from(child.attributes).forEach((attr) => child.removeAttribute(attr.name));
-        walk(child);
-      }
-    });
-  };
-
-  walk(div);
-  return div.innerHTML.trim();
 }
 
 export function splitHtmlByTopHeadings(
@@ -101,7 +44,8 @@ export function splitHtmlByTopHeadings(
   let lastEnd = 0;
 
   for (const match of matches) {
-    const title = stripHtmlToPlain(match[1]);
+    // Un titolo sta su una riga: un a capo dentro (Maiusc+Invio in Word) diventa uno spazio.
+    const title = stripHtmlToPlain(match[1]).replace(/\s+/g, ' ').trim();
     const start = match.index ?? 0;
     const before = html.slice(lastEnd, start).trim();
     if (before && chunks.length === 0 && before.replace(/<[^>]+>/g, '').trim()) {
@@ -183,8 +127,4 @@ export function detectSectionsFromHtml(
       confidence: match?.confidence ?? ('none' as const),
     };
   });
-}
-
-export function normalizeImportedHtml(html: string): string {
-  return sanitizeHtml(html);
 }

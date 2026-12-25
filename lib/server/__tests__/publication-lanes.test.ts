@@ -42,7 +42,7 @@ function seed(extra: Record<string, Record<string, unknown>[]> = {}): FakeDb {
     ],
     biographies: [{
       id: 'b1', user_id: 'autore', title: 'Vita', author_name: 'Anna Prova', content: {}, content_freeflow: TEXT,
-      final_version: TEXT, record_language_tag: 'it', biography_mode: 'freeflow', status: 'under_review',
+      final_version: TEXT, record_language_tag: 'it', biography_mode: 'freeflow', status: 'locked_pending_screening',
       ai_screening_status: 'pending', biography_type: 'autobiography', published_at: null, provisional_until: null,
     }],
     biography_media: [
