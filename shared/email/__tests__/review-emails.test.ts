@@ -10,6 +10,7 @@ describe('email della revisione', () => {
     const templates: EmailTemplateId[] = [
       ...STAFF, 'report_author_revision_reminder', 'report_revision_requested', 'report_appeal_result',
       'publication_returned', 'publication_author_check', 'publication_under_review', 'publication_published',
+      'backup_late',
     ];
     for (const templateId of templates) {
       for (const locale of EMAIL_LOCALES) {

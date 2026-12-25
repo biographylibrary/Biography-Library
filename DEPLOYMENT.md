@@ -224,6 +224,8 @@ openssl pkey -in private.pem -pubout -out public.pem
 
 These files are not app variables and do not belong in `.env.example`.
 
+**When a copy is missing**: `run-report-deadlines-cron.sh` (8:20 UTC) also sends the date of the newest complete copy. If it is 12 hours old or more, or there is none, admins get an email (`backup_late`) every day until a new copy exists (`lib/server/backup-check.ts`). It covers a copy that failed and one that never started. It does not cover a server or crontab that has stopped altogether, nor maintenance mode, when the job is skipped. The reason of a failure is in `/var/log/bl-backup.log`.
+
 **Restore**: copy one folder of `/opt/bl-backup` to a trusted computer, run `scripts/open-backup.sh FOLDER private.pem OUT`, then `pg_restore` into a new project and check it before switching. Try it at least twice a year: a copy that was never opened is only a hope.
 
 ## Database migrations

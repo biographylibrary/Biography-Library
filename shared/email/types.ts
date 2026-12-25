@@ -22,6 +22,7 @@ export type EmailTemplateId =
   | 'completion_reminder'
   | 'completion_paused'
   | 'reviewer_assigned'
+  | 'backup_late'
   | 'report_immediate_author'
   | 'report_immediate_reviewer'
   | 'report_receipt'
