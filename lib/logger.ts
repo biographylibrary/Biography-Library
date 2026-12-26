@@ -49,13 +49,21 @@ async function getAccessToken(): Promise<string | null> {
   }
 }
 
+/** Prove sul proprio computer: `.env.local` punta al registro di produzione. */
+function isLocalHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  return ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+}
+
 async function send(level: LogLevel, message: string, metadata?: LogMetadata): Promise<void> {
   const isDev = process.env.NODE_ENV === 'development';
 
   if (isDev) {
     const fn = level === 'critical' || level === 'error' ? console.error : level === 'warn' ? console.warn : console.info;
     fn(`[${level.toUpperCase()}]`, message, metadata ?? '');
+    return;
   }
+  if (isLocalHost()) return;
 
   try {
     const endpointUrl = getEndpointUrl();
@@ -69,7 +77,8 @@ async function send(level: LogLevel, message: string, metadata?: LogMetadata): P
       level,
       message,
       metadata: metadata ?? null,
-      url: typeof window !== 'undefined' ? window.location.href : null,
+      // Senza parametri né frammento: lì stanno i codici dei link privati e dell'accesso.
+      url: typeof window !== 'undefined' ? window.location.origin + window.location.pathname : null,
       userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
       timestamp: new Date().toISOString(),
     };

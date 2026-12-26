@@ -10,9 +10,13 @@ export default defineConfig({
     // Ambiente predefinito: Node. I test dei componenti scelgono il browser simulato (jsdom) da soli,
     // con `// @vitest-environment jsdom` in testa al file, così gli altri non lo pagano.
     environment: 'node',
+    // Le prove sul database ne creano uno da zero, spesso in `beforeEach`: su un computer carico i
+    // valori predefiniti (5 secondi la prova, 10 la preparazione) non bastano.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
     include: [
       'lib/**/__tests__/**/*.test.ts',
-      'app/api/**/__tests__/**/*.test.ts',
+      'app/**/__tests__/**/*.test.{ts,tsx}',
       'shared/**/__tests__/**/*.test.ts',
       'components/**/__tests__/**/*.test.{ts,tsx}',
       'hooks/**/__tests__/**/*.test.{ts,tsx}',

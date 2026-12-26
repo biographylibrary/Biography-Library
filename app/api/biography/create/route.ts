@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/server/onboarding-api-auth';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import { mintUmIdFor } from '@/lib/server/um-id-registry';
-import { ONE_BIOGRAPHY_PER_USER_ERROR } from '@/lib/biography-limits';
+import { DECLARATION_REQUIRED_ERROR, ONE_BIOGRAPHY_PER_USER_ERROR } from '@/lib/biography-limits';
 import { buildBiographyInsertPayload, type CreateBiographyBody } from '@/lib/server/biography-create-payload';
 
 export async function POST(req: NextRequest) {
@@ -24,6 +24,23 @@ export async function POST(req: NextRequest) {
   }
   const insertPayload = built.payload;
 
+  // Senza la dichiarazione per questo tipo non si crea nulla: la guida riporta al passo che la chiede.
+  const { data: profile, error: profileError } = await auth.anonClient
+    .from('profiles')
+    .select('legal_declaration_type, legal_declaration_accepted_at')
+    .eq('id', auth.user.id)
+    .maybeSingle();
+  if (profileError) {
+    console.error('[biography/create] profile', profileError.message);
+    return NextResponse.json({ error: 'create_failed' }, { status: 500 });
+  }
+  if (
+    !profile?.legal_declaration_accepted_at ||
+    profile.legal_declaration_type !== insertPayload.biography_type
+  ) {
+    return NextResponse.json({ error: DECLARATION_REQUIRED_ERROR }, { status: 409 });
+  }
+
   const { data, error } = await auth.anonClient
     .from('biographies')
     .insert(insertPayload)
@@ -38,31 +55,20 @@ export async function POST(req: NextRequest) {
     if (message.includes('licenza registrata')) {
       return NextResponse.json({ error: message }, { status: 400 });
     }
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error('[biography/create]', message);
+    return NextResponse.json({ error: 'create_failed' }, { status: 500 });
   }
 
   if (!data?.id) {
     return NextResponse.json({ error: 'Insert returned no row' }, { status: 500 });
   }
 
+  // La biografia c'è già: se il conio non riesce lo rifà la pubblicazione, e qui non è un errore.
   try {
     const minted = await mintUmIdFor(buildServiceClient(), data.id as string);
-    const { data: withUm, error: refetchError } = await auth.anonClient
-      .from('biographies')
-      .select()
-      .eq('id', data.id)
-      .maybeSingle();
-
-    if (refetchError) {
-      return NextResponse.json({ error: refetchError.message }, { status: 500 });
-    }
-
-    return NextResponse.json({
-      data: withUm ?? { ...data, um_id: minted.umIdNormalized },
-      umIdCanonical: minted.umIdCanonical,
-    });
-  } catch (mintErr) {
-    const msg = mintErr instanceof Error ? mintErr.message : 'UM mint failed';
-    return NextResponse.json({ error: msg, data }, { status: 500 });
+    return NextResponse.json({ data: { ...data, um_id: minted.umIdNormalized } });
+  } catch (err) {
+    console.error('[biography/create] UM', err);
+    return NextResponse.json({ data });
   }
 }

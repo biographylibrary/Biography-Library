@@ -33,10 +33,14 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { storedToSafeHtml } from '@/lib/archive-markdown';
+import { EchoSavedRecordings } from '@/components/echo/EchoSavedRecordings';
 import { AUDIO_IMPORT_ACCEPT, isAudioFile } from '@/lib/audio-import-limits';
+import type { StoredRecording } from '@/lib/echo/recording-store';
 import { useAudioImport } from '@/lib/echo/use-audio-import';
 
 const MAX_PDF_BYTES = 30 * 1024 * 1024;
+
+const isImported = (recording: StoredRecording) => recording.fileName !== undefined;
 
 interface PdfOffer {
   fileName: string;
@@ -96,16 +100,17 @@ export function ImportTextDialog({
     [currentFreeflowContent]
   );
 
+  const showTranscript = (text: string, fileName: string) => {
+    setParsedContent({ content: text, hasSections: false });
+    setQueuedFiles([fileName]);
+    setInputMode('preview');
+  };
   const audio = useAudioImport({
     userId: user?.id,
     biographyId,
     speechLanguage,
     accessToken: session?.access_token,
-    onText: (text, fileName) => {
-      setParsedContent({ content: text, hasSections: false });
-      setQueuedFiles([fileName]);
-      setInputMode('preview');
-    },
+    onText: showTranscript,
     onError: setError,
   });
   const audioRef = useRef(audio);
@@ -144,7 +149,7 @@ export function ImportTextDialog({
       const form = new FormData();
       form.set('biographyId', biographyId);
       form.set('file', file);
-      const response = await fetch('/api/import/pdf', {
+      const response = await fetch(`/api/import/pdf?biographyId=${encodeURIComponent(biographyId)}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         body: form,
@@ -165,7 +170,13 @@ export function ImportTextDialog({
         return;
       }
       if (!response.ok || body?.kind !== 'text' || !body.previewJpegBase64 || !body.coverJpegBase64) {
-        setError(body?.error === 'too_large' ? t.importDialog.pdfTooLarge : t.importDialog.fileReadError);
+        setError(
+          body?.error === 'too_large'
+            ? t.importDialog.pdfTooLarge
+            : body?.error === 'too_many_pages'
+              ? t.importDialog.pdfTooManyPages
+              : t.importDialog.fileReadError
+        );
         return;
       }
       setPdfOffer({
@@ -422,7 +433,13 @@ export function ImportTextDialog({
                     className="hidden"
                   />
                   <Upload className="mx-auto h-10 w-10 text-muted-foreground mb-3" />
-                  <p className="text-sm mb-1">{t.importDialog.dragFile}</p>
+                  {/* Il clic risale all'area; il pulsante serve a chi usa la tastiera. */}
+                  <button
+                    type="button"
+                    className="text-sm mb-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    {t.importDialog.dragFile}
+                  </button>
                   <p className="text-xs text-muted-foreground">{t.importDialog.formats}</p>
                   {loading && (
                     <div className="mt-3 flex items-center justify-center gap-2 text-sm text-muted-foreground">
@@ -434,6 +451,19 @@ export function ImportTextDialog({
 
                 {acceptsAudio && (
                   <div className="space-y-2">
+                    {user && (
+                      <EchoSavedRecordings
+                        userId={user.id}
+                        biographyId={biographyId}
+                        accessToken={session?.access_token}
+                        speechLanguage={speechLanguage}
+                        disabled={loading}
+                        accepts={isImported}
+                        autoResume={false}
+                        onTranscript={(text, { fileName }) => showTranscript(text, fileName ?? '')}
+                        onNotice={(notice) => setError(notice?.text ?? null)}
+                      />
+                    )}
                     <input
                       ref={audioInputRef}
                       type="file"

@@ -3,7 +3,7 @@
 Documento di riferimento per UI web, editor e export PDF.  
 **Fonte di verità nel codice:** `tailwind.config.ts`, `app/globals.css`, `lib/ui-palette.ts`, `lib/pdf-export.ts`.
 
-Ultimo aggiornamento: ottobre 2026.
+Ultimo aggiornamento: dicembre 2026.
 
 ---
 
@@ -11,7 +11,7 @@ Ultimo aggiornamento: ottobre 2026.
 
 - **Stile sobrio e leggibile:** toni beige/grigio, testo nero `#121212`, nessun peso bold globale (tutto a `font-weight: 400`); il grassetto (700) esiste solo nel testo scritto dall'autore (`.ProseMirror` e `.rich-text`) e nelle risposte di Echo (`.echo-reply`).
 - **Tipografia:** sans (Noto Sans) per interfaccia e corpo; serif (Noto Serif) per i titoli (h1 a h6) e per il testo di lettura delle biografie e del PDF narrativo; nell'editor il corpo del testo è in sans e i titoli in serif.
-- **Palette chiusa:** per alert, banner, dialog, badge usare solo token `brand-*` — non introdurre scale Tailwind generiche (`amber`, `sky`, `emerald`, `red`, …).
+- **Palette chiusa:** superfici e testi usano i token semantici (`bg-background`, `bg-card`, `text-muted-foreground`, …), avvisi e chip le classi `tone-*`. Niente scale Tailwind generiche (`amber`, `sky`, `emerald`, `red`, …) e niente esadecimali scritti nei componenti.
 - **shadcn/ui + Radix:** componenti in `components/ui/`; non aggiungere altre librerie UI (vedi README).
 - **Dark mode:** supportato via `class` su `<html>` (`next-themes`).
 - **i18n:** nessuna stringa visibile hardcoded; 4 lingue UI (EN, IT, FR, DE) in `lib/i18n/translations.ts`.
@@ -22,11 +22,11 @@ Ultimo aggiornamento: ottobre 2026.
 
 | Elemento | Valore |
 |----------|--------|
-| CSS | Tailwind CSS 3.3 + `tailwindcss-animate` |
+| CSS | Tailwind CSS 3.4 + `tailwindcss-animate` |
 | Componenti | shadcn/ui (`components.json`: style `default`, `baseColor` neutral, `cssVariables: true`, RSC) |
 | Tema | `darkMode: ['class']` in `tailwind.config.ts` |
-| Theme color (PWA / meta) | `#121212` (`app/layout.tsx`, `manifest.json`) |
-| Background PWA | `#ede9e0` (`manifest.json`) |
+| Theme color (PWA, applicazione web installabile, e meta) | `#000000` (`app/layout.tsx`, `public/manifest.json`) |
+| Background PWA | `#000000` (`public/manifest.json`) |
 
 ---
 
@@ -80,7 +80,7 @@ Nel toolbar editor, dimensioni discrete in px: **14–20, 22, 24** (`components/
 
 ### 4.1 Palette brand (ufficiale)
 
-Usare **solo** classi `bg-brand-*`, `text-brand-*`, `border-brand-*` (eventualmente con opacità `/10`, `/25`, …) per callout, alert, banner, dialog, badge.
+Sono i colori da cui nascono i token semantici e le classi `tone-*`. Le classi `brand-*` si usano direttamente solo dove un token non basta, per esempio le due scelte della Home (`bg-brand-greenLight`, `bg-brand-blue` con testo `text-brand-ink`). Per avvisi e chip vale la sezione 4.2.
 
 | Token Tailwind | Hex | Uso tipico |
 |----------------|-----|------------|
@@ -88,73 +88,57 @@ Usare **solo** classi `bg-brand-*`, `text-brand-*`, `border-brand-*` (eventualme
 | `brand-paper` | `#FFFFFF` | Sfondi pieni chiari |
 | `brand-beigeLight` | `#FDFBF7` | Testo su sfondi scuri |
 | `brand-beigeBg` | `#ECE9E4` | Sfondo neutro / card |
-| `brand-greenLight` | `#C8DFBE` | Successo, positivo |
-| `brand-greenDark` | `#5E685A` | Testo successo |
-| `brand-blue` | `#C4DAEB` | Info, stato neutro / in corso |
-| `brand-mustardLight` | `#EDE4B9` | Avvisi, warning |
-| `brand-mustardDark` | `#DDCF88` | Bordi/enfasi warning |
-| `brand-wine` | `#944454` | Errore, pericolo |
-| `brand-wineDark` | `#6D323E` | Testo errore forte |
+| `brand-greenLight` | `#C8DFBE` | Fondo positivo, `--accent` |
+| `brand-greenDark` | `#5E685A` | Icone e testo positivi su chiaro, copertina grafica del catalogo |
+| `brand-blue` | `#C4DAEB` | Fondo informativo |
+| `brand-mustardLight` | `#EDE4B9` | Fondo di attenzione sopra una foto; testo in scuro |
+| `brand-mustardDark` | `#DDCF88` | Fondo di attenzione (via `tone-warning`) |
+| `brand-wine` | `#944454` | Errore e azioni di eliminazione (`--destructive`) |
+| `brand-wineDark` | `#6D323E` | Testo errore forte su chiaro |
+
+I colori chiari (`blue`, `greenLight`, `mustard*`, `beigeLight`, `paper`) non si usano come testo o icone su fondo chiaro.
 
 **Hex in TypeScript:** `lib/ui-palette.ts` → `brandHex`.
 
 **Vietato** per questi elementi: `bg-amber-*`, `bg-sky-*`, `bg-emerald-*`, `bg-red-*`, `text-rose-*`, ecc.
 
-### 4.2 Stringhe callout precomposte
+### 4.2 Avvisi e chip
 
-`lib/ui-palette.ts` → `uiCallout`:
+Le classi stanno in `app/globals.css` e si adattano da sole al tema scuro. Le regole complete sono in testa a `lib/ui-palette.ts`; `notice-usage.test.ts` e `notice-contrast.test.ts` le controllano.
 
-| Chiave | Ruolo |
-|--------|--------|
-| `warning` | mustard + ink |
-| `info` | blue + ink |
-| `success` | greenLight + greenDark |
-| `danger` | wine + wineDark |
+| Uso | Classi | Componente equivalente |
+|-----|--------|------------------------|
+| Riquadro di avviso | `notice tone-info`, `tone-success`, `tone-warning`, `tone-danger` | `<Alert variant="info">` e gli altri toni |
+| Chip o etichetta | `tone-*` più la forma, senza `notice` | `<Badge variant="info">` e gli altri toni |
+| Chip sopra una foto | `tone-on-image tone-*` | |
 
-Include varianti `dark:` coerenti con `brand-beigeLight` / `brand-greenLight`.
+Il bordo è sempre la linea neutra e il testo sempre `brand-ink` in chiaro e `brand-beigeLight` in scuro: dentro un avviso la gerarchia si fa solo con la dimensione.
 
 ### 4.3 Token semantici (shadcn / HSL)
 
 Definiti in `app/globals.css` come variabili HSL (`--background`, `--foreground`, `--primary`, `--destructive`, `--radius`, …) e mappati in `tailwind.config.ts` (`background`, `foreground`, `card`, `primary`, …).
 
-**Border radius:** `--radius: 0.75rem` (light); `lg` / `md` / `sm` derivati in Tailwind.
+Lo sfondo di pagine, intestazione e piè di pagina è `bg-background` (`#ECE9E4` in chiaro, quasi `#1F2121` in scuro): non va mai riscritto in esadecimale, altrimenti manca la variante scura.
 
-### 4.4 Token legacy / layout (Tailwind diretti)
+**Pulsanti:** le varianti di `components/ui/button.tsx` bastano a tutto. L'azione principale è `default`, l'alternativa `outline`, ciò che elimina `destructive`; nelle `AlertDialogAction` si usa `buttonVariants({ variant: 'destructive' })`.
 
-Usati in layout e superfici (oltre a `brand`):
+**Attese:** quando si aspetta una pagina o una sua parte si usa `components/page-loader.tsx`, che la annuncia anche ai lettori di schermo.
 
-| Classe | Hex (light) | Note |
-|--------|-------------|------|
-| `bg-main` | `#EDEBE7` | Sfondo app |
-| `bg-surface` | `#FDFBF7` | Superfici elevate |
-| `text-primary` | `#121212` | |
-| `text-secondary` | `#616161` | |
-| `btn-primary-bg` | `#EDEBE7` | |
-| `btn-primary-border` | `#121212` | |
-| `btn-hover` | `#C8DFBE` | |
-| `border-global` | `hsl(var(--border))` | Alias di `--border` (chiaro ≈ `#4D4D4D`) |
-| `error` | `#944454` | Allineato a `brand-wine` |
-| `status-info` | `#C4DAEB` | (= brand-blue in CSS vars) |
-| `status-warning` | `#EDE4B9` | |
-| `status-success` | `#C8DFBE` | |
+**Border radius:** `--radius: 0.75rem`; `lg` / `md` / `sm` derivati in Tailwind.
 
-**Dark mode** (`:root` vs `.dark` in `globals.css`):
+### 4.4 Variabili CSS di base
 
-| Variabile | Dark |
-|-----------|------|
-| `--bg-main` | `#1F2121` |
-| `--bg-surface` | `#313535` |
-| `--card` | `#313535` |
-| `--popover` | `#313535` |
-| `--muted` | `#404444` |
-| `--muted-foreground` | `#B8B8B8` |
-| `--text-primary` | `#FDFBF7` |
-| `--text-secondary` | `#B8B8B8` |
-| `--btn-primary-bg` | `#1F2121` |
-| `--btn-primary-border` | `#EDEBE7` |
-| `.tone-on-image` | Fondi pieni per chip sopra una foto (vedi `@layer components` in `globals.css`) |
+Poche variabili fuori dai token HSL restano in `globals.css`, lette da `body` e da `components/onboarding/onboarding-tour.css`. Non hanno classi Tailwind: nei componenti si usano i token semantici.
 
-Scala scura: pagina `#1F2121`, scheda `#313535`, fondo riempito `#404444`. Il testo secondario arriva a circa 6,3:1 sulla scheda e la linea a circa 3,5:1. Le coppie di colori (testo, bordo, muted distinto da card, allineamento Tailwind) sono fissate da `lib/__tests__/theme-contrast.test.ts`.
+| Variabile | Chiaro | Scuro |
+|-----------|--------|-------|
+| `--bg-main` | `#ECE9E4` | `#1F2121` |
+| `--bg-surface` | `#FDFBF7` | `#313535` |
+| `--text-primary` | `#121212` | `#FDFBF7` |
+| `--text-secondary` | `#616161` | `#B8B8B8` |
+| `--border-global` | `hsl(var(--border))`, circa `#4D4D4D` | `hsl(var(--border))` |
+
+Scala scura: pagina `#1F2121`, scheda `#313535`, fondo riempito `#404444`. Il testo secondario arriva a circa 6,3:1 sulla scheda e la linea a circa 3,5:1. Le coppie di colori (testo, bordo, muted distinto da card) sono fissate da `lib/__tests__/theme-contrast.test.ts`.
 
 ---
 
@@ -184,8 +168,8 @@ La pagina di lettura usa `.rich-text`; `prose` e `not-prose` non esistono (il pl
 
 - **Shell:** `flex flex-col h-screen overflow-hidden` (`app/layout.tsx`).
 - **Header:** `ConditionalHeader` (fisso in alto).
-- **Main:** `flex-1 overflow-auto min-h-0`.
-- **Footer:** sempre visibile in fondo.
+- **Main:** `flex-1 overflow-auto min-h-0`. È l'unico `<main>` dell'app: le pagine aprono un `<div>`.
+- **Footer:** sempre visibile in fondo, tranne nella pagina «Racconta», che toglie anche l'intestazione.
 - **PWA:** prompt install + `manifest.json` (`short_name`: Biography, il nome sotto l’icona; «Biography Library» dove c’è spazio).
 
 ---
@@ -198,7 +182,7 @@ La pagina di lettura usa `.rich-text`; `prose` e `not-prose` non esistono (il pl
 ### 7.1 Font PDF
 
 - **Noto Serif** (Regular, Bold, Italic, BoldItalic).
-- Client: `/fonts/noto-serif` o CDN; server: `public/fonts/noto-serif`.
+- Client: `/fonts/noto-serif`; server: `public/fonts/noto-serif`.
 - Fallback documentato: Times New Roman se font non caricati.
 
 ### 7.2 Margini e impaginazione
@@ -207,11 +191,10 @@ La pagina di lettura usa `.rich-text`; `prose` e `not-prose` non esistono (il pl
 |----------|-----|
 | `MARGIN_TOP` | 15 |
 | `MARGIN_BOTTOM` | 20 |
-| `MARGIN_INNER` | 20 |
-| `MARGIN_OUTER` | 15 |
+| `MARGIN_SIDE` (interno ed esterno uguali) | 18 |
 | `SAFE_MARGIN` | 5 |
 
-- Pagine contenuto: margini **alternati** inner/outer (libro).
+- Pagine contenuto: margini laterali **simmetrici**, uguali per schermo e stampa.
 - Capitoli in **sections mode**: inizio sezione su pagina **dispari** (salto pagina se pari).
 - **Freeflow:** margine superiore corpo extra `FREEFLOW_EXTRA_TOP_MARGIN_MM` (10 mm).
 
@@ -221,7 +204,6 @@ La pagina di lettura usa `.rich-text`; `prose` e `not-prose` non esistono (il pl
 |-----|-----|
 | Corpo | 11 (`PT_BODY`, interlinea ×1.6) |
 | Titolo capitolo (sections) | 22 (`PT_CHAPTER`) |
-| Running header (disabilitato di default) | 9 (`PT_RUNNING`) |
 | Numero pagina | 10 (`PT_PAGE_NUM`) |
 | Frontespizio — titolo | 28 |
 | Frontespizio — autore | 11 |
@@ -230,18 +212,20 @@ La pagina di lettura usa `.rich-text`; `prose` e `not-prose` non esistono (il pl
 | Copertina composita — titolo | 34 |
 | Copertina composita — autore | 18 |
 
-**Running header narrativo:** `PDF_DRAW_SECTION_RUNNING_HEADER = false` — nessuna ripetizione del titolo sezione in grigio in cima alle pagine di corpo (solo titolo capitolo grande all’inizio sezione in sections mode, oppure solo corpo in freeflow).
+Il titolo della sezione compare solo all'inizio del capitolo in sections mode: nelle pagine di corpo non si ripete in cima.
 
 ### 7.4 Struttura documento (ordine attuale nel codice)
 
 1. **Copertina** — `cover_a5` full bleed **oppure** composita `drawPhotoCover` (card beige + foto).
-2. Opzionale: **pagina copyright autore** (`include_author_copyright_page`).
-3. **Frontespizio interno** (autore + titolo centrati).
-4. **Front matter** (se attivo): dedica → epigrafe → prefazione (`addSectionWithTitle`, running header opzionale per prefazione).
-5. **Corpo** — sezioni narrative o freeflow unico blocco.
-6. **Galleria foto** (se presente).
-7. **Back matter** (se attivo): epilogo, ringraziamenti, crediti specifici.
-8. **Quarta di copertina** — card beige `drawBackCover` (logo, testi legali, footer).
+2. **Pagina bianca** — verso della copertina: tiene il frontespizio su una pagina dispari.
+3. Opzionale: **pagina copyright autore** (`include_author_copyright_page`).
+4. **Frontespizio interno** (autore + titolo centrati).
+5. **Front matter** (se attivo): dedica → epigrafe → prefazione (`addSectionWithTitle`).
+6. **Corpo** — sezioni narrative o freeflow unico blocco.
+7. **Galleria foto** (se presente).
+8. **Back matter** (se attivo): epilogo, ringraziamenti, crediti specifici.
+9. **Scheda di permanenza** — identificativo UM, indirizzo e date, solo qui (`drawPermanenceTextPage`).
+10. **Quarta di copertina** — card beige `drawBackCover` (logo, testi legali, footer).
 
 ### 7.5 Copertina composita (`drawPhotoCover`)
 
@@ -284,11 +268,11 @@ Dopo PDF finale approvato: **JPEG pagina 1** come `listing_cover_url` (pipeline 
 
 ## 8. Convenzioni UI da rispettare
 
-1. **Colori di stato** → solo `brand-*` o `uiCallout`.
+1. **Colori di stato** → classi `tone-*` (sezione 4.2), oppure le varianti di `Alert` e `Badge`.
 2. **Nuovi componenti** → shadcn in `components/ui/`, non nuove dipendenze UI.
 3. **Stringhe** → `useTranslation()` + 4 lingue.
 4. **PDF** → modifiche minime e mirate in `pdf-export.ts`; preflight `checkBiographyPdfReadiness` / `checkPdfPreflight`.
-5. **Logo / identità** → SVG logo in PDF; `theme-color` e PWA allineati a `#121212`.
+5. **Logo / identità** → SVG logo in PDF; `theme-color` e colori della PWA restano `#000000`.
 
 ---
 
@@ -302,7 +286,7 @@ Documentazione esterna o chat precedenti possono ancora citare:
 
 **L’implementazione corrente** usa la copertina **beige card + foto** (o A5 full bleed via layout `cover_a5`), frontespizio interno senza drop cap nel codice, e la struttura elencata in §7.4. In caso di conflitto, **prevalere questo documento e `lib/pdf-export.ts`**.
 
-Contesto Cursor aggiornato: `.cursor/rules/`, `PRD.md`, `SPEC.md`.
+Contesto Cursor aggiornato: `.cursor/rules/`, `PRD.md`, `PROGETTO.md`.
 
 ---
 
@@ -312,8 +296,8 @@ Contesto Cursor aggiornato: `.cursor/rules/`, `PRD.md`, `SPEC.md`.
 |------|------------------|
 | `.cursor/rules/ui-color-palette.mdc` | Regole palette brand (auto-attached su tsx/css) |
 | `.cursor/rules/` | Rules Cursor (foundation, workflow, security) |
-| `PRD.md` / `SPEC.md` | Requisiti prodotto e specifica funzionale |
-| `lib/ui-palette.ts` | Hex + `uiCallout` |
+| `PRD.md` / `PROGETTO.md` | Requisiti prodotto e specifica funzionale |
+| `lib/ui-palette.ts` | Hex della palette e regole per avvisi e chip |
 | `tailwind.config.ts` | `brand`, font, radius, token semantici |
 | `app/globals.css` | CSS variables, ProseMirror, body |
 | `components.json` | Config shadcn |

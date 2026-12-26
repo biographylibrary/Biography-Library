@@ -174,6 +174,10 @@ function PhotoMetaFields({
   );
 }
 
+/** Comandi che compaiono al passaggio del mouse, ma anche da tastiera e dove il mouse non c'è. */
+const REVEALED =
+  'opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100';
+
 interface PhotoGridTileProps {
   item: MediaRow;
   index: number;
@@ -224,10 +228,16 @@ function PhotoGridTile({
           <ImagePlus className="h-6 w-6 text-muted-foreground" />
         </div>
       )}
-      <span className="absolute top-1 left-1 min-w-[1.25rem] h-5 px-1 rounded bg-black/70 text-white text-xs flex items-center justify-center">
+      {/* Il clic risale alla miniatura; il pulsante serve a sceglierla da tastiera. */}
+      <button
+        type="button"
+        aria-pressed={selected}
+        aria-label={`${index + 1}. ${item.caption || item.file_name || ''}`.trim()}
+        className="absolute top-1 left-1 min-w-[1.25rem] h-5 px-1 rounded bg-black/70 text-white text-xs flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {index + 1}
-      </span>
-      <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+      </button>
+      <div className={cn('absolute top-1 right-1 flex gap-0.5', REVEALED)}>
         <div aria-hidden="true" className="cursor-grab active:cursor-grabbing p-1 rounded bg-black/50 text-white">
           <GripVertical className="h-3.5 w-3.5" />
         </div>
@@ -237,7 +247,7 @@ function PhotoGridTile({
             e.stopPropagation();
             onDelete(item);
           }}
-          className="p-1 rounded bg-black/50 text-white hover:bg-brand-wine/80"
+          className="p-1 rounded bg-black/50 text-white hover:bg-brand-wine/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           title={t.photos.deleteButton}
           aria-label={t.photos.deleteButton}
         >
@@ -305,7 +315,10 @@ function PhotoCard({
         <button
           type="button"
           onClick={() => onDelete(item)}
-          className="absolute top-2 right-2 p-1.5 rounded bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-brand-wine/80"
+          className={cn(
+            'absolute top-2 right-2 p-1.5 rounded bg-black/40 text-white hover:bg-brand-wine/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            REVEALED
+          )}
           title={t.photos.deleteButton}
           aria-label={t.photos.deleteButton}
         >

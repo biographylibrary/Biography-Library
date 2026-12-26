@@ -2,10 +2,12 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Bell, Check, CheckCheck } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useAuth } from '@/lib/auth-context';
 import { Button } from '@/components/ui/button';
+import { safeInternalPath } from '@/lib/safe-internal-path';
 import { cn } from '@/lib/utils';
 import {
   fetchNotifications,
@@ -21,7 +23,8 @@ const dateLocales: Record<string, Locale> = { en: enUS, it, fr, de };
 
 export default function NotificationsPage() {
   const { t, language } = useTranslation();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -31,6 +34,10 @@ export default function NotificationsPage() {
     setNotifications(data);
     setIsLoading(false);
   }, [user]);
+
+  useEffect(() => {
+    if (!authLoading && !user) router.replace('/login?returnTo=/notifications');
+  }, [authLoading, user, router]);
 
   useEffect(() => {
     load();
@@ -119,52 +126,55 @@ export default function NotificationsPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {notifications.map((notification) => (
-            <div
-              key={notification.id}
-              className={cn(
-                'relative rounded-xl border px-4 py-3.5 transition-colors',
-                notification.is_read
-                  ? 'border-border bg-card'
-                  : 'border-border bg-card shadow-sm'
-              )}
-            >
-              {!notification.is_read && (
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full bg-brand-blue shrink-0" />
-              )}
-              <div className={cn('flex items-start justify-between gap-3', !notification.is_read && 'pl-4')}>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm leading-relaxed whitespace-pre-line">
-                    {notification.message}
-                  </p>
-                  {notification.link?.startsWith('/') && !notification.link.startsWith('//') && (
-                    <Link
-                      href={notification.link}
-                      className="inline-block text-sm underline mt-1"
-                      onClick={() => {
-                        if (!notification.is_read) void handleMarkRead(notification.id);
-                      }}
-                    >
-                      {t.notifications.open}
-                    </Link>
-                  )}
-                  <p className="text-xs text-muted-foreground mt-1">{formatTime(notification.created_at)}</p>
-                </div>
-                {!notification.is_read && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
-                    onClick={() => handleMarkRead(notification.id)}
-                    title={t.notifications.markAsRead}
-                    aria-label={t.notifications.markAsRead}
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                  </Button>
+          {notifications.map((notification) => {
+            const href = safeInternalPath(notification.link);
+            return (
+              <div
+                key={notification.id}
+                className={cn(
+                  'relative rounded-xl border px-4 py-3.5 transition-colors',
+                  notification.is_read
+                    ? 'border-border bg-card'
+                    : 'border-border bg-card shadow-sm'
                 )}
+              >
+                {!notification.is_read && (
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full bg-brand-blue shrink-0" />
+                )}
+                <div className={cn('flex items-start justify-between gap-3', !notification.is_read && 'pl-4')}>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm leading-relaxed whitespace-pre-line">
+                      {notification.message}
+                    </p>
+                    {href && (
+                      <Link
+                        href={href}
+                        className="inline-block text-sm underline mt-1"
+                        onClick={() => {
+                          if (!notification.is_read) void handleMarkRead(notification.id);
+                        }}
+                      >
+                        {t.notifications.open}
+                      </Link>
+                    )}
+                    <p className="text-xs text-muted-foreground mt-1">{formatTime(notification.created_at)}</p>
+                  </div>
+                  {!notification.is_read && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+                      onClick={() => handleMarkRead(notification.id)}
+                      title={t.notifications.markAsRead}
+                      aria-label={t.notifications.markAsRead}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

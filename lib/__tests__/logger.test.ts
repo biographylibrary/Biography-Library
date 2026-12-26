@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// @vitest-environment-options {"url": "https://app.biographylibrary.org/biography/b1/view?token=segreto#parte"}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('logger', () => {
@@ -17,6 +18,7 @@ describe('logger', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -55,5 +57,31 @@ describe('logger', () => {
     expect(headers.Authorization).toBe('Bearer anon-key');
     const body = JSON.parse(String(init.body));
     expect(body).not.toHaveProperty('userId');
+  });
+
+  it('manda la pagina senza parametri né frammento', async () => {
+    const { logError } = await import('../logger');
+    await logError('fail');
+
+    const [, init] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body)).url).toBe('https://app.biographylibrary.org/biography/b1/view');
+  });
+
+  it('in sviluppo scrive solo in console', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { logError } = await import('../logger');
+    await logError('fail');
+
+    expect(console.error).toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('da localhost non manda niente, anche con il pacchetto di produzione', async () => {
+    vi.stubGlobal('window', { location: new URL('http://localhost:3000/dashboard') });
+    const { logError } = await import('../logger');
+    await logError('fail');
+
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

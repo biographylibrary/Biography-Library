@@ -69,6 +69,18 @@ export const NOTICES = {
     fr: 'Votre biographie a besoin de quelques modifications avant sa publication.',
     de: 'Ihre Biografie braucht vor der Veröffentlichung noch einige Änderungen.',
   },
+  suspended: {
+    en: 'Your biography is no longer public: you have 14 days to send the document we asked for by email.',
+    it: 'La tua biografia non è più pubblica: hai 14 giorni per inviare il documento che ti abbiamo chiesto per email.',
+    fr: 'Votre biographie n’est plus publique : vous avez 14 jours pour envoyer le document demandé par e-mail.',
+    de: 'Ihre Biografie ist nicht mehr öffentlich: Sie haben 14 Tage Zeit, das per E-Mail erbetene Dokument zu senden.',
+  },
+  completionExtended: {
+    en: 'You have more time to finish your biography: the new date is on the Home page.',
+    it: 'Hai altro tempo per concludere la tua biografia: la nuova data è nella Home.',
+    fr: 'Vous avez plus de temps pour terminer votre biographie : la nouvelle date est sur la page d’accueil.',
+    de: 'Sie haben mehr Zeit, Ihre Biografie abzuschliessen: Das neue Datum steht auf der Startseite.',
+  },
   reviewAssigned: {
     en: 'A biography has been assigned to you for review.',
     it: 'Una biografia ti è stata assegnata per la revisione.',

@@ -9,6 +9,7 @@ const createSignedUrl = vi.fn();
 type MediaRow = {
   id: string;
   biography_id: string;
+  user_id: string;
   file_url: string;
   caption: string | null;
   layout: string;
@@ -34,7 +35,7 @@ vi.mock('@/lib/edition-media-owner', () => ({
   resolveMediaOwnerId: (...a: unknown[]) => resolveMediaOwnerId(...a),
 }));
 
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
+vi.mock('@/lib/server/service-client', () => ({
   buildServiceClient: () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
@@ -102,7 +103,8 @@ beforeEach(() => {
     {
       id: MEDIA_A,
       biography_id: ORIG_ID,
-      file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/a.jpg',
+      user_id: 'u',
+      file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/orig-1/a.jpg',
       caption: 'didascalia originale A',
       layout: 'full-page',
       display_order: 1,
@@ -110,7 +112,8 @@ beforeEach(() => {
     {
       id: MEDIA_B,
       biography_id: ORIG_ID,
-      file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/b.jpg',
+      user_id: 'u',
+      file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/orig-1/b.jpg',
       caption: 'didascalia originale B',
       layout: 'two-vertical',
       display_order: 2,

@@ -1,16 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ExternalLink, Snowflake } from 'lucide-react';
 import { completionApplies } from '@/lib/completion-deadline';
 import { useTranslation } from '@/lib/i18n/i18n-context';
-import { useAuth } from '@/lib/auth-context';
-import { supabase } from '@/lib/supabase';
-import { sendAuthorEmailFromClient } from '@/lib/client/send-author-email';
-import { runAdminBiographyAction } from '@/lib/admin/biography-actions-client';
-import type { EmailTemplateId } from '@/lib/server/email';
-import { useToast } from '@/hooks/use-toast';
+import { AdminBiographyActionError, runAdminBiographyAction } from '@/lib/admin/biography-actions-client';
+import { blockedReason } from '@/lib/admin/blocked-reason';
+import { fetchWithAgentAuth } from '@/lib/auth-token';
+import type { ReviewBlock } from '@/lib/review/highlight';
+import type { AdminBiographyAction } from '@/lib/server/admin-biography-actions';
+import { toast } from 'sonner';
 import {
   Sheet,
   SheetContent,
@@ -28,8 +28,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { BiographyStatusBadge } from './BiographyStatusBadge';
+import { blockLabel } from './block-label';
 
 export interface AdminBiographyRow {
   id: string;
@@ -52,10 +53,8 @@ export interface AdminBiographyRow {
   view_count: number;
 }
 
-interface SectionPreview {
-  section_name: string;
-  content: string;
-}
+/** L'anteprima mostra l'inizio: il testo intero si apre dal collegamento. */
+const PREVIEW_BLOCKS = 6;
 
 type ConfirmAction = 'force_publish' | 'set_draft' | 'remove' | 'restore' | 'freeze' | 'unfreeze' | null;
 
@@ -63,31 +62,6 @@ interface BiographyDetailPanelProps {
   biography: AdminBiographyRow | null;
   onClose: () => void;
   onRefresh: () => void;
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const { t } = useTranslation();
-  const map: Record<string, { label: string; className: string }> = {
-    draft: { label: t.admin.bioStatusDraft, className: 'bg-brand-beigeBg text-brand-ink border-brand-greenDark/25 dark:bg-brand-ink/30 dark:text-brand-beigeLight dark:border-brand-greenDark/40' },
-    published: { label: t.admin.bioStatusPublished, className: 'tone-success' },
-    under_review: { label: t.admin.bioStatusUnderReview, className: 'tone-warning' },
-    pdf_draft: { label: t.admin.bioStatusPdfDraft, className: 'tone-warning' },
-    locked_pending_screening: {
-      label: t.admin.bioStatusLockedPendingScreening,
-      className: 'tone-info',
-    },
-    removed: { label: t.admin.bioStatusRemoved, className: 'tone-danger' },
-    suspended_pending_verification: { label: t.admin.bioStatusSuspendedPendingVerification, className: 'tone-danger' },
-    revision_requested: { label: t.admin.bioStatusRevisionRequested, className: 'tone-warning' },
-    revision_pending_review: { label: t.admin.bioStatusRevisionPendingReview, className: 'tone-warning' },
-    revision_overdue: { label: t.admin.bioStatusRevisionOverdue, className: 'tone-danger' },
-  };
-  const cfg = map[status] ?? map['draft'];
-  return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs border ${cfg.className}`}>
-      {cfg.label}
-    </span>
-  );
 }
 
 function PrivacyBadge({ privacy }: { privacy: string }) {
@@ -121,136 +95,40 @@ function InfoRow({ label, children }: { label: string; children: React.ReactNode
 
 export function BiographyDetailPanel({ biography, onClose, onRefresh }: BiographyDetailPanelProps) {
   const { t, language } = useTranslation();
-  const { user } = useAuth();
-  const { toast } = useToast();
-  const [sections, setSections] = useState<SectionPreview[]>([]);
-  const [sectionsLoaded, setSectionsLoaded] = useState(false);
+  const [blocks, setBlocks] = useState<ReviewBlock[]>([]);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [saving, setSaving] = useState(false);
 
-  async function loadSections(id: string) {
-    if (sectionsLoaded) return;
-    try {
-      const { data } = await supabase
-        .from('biography_sections')
-        .select('section_name, content')
-        .eq('biography_id', id)
-        .not('content', 'is', null)
-        .neq('content', '')
-        .order('section_name');
-      setSections((data ?? []) as SectionPreview[]);
-    } catch {
-    }
-    setSectionsLoaded(true);
-  }
+  // Lo stesso testo che legge chi rivede: anche versione finale e parti del libro, non solo le sezioni.
+  const biographyId = biography?.id;
+  useEffect(() => {
+    if (!biographyId) return;
+    let cancelled = false;
+    setBlocks([]);
+    fetchWithAgentAuth(`/api/admin/review/${biographyId}/text`)
+      .then((res) => (res.ok ? res.json() : { blocks: [] }))
+      .then((body: { blocks: ReviewBlock[] }) => {
+        if (!cancelled) setBlocks(body.blocks);
+      })
+      .catch((err) => console.error('[biography-panel] preview', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [biographyId]);
 
-  function handleOpen(bio: AdminBiographyRow) {
-    setSectionsLoaded(false);
-    setSections([]);
-    loadSections(bio.id);
-  }
-
-  async function logAction(actionType: string, targetId: string, details: Record<string, unknown>) {
-    try {
-      await supabase.from('admin_action_log').insert({
-        performed_by: user!.id,
-        action_type: actionType,
-        target_type: 'biography',
-        target_id: targetId,
-        details,
-      });
-    } catch {
-    }
-  }
-
-  async function extendDeadline() {
+  async function performAction(action: Exclude<AdminBiographyAction, 'claim_review' | 'approve' | 'reject'>) {
     if (!biography) return;
     setSaving(true);
     try {
-      await runAdminBiographyAction(biography.id, 'extend_deadline');
-      await logAction('extend_deadline', biography.id, {});
-      toast({ title: t.admin.bioActionSuccess });
-      onRefresh();
-    } catch {
-      toast({ title: t.toast.requestFailed, variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function performAction(action: ConfirmAction) {
-    if (!biography || !action || !user) return;
-    setSaving(true);
-    try {
-      if (action === 'freeze' || action === 'unfreeze') {
-        const isFreezing = action === 'freeze';
-        await runAdminBiographyAction(biography.id, isFreezing ? 'freeze' : 'unfreeze');
-        const notifyMsg = isFreezing ? t.admin.bioNotifyFrozen : t.admin.bioNotifyUnfrozen;
-        void sendAuthorEmailFromClient({
-          notificationMessage: notifyMsg,
-          userId: biography.author_id,
-          email: biography.author_email,
-          templateId: isFreezing ? 'admin_bio_frozen' : 'admin_bio_unfrozen',
-          biographyId: biography.id,
-        });
-        await logAction(action, biography.id, { is_frozen: isFreezing });
-        toast({ title: t.admin.bioActionSuccess });
-        onRefresh();
-        return;
-      }
-
-      const oldStatus = biography.status;
-      let newStatus = '';
-      let notifyMsg = '';
-
-      switch (action) {
-        case 'force_publish':
-          newStatus = 'published';
-          notifyMsg = t.admin.bioNotifyForcePublished;
-          break;
-        case 'set_draft':
-          newStatus = 'draft';
-          notifyMsg = t.admin.bioNotifySetDraft;
-          break;
-        case 'remove':
-          newStatus = 'removed';
-          notifyMsg = t.admin.bioNotifyRemoved;
-          break;
-        case 'restore':
-          newStatus = 'draft';
-          notifyMsg = t.admin.bioNotifyRestored;
-          break;
-      }
-
-      await runAdminBiographyAction(biography.id, action);
-
-      const adminTemplateByAction: Partial<Record<NonNullable<ConfirmAction>, EmailTemplateId>> = {
-        force_publish: 'admin_bio_force_published',
-        set_draft: 'admin_bio_set_draft',
-        remove: 'admin_bio_removed',
-        restore: 'admin_bio_restored',
-      };
-      const adminTemplate = adminTemplateByAction[action];
-      if (adminTemplate) {
-        void sendAuthorEmailFromClient({
-          notificationMessage: notifyMsg,
-          userId: biography.author_id,
-          email: biography.author_email,
-          templateId: adminTemplate,
-          biographyId: biography.id,
-        });
-      }
-
-      await logAction(action, biography.id, { old_status: oldStatus, new_status: newStatus });
-
-      toast({ title: t.admin.bioActionSuccess });
+      const { notified } = await runAdminBiographyAction(biography.id, action);
+      if (notified) toast.success(t.admin.bioActionSuccess);
+      else toast.error(t.admin.reviewNotifyError);
       onRefresh();
     } catch (err: unknown) {
-      const msg =
-        err && typeof err === 'object' && 'message' in err
-          ? String((err as { message: string }).message)
-          : '';
-      toast({ title: t.admin.bioActionError, description: msg || undefined, variant: 'destructive' });
+      const reason = blockedReason(t, err instanceof AdminBiographyActionError ? err.code : null);
+      toast.error(reason ?? t.admin.bioActionError, {
+        description: reason || !(err instanceof Error) ? undefined : err.message,
+      });
     } finally {
       setSaving(false);
       setConfirmAction(null);
@@ -276,10 +154,7 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
       >
         <SheetContent
           className="w-full sm:max-w-lg overflow-y-auto"
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            if (biography) handleOpen(biography);
-          }}
+          onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <SheetHeader className="mb-6">
             <SheetTitle className="font-serif text-xl">{t.admin.bioPanelTitle}</SheetTitle>
@@ -306,7 +181,7 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
                   </InfoRow>
                   <InfoRow label={t.admin.bioPanelStatus}>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <StatusBadge status={biography.status} />
+                      <BiographyStatusBadge status={biography.status} />
                       {biography.is_frozen && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs tone-info">
                           <Snowflake className="h-3 w-3" />
@@ -343,18 +218,18 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
                 <h3 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
                   {t.admin.bioPanelSection2}
                 </h3>
-                {sections.length === 0 ? (
+                {blocks.length === 0 ? (
                   <p className="text-sm text-muted-foreground italic">{t.admin.bioPanelNoContent}</p>
                 ) : (
                   <div className="space-y-3">
-                    {sections.map((s) => (
-                      <div key={s.section_name} className="rounded-lg border border-border bg-muted/20 p-3">
+                    {blocks.slice(0, PREVIEW_BLOCKS).map((block) => (
+                      <div key={block.key} className="rounded-lg border border-border bg-muted/20 p-3">
                         <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wide">
-                          {s.section_name}
+                          {blockLabel(block.key, t)}
                         </p>
                         <p className="text-sm text-foreground line-clamp-4 leading-relaxed">
-                          {s.content.slice(0, 500)}
-                          {s.content.length > 500 && '…'}
+                          {block.text.slice(0, 500)}
+                          {block.text.length > 500 && '…'}
                         </p>
                       </div>
                     ))}
@@ -397,17 +272,6 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
                       {t.admin.bioActionSetDraft}
                     </Button>
                   )}
-                  {biography.status === 'draft' && (
-                    <Button
-                      variant="outline"
-                      className="justify-start gap-2 border-brand-mustardDark/40 text-brand-ink hover:bg-brand-mustardLight/40 dark:border-brand-mustardDark/50 dark:text-brand-beigeLight dark:hover:bg-brand-mustardDark/25"
-                      onClick={() => setConfirmAction('set_draft')}
-                      disabled={true}
-                      style={{ display: 'none' }}
-                    >
-                      {t.admin.bioActionSetDraft}
-                    </Button>
-                  )}
                   {biography.status !== 'removed' && (
                     <Button
                       variant="outline"
@@ -428,11 +292,21 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
                       {t.admin.bioActionRestore}
                     </Button>
                   )}
+                  {biography.status === 'revision_overdue' && (
+                    <Button
+                      variant="outline"
+                      className="justify-start gap-2"
+                      onClick={() => void performAction('reopen_revision')}
+                      disabled={saving}
+                    >
+                      {t.admin.bioActionReopenRevision}
+                    </Button>
+                  )}
                   {completionApplies(biography) && (
                     <Button
                       variant="outline"
                       className="justify-start gap-2"
-                      onClick={() => void extendDeadline()}
+                      onClick={() => void performAction('extend_deadline')}
                       disabled={saving}
                     >
                       {t.admin.bioActionExtendDeadline}
@@ -484,7 +358,7 @@ export function BiographyDetailPanel({ biography, onClose, onRefresh }: Biograph
             <AlertDialogCancel disabled={saving}>{t.admin.bioActionCancel}</AlertDialogCancel>
             <AlertDialogAction
               disabled={saving}
-              onClick={() => performAction(confirmAction)}
+              onClick={() => confirmAction && void performAction(confirmAction)}
             >
               {saving ? '…' : t.admin.bioActionConfirm}
             </AlertDialogAction>

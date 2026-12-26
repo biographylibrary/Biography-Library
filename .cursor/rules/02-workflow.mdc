@@ -4,10 +4,10 @@ alwaysApply: true
 ---
 
 ## Git
-- Branch deploy produzione: `main` (push → GitHub Actions → Jelastic). Branch di lavoro: `main-sync` o feature branch.
+- Branch deploy produzione: `main` (push → GitHub Actions → Jelastic). Si lavora su rami brevi creati da `main`.
 - Integrazione in `main` sempre via PR; **mai push diretto su `main`**.
 - Convenzione commit: `feat:`, `fix:`, `docs:`, `refactor:` + descrizione breve.
-- Prima di ogni commit: `npm run typecheck && npm run build` (e `npm run lint` se tocca UI).
+- Prima di ogni commit: `npm run check && npm run build`.
 
 ## Database
 - Ogni modifica schema = nuovo file in `supabase/migrations/` con timestamp e commento SQL.

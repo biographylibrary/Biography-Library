@@ -1,27 +1,11 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { eraseNotice, versionToErase, type StoredVersion } from '@/lib/erase-prior-content';
 import { buildIndexJson, type ArchiveVersionEntry } from '@/lib/archive-package';
 import { BIOGRAPHY_FILES, biographyFilePath, type BiographyFileKind } from '@/lib/biography-files';
 import { CLEARED_FILE_COLUMNS } from '@/lib/server/publication-text';
+import { writeModerationMessage } from '@/lib/server/moderation-register';
+import type { AnyClient } from '@/lib/server/service-client';
+import { listFiles } from '@/lib/server/user-files';
 import { toCanonical } from '@/lib/um-id';
-
-type AnyClient = SupabaseClient<any, any, any>;
-
-async function listKeys(svc: AnyClient, prefix: string): Promise<string[]> {
-  const { data, error } = await svc.storage.from('archive').list(prefix);
-  if (error || !data) return [];
-  const keys: string[] = [];
-  for (const item of data) {
-    if (!item.name) continue;
-    const path = `${prefix}/${item.name}`;
-    if (item.id == null) {
-      keys.push(...(await listKeys(svc, path)));
-    } else {
-      keys.push(path);
-    }
-  }
-  return keys;
-}
 
 export async function erasePriorContent(
   svc: AnyClient,
@@ -70,7 +54,7 @@ export async function erasePriorContent(
   if (target != null && bio.um_id) {
     const canonical = toCanonical(bio.um_id as string);
     const prefix = `${canonical}/v${target}`;
-    const keys = await listKeys(svc, prefix);
+    const keys = await listFiles(svc, { bucket: 'archive', path: prefix });
     if (keys.length > 0) {
       const { error } = await svc.storage.from('archive').remove(keys);
       if (error) throw new Error(error.message);
@@ -124,14 +108,12 @@ export async function erasePriorContent(
   const lang = ((bio.record_language_tag as string | null) || 'en')
     .split('-')[0]
     .toLowerCase();
-  const { error: msgErr } = await svc.from('moderation_messages').insert({
-    report_id: report.id,
-    sender_id: senderId,
-    recipient_id: (report.reporter_id as string | null) ?? null,
-    is_internal: false,
+  await writeModerationMessage(svc, {
+    reportId: report.id as string,
+    senderId,
+    recipientId: report.reporter_id as string | null,
     message: eraseNotice(lang, removed),
   });
-  if (msgErr) throw new Error(msgErr.message);
 
   return { removed, version: target };
 }

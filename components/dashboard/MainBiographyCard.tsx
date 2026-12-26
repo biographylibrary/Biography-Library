@@ -1,149 +1,32 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { Lock, Users, Globe, Clock, CircleAlert as AlertCircle, Calendar as CalendarIcon, Trophy, Star, PartyPopper, BookOpen, Trash2, StickyNote, SquareCheck as CheckSquare, ChevronRight } from 'lucide-react';
+import { BookOpen, Trash2 } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { useTranslation } from '@/lib/i18n/i18n-context';
-import { supabase } from '@/lib/supabase';
-import { BIOGRAPHY_SECTIONS, type BiographyContent, lastBiographyEditorModeStorageKey } from '@/lib/editor-constants';
-import { isAuthorTextEditableStatus } from '@/lib/publication-state';
-import { getSectionTitle } from '@/lib/section-titles';
+import { isAuthorTextEditableStatus, type BiographyPublicationStatus } from '@/lib/publication-state';
 import type { Biography } from '@/lib/biographies';
-import { GlobalNotesPanel } from '@/components/editor/GlobalNotesPanel';
 import { CompletionCard } from '@/components/dashboard/CompletionCard';
 import { ModeChoice } from '@/components/dashboard/ModeChoice';
 import { ChapterCooldownBanner } from '@/components/dashboard/ChapterCooldownBanner';
-import { format, isPast, isToday } from 'date-fns';
-import { it, de, fr, enUS } from 'date-fns/locale';
-import { cn } from '@/lib/utils';
-
-const GLOBAL_SECTION_KEY = '__global__';
 
 interface MainBiographyCardProps {
   biography: Biography | null;
   userName: string;
-  userId: string;
   onDeleteClick?: () => void;
   /** La biografia è cambiata: chi la mostra la rilegge. */
   onChanged: () => void;
   onCreateClick?: () => void;
 }
 
-interface GlobalNote {
-  id: string;
-  content: string;
-  created_at: string;
-}
-
-interface GlobalTodo {
-  id: string;
-  description: string;
-  priority: 'low' | 'medium' | 'high';
-  due_date: string | null;
-  is_completed: boolean;
-}
-
-interface ConversationCheckpoint {
-  id: string;
-  biography_id: string;
-  section: string;
-  questions_completed: number;
-  updated_at: string;
-}
-
-export function MainBiographyCard({ biography, userName, userId, onDeleteClick, onChanged, onCreateClick }: MainBiographyCardProps) {
-  const { t, language } = useTranslation();
-  const [globalNotes, setGlobalNotes] = useState<GlobalNote[]>([]);
-  const [globalTodos, setGlobalTodos] = useState<GlobalTodo[]>([]);
-  const [pendingConversation, setPendingConversation] = useState<ConversationCheckpoint | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [showGlobalNotesPanel, setShowGlobalNotesPanel] = useState(false);
-  const [globalNotesCount, setGlobalNotesCount] = useState(0);
-  const [globalTodosCount, setGlobalTodosCount] = useState(0);
-  const [showSectionProgressBlock, setShowSectionProgressBlock] = useState(false);
-
-  const dateLocales = {
-    en: enUS,
-    it: it,
-    fr: fr,
-    de: de,
-  };
-
-  useEffect(() => {
-    const loadData = async () => {
-      if (!biography) {
-        setIsLoading(false);
-        return;
-      }
-
-      const [notesResult, todosResult, checkpointResult] = await Promise.all([
-        supabase
-          .from('section_notes')
-          .select('id, content, created_at')
-          .eq('biography_id', biography.id)
-          .eq('section', GLOBAL_SECTION_KEY)
-          .order('created_at', { ascending: false })
-          .limit(1),
-        supabase
-          .from('section_todos')
-          .select('id, description, priority, due_date, is_completed')
-          .eq('biography_id', biography.id)
-          .eq('section', GLOBAL_SECTION_KEY)
-          .eq('is_completed', false)
-          .order('created_at', { ascending: false })
-          .limit(1),
-        supabase
-          .from('conversation_checkpoints')
-          .select('*')
-          .eq('user_id', userId)
-          .eq('biography_id', biography.id)
-          .order('updated_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ]);
-
-      if (notesResult.data) setGlobalNotes(notesResult.data);
-      if (todosResult.data) setGlobalTodos(todosResult.data);
-      if (checkpointResult.data) setPendingConversation(checkpointResult.data);
-
-      setIsLoading(false);
-    };
-
-    loadData();
-  }, [biography, userId]);
-
-  useEffect(() => {
-    if (!biography) {
-      setShowSectionProgressBlock(false);
-      return;
-    }
-    if (biography.biography_mode !== 'sections') {
-      setShowSectionProgressBlock(false);
-      return;
-    }
-    if (!isAuthorTextEditableStatus(biography.status)) {
-      setShowSectionProgressBlock(false);
-      return;
-    }
-    let last: string | null = null;
-    try {
-      last = localStorage.getItem(lastBiographyEditorModeStorageKey(biography.id));
-    } catch {
-      setShowSectionProgressBlock(true);
-      return;
-    }
-    setShowSectionProgressBlock(last !== 'freeflow');
-  }, [biography]);
+export function MainBiographyCard({ biography, userName, onDeleteClick, onChanged, onCreateClick }: MainBiographyCardProps) {
+  const { t } = useTranslation();
 
   const getTimeBasedGreeting = () => {
     const hour = new Date().getHours();
@@ -152,132 +35,26 @@ export function MainBiographyCard({ biography, userName, userId, onDeleteClick, 
     return t.coach.goodEvening;
   };
 
-  const getPrivacyIcon = (visibility: string) => {
-    switch (visibility) {
-      case 'private': return { icon: Lock, text: t.dashboard.private };
-      case 'link-only': return { icon: Users, text: t.dashboard.family };
-      case 'public': return { icon: Globe, text: t.dashboard.public };
-      default: return { icon: Lock, text: t.dashboard.private };
-    }
+  const visibilityText: Record<Biography['visibility'], string> = {
+    private: t.dashboard.private,
+    'link-only': t.dashboard.family,
+    public: t.dashboard.public,
   };
 
-  const getStatusBadgeConfig = (status: string) => {
-    switch (status) {
-      case 'sections_complete':
-        return { text: t.dashboard.sectionsComplete, className: 'tone-success' };
-      case 'final_version':
-        return { text: t.dashboard.finalVersion, className: 'tone-success' };
-      case 'published':
-        return { text: t.dashboard.statusPublished, className: 'tone-info' };
-      case 'under_review':
-        return { text: t.dashboard.statusUnderReview, className: 'tone-warning' };
-      case 'pdf_draft':
-        return { text: t.dashboard.statusPdfDraft, className: 'tone-warning' };
-      case 'locked_pending_screening':
-        return {
-          text: t.dashboard.statusLockedPendingScreening,
-          className: 'tone-info',
-        };
-      case 'removed':
-        return { text: t.dashboard.statusRemoved, className: 'tone-danger' };
-      case 'suspended_pending_verification':
-        return { text: t.dashboard.statusSuspendedPendingVerification, className: 'tone-danger' };
-      case 'revision_requested':
-        return { text: t.dashboard.statusRevisionRequested, className: 'tone-warning' };
-      case 'revision_pending_review':
-        return { text: t.dashboard.statusRevisionPendingReview, className: 'tone-warning' };
-      case 'revision_overdue':
-        return { text: t.dashboard.statusRevisionOverdue, className: 'tone-danger' };
-      default:
-        return { text: t.dashboard.draft, className: 'tone-warning' };
-    }
+  const statusText: Record<BiographyPublicationStatus, string> = {
+    draft: t.dashboard.draft,
+    sections_complete: t.dashboard.sectionsComplete,
+    final_version: t.dashboard.finalVersion,
+    pdf_draft: t.dashboard.statusPdfDraft,
+    locked_pending_screening: t.dashboard.statusLockedPendingScreening,
+    under_review: t.dashboard.statusUnderReview,
+    published: t.dashboard.statusPublished,
+    removed: t.dashboard.statusRemoved,
+    suspended_pending_verification: t.dashboard.statusSuspendedPendingVerification,
+    revision_requested: t.dashboard.statusRevisionRequested,
+    revision_pending_review: t.dashboard.statusRevisionPendingReview,
+    revision_overdue: t.dashboard.statusRevisionOverdue,
   };
-
-  const calculateProgress = () => {
-    if (!biography || !biography.content || typeof biography.content !== 'object') return 0;
-    const content = biography.content as BiographyContent;
-    const completedSections = Object.values(content).filter(section =>
-      section?.text?.trim().length > 500
-    ).length;
-    return Math.min(Math.round((completedSections / BIOGRAPHY_SECTIONS.length) * 100), 100);
-  };
-
-  const getProgressColor = (percentage: number) => {
-    return '#DDCF88';
-  };
-
-  const getTotalWords = () => {
-    if (!biography || !biography.content || typeof biography.content !== 'object') return 0;
-    const content = biography.content as BiographyContent;
-    return Object.values(content).reduce((sum, section) => {
-      const words = section?.text?.trim().split(/\s+/).filter(w => w.length > 0).length || 0;
-      return sum + words;
-    }, 0);
-  };
-
-  const getMilestones = () => {
-    const totalWords = getTotalWords();
-    const progress = calculateProgress();
-    const milestones = [];
-    if (totalWords >= 100) milestones.push({ icon: PartyPopper, label: t.coach.firstHundredWords });
-    if (progress >= 25) milestones.push({ icon: Star, label: t.coach.firstSectionComplete });
-    if (progress >= 100) milestones.push({ icon: Trophy, label: t.coach.biographyComplete });
-    return milestones;
-  };
-
-  const getSmartSuggestion = () => {
-    if (!biography) return { message: t.coach.readyToStart, type: 'new-user' as const };
-
-    const totalWords = getTotalWords();
-    if (totalWords === 0) return { message: t.coach.readyToStart, type: 'new-user' as const };
-
-    if (pendingConversation && !isLoading) {
-      return {
-        message: t.coach.conversationPending,
-        type: 'pending-conversation' as const,
-        section: pendingConversation.section,
-      };
-    }
-
-    if (biography.content) {
-      const content = biography.content as BiographyContent;
-      const sections = Object.entries(content);
-      for (const [key, section] of sections) {
-        const wordCount = section?.text?.trim().split(/\s+/).filter(w => w.length > 0).length || 0;
-        if (wordCount >= 250 && wordCount < 500) {
-          const sectionTitle = getSectionTitle(key, language);
-          return {
-            message: (t.coach.almostDone || 'You\'re almost done with {section}! Want to finish it?').replace('{section}', sectionTitle),
-            type: 'almost-done' as const,
-            section: key,
-          };
-        }
-      }
-    }
-
-    return { message: t.coach.continueWriting, type: 'continue' as const };
-  };
-
-  const isDueDateOverdue = (dueDate: string | null) => {
-    if (!dueDate) return false;
-    return isPast(new Date(dueDate)) && !isToday(new Date(dueDate));
-  };
-
-  const getPriorityBadgeClass = (priority: string) => {
-    const map: Record<string, string> = {
-      low: 'tone-info',
-      medium: 'tone-warning',
-      high: 'tone-danger',
-    };
-    return map[priority] || map.medium;
-  };
-
-  const greeting = getTimeBasedGreeting();
-  const progress = calculateProgress();
-  const milestones = getMilestones();
-  const suggestion = getSmartSuggestion();
-  const hasNotesOrTodos = globalNotes.length > 0 || globalTodos.length > 0;
-  const totalCount = globalNotesCount + globalTodosCount;
 
   if (!biography) {
     return (
@@ -290,10 +67,7 @@ export function MainBiographyCard({ biography, userName, userId, onDeleteClick, 
           {t.dashboard.noBiographiesSubtitle}
         </p>
         {onCreateClick && (
-          <Button
-            onClick={onCreateClick}
-            className="gap-2 min-h-[44px] px-6 bg-[#121212] hover:bg-[#121212]/90 text-[#FDFBF7]"
-          >
+          <Button onClick={onCreateClick} className="gap-2 min-h-[44px] px-6">
             <BookOpen className="h-5 w-5" />
             <span>{t.dashboard.startWriting}</span>
           </Button>
@@ -301,9 +75,6 @@ export function MainBiographyCard({ biography, userName, userId, onDeleteClick, 
       </div>
     );
   }
-
-  const privacyInfo = getPrivacyIcon(biography.visibility);
-  const PrivacyIcon = privacyInfo.icon;
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 bg-transparent rounded-2xl">
@@ -313,25 +84,25 @@ export function MainBiographyCard({ biography, userName, userId, onDeleteClick, 
           <div className="block sm:hidden"><Logo height={70} /></div>
         </div>
         <h1 className="text-2xl sm:text-3xl text-center">
-          {greeting}, {userName}!
+          {getTimeBasedGreeting()}, {userName}!
         </h1>
       </div>
 
       <div className="space-y-6">
         <div>
-          <div className="relative flex items-center justify-center gap-2 mb-3 w-full">
+          <div className="relative flex items-center justify-center gap-2 mb-3 w-full min-h-11 px-11">
             <BookOpen className="h-5 w-5 shrink-0" />
             <h2 className="text-lg leading-5 text-center break-words line-clamp-4">
               {biography.title || t.dashboard.untitledBiography}
             </h2>
-            {!showSectionProgressBlock && onDeleteClick && (
+            {onDeleteClick && (
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
                       type="button"
                       onClick={onDeleteClick}
-                      className="absolute right-0 text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-destructive transition-colors"
                       aria-label={t.deleteDialog.deleteBiographyLink}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -346,7 +117,7 @@ export function MainBiographyCard({ biography, userName, userId, onDeleteClick, 
           </div>
 
           <p className="text-base text-center text-muted-foreground mb-6">
-            {getStatusBadgeConfig(biography.status).text}. {privacyInfo.text}.
+            {statusText[biography.status]}. {visibilityText[biography.visibility]}.
           </p>
           {biography.status === 'under_review' && (
             <p className="text-sm text-center mb-4">{t.dashboard.underReviewMessage}</p>

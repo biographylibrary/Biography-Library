@@ -7,15 +7,10 @@ import { EchoPanelBar, type EchoPanelSize } from './EchoPanelBar';
 import { EchoAiDisabledNotice } from './EchoAiDisabledNotice';
 import { EditorPeek } from './EditorPeek';
 import { useTranslation } from '@/lib/i18n/i18n-context';
-import { BIOGRAPHY_SECTIONS } from '@/lib/editor-constants';
-import { Button } from '@/components/ui/button';
-import { CircleCheck as CheckCircle2, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { IconHint } from '@/components/ui/icon-hint';
 
 interface GuidedSectionWorkspaceProps {
   biographyId: string;
-  activeSection: string;
   sectionText: string;
   onSectionTextChange: (html: string) => void;
   editorFontSize?: number;
@@ -34,10 +29,6 @@ interface GuidedSectionWorkspaceProps {
   aiLoading?: boolean;
   onGrammarCheck?: () => void;
   grammarUnavailable?: string | null;
-  onMarkComplete?: () => void;
-  isCompleted?: boolean;
-  /** One sheet: no preset section title above the text. */
-  documentMode?: boolean;
   /** False sulle edizioni: nessun pannello Echo sotto il foglio. */
   showEcho?: boolean;
   highlightChange?: { id: number; text: string } | null;
@@ -46,7 +37,6 @@ interface GuidedSectionWorkspaceProps {
 
 export function GuidedSectionWorkspace({
   biographyId,
-  activeSection,
   sectionText,
   onSectionTextChange,
   editorFontSize,
@@ -60,9 +50,6 @@ export function GuidedSectionWorkspace({
   aiLoading,
   onGrammarCheck,
   grammarUnavailable = null,
-  onMarkComplete,
-  isCompleted = false,
-  documentMode = false,
   showEcho = true,
   highlightChange,
   undoLastChange,
@@ -78,11 +65,6 @@ export function GuidedSectionWorkspace({
     return () => window.removeEventListener(OPEN_ECHO_PANEL_EVENT, open);
   }, [showEcho]);
 
-  const sectionTitle =
-    t.sectionTitles[activeSection as keyof typeof t.sectionTitles] ||
-    BIOGRAPHY_SECTIONS.find((s) => s.key === activeSection)?.title ||
-    activeSection;
-
   const echoBar = (
     <EchoPanelBar
       title={t.echo.assistantBar}
@@ -95,54 +77,6 @@ export function GuidedSectionWorkspace({
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {!documentMode && (
-      <div className="flex items-center justify-between px-3 h-12 border-b border-border shrink-0 gap-2">
-        <h2
-          className="truncate flex-1 min-w-0 text-primary"
-          style={{
-            fontFamily: "'Noto Serif', Georgia, serif",
-            fontWeight: 400,
-            fontSize: '1.0625rem',
-            lineHeight: '1.2',
-            fontSynthesis: 'none',
-          }}
-        >
-          {sectionTitle}
-        </h2>
-        {!isPublished && onMarkComplete && (
-            <IconHint
-              label={isCompleted ? t.status.markIncomplete : t.status.markComplete}
-              maxWidth={639}
-            >
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={cn(
-                'h-8 gap-1 shrink-0 text-xs px-2.5 border bg-transparent',
-                'text-brand-ink border-brand-ink',
-                'active:bg-brand-blue active:border-brand-blue/60 active:text-brand-ink',
-                'dark:text-brand-beigeLight dark:border-brand-beigeLight/30',
-                'dark:active:bg-brand-blue/30 dark:active:border-brand-blue/40',
-                isCompleted && 'border-primary/60 text-primary'
-              )}
-              onClick={onMarkComplete}
-              title={isCompleted ? t.status.sectionCompletedHint : t.status.markCompleteWhenFinished}
-            >
-              {isCompleted ? (
-                <RotateCcw className="h-3.5 w-3.5" />
-              ) : (
-                <CheckCircle2 className="h-3.5 w-3.5" />
-              )}
-              <span className="hidden sm:inline">
-                {isCompleted ? t.status.markIncomplete : t.status.markComplete}
-              </span>
-            </Button>
-            </IconHint>
-          )}
-      </div>
-      )}
-
       <div
         data-tour-id="edit-section-btn"
         className="flex-1 min-h-0 overflow-hidden"
@@ -188,8 +122,6 @@ export function GuidedSectionWorkspace({
           {aiEnabled === true ? (
             <EchoChat
               className={cn('min-h-0', echoOpen ? 'flex-1' : 'hidden')}
-              headerLayout="horizontal"
-              showOrb
               fontSize={editorFontSize ?? 15}
               onGrammarCheck={isPublished ? undefined : onGrammarCheck}
               grammarLoading={aiLoading}

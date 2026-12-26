@@ -9,7 +9,7 @@ vi.mock('@/lib/server/analysis-jobs', () => ({
     (sweepStaleAnalysisJobs as (...x: unknown[]) => Promise<unknown>)(...a),
 }));
 
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
+vi.mock('@/lib/server/service-client', () => ({
   buildServiceClient: () => buildServiceClient(),
 }));
 

@@ -90,11 +90,18 @@ type EditionSpec = {
   translation_of?: string;
 };
 
+/** Il contenitore delle foto è privato: un indirizzo pubblico, come in produzione, non si apre. */
+const privateBucketFetch = vi.fn(async () => {
+  throw new Error('public_url_of_private_bucket');
+});
+
 function makeClient(input: {
   originalId: string;
   versions: Array<Record<string, unknown>>;
   editions?: EditionSpec[];
-  media?: Array<{ id: string; file_url: string; file_name: string | null; caption: string | null }>;
+  media?: Array<{ id: string; file_url: string; file_name: string | null; caption: string | null; user_id: string; biography_id: string }>;
+  /** Il contenitore delle foto risponde con un errore */
+  photosUnavailable?: boolean;
   editionCaptions?: Record<string, Array<{ media_id: string; caption: string }>>;
   listNonEmpty?: boolean;
   slug?: string;
@@ -184,7 +191,8 @@ function makeClient(input: {
                           published_at: e.published_at,
                         })),
                       ];
-                    return Promise.resolve({ data: rows, error: null });
+                    const page = { order: () => page, limit: async () => ({ data: rows, error: null }) };
+                    return page;
                   }
                   if (col === 'translation_of') {
                     const originalId = value;
@@ -349,6 +357,10 @@ function makeClient(input: {
               uploaded.push({ path, bytes: Buffer.from(bytes) });
               return { error: null };
             },
+            async download(path: string) {
+              if (input.photosUnavailable) return { data: null, error: { message: '503' } };
+              return { data: new Blob([path]), error: null };
+            },
             async remove(paths: string[]) {
               removed.push(...paths);
               return { error: null };
@@ -384,13 +396,7 @@ describe('syncArchivePackage — edizioni', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(FIXED_ISO));
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        arrayBuffer: async () => new ArrayBuffer(4),
-      }))
-    );
+    vi.stubGlobal('fetch', privateBucketFetch);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -513,7 +519,9 @@ describe('syncArchivePackage — edizioni', () => {
       media: [
         {
           id: 'm1',
-          file_url: 'https://example.test/a.jpg',
+          file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/orig-1/a.jpg',
+          user_id: 'owner-1',
+          biography_id: 'orig-1',
           file_name: 'a.jpg',
           caption: 'originale',
         },
@@ -588,7 +596,9 @@ describe('syncArchivePackage — edizioni', () => {
       media: [
         {
           id: 'm1',
-          file_url: 'https://example.test/a.jpg',
+          file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/orig-1/a.jpg',
+          user_id: 'owner-1',
+          biography_id: 'orig-1',
           file_name: 'a.jpg',
           caption: 'didascalia originale',
         },
@@ -715,13 +725,7 @@ describe('syncDueArchivePackages — edizioni mancanti', () => {
   it('un originale che fallisce non ferma il deposito degli altri', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(FIXED_ISO));
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        arrayBuffer: async () => new ArrayBuffer(4),
-      }))
-    );
+    vi.stubGlobal('fetch', privateBucketFetch);
 
     const versionsByBio: Record<string, Array<Record<string, unknown>>> = {
       'orig-fail': [],
@@ -763,13 +767,7 @@ describe('syncDueArchivePackages — edizioni mancanti', () => {
   it('edizione pendente il cui pacchetto non si carica: gli altri originali partono comunque', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(FIXED_ISO));
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        arrayBuffer: async () => new ArrayBuffer(4),
-      }))
-    );
+    vi.stubGlobal('fetch', privateBucketFetch);
 
     const versionsByBio: Record<string, Array<Record<string, unknown>>> = {
       'orig-bad-ed': [
@@ -852,13 +850,7 @@ describe('syncArchivePackage — guardie di integrità', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(FIXED_ISO));
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        arrayBuffer: async () => new ArrayBuffer(4),
-      }))
-    );
+    vi.stubGlobal('fetch', privateBucketFetch);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -893,7 +885,7 @@ describe('syncArchivePackage — guardie di integrità', () => {
     expect(inserted).toHaveLength(0);
   });
 
-  const photo = { id: 'm1', file_url: 'https://example.test/a.jpg', file_name: 'a.jpg', caption: null };
+  const photo = { id: 'm1', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/orig-1/a.jpg', file_name: 'a.jpg', caption: null, user_id: 'owner-1', biography_id: 'orig-1' };
 
   it('le biografie dimostrative non entrano in archivio, i titoli simili sì', async () => {
     const demo = makeClient({ originalId: 'orig-1', versions: [], slug: 'demo-mia-storia-it' });
@@ -908,12 +900,16 @@ describe('syncArchivePackage — guardie di integrità', () => {
   });
 
   it('una foto non scaricabile ferma il deposito: niente copia incompleta', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503 })));
-    const { client, uploaded, inserted } = makeClient({ originalId: 'orig-1', versions: [], media: [photo] });
+    const { client, uploaded, inserted } = makeClient({
+      originalId: 'orig-1',
+      versions: [],
+      media: [photo],
+      photosUnavailable: true,
+    });
 
     await expect(
       syncArchivePackage(client as never, 'orig-1', 'publication')
-    ).rejects.toThrow('archive_media_unavailable:m1:503');
+    ).rejects.toThrow('archive_media_unavailable:m1:photo_download_failed: 503');
     expect(uploaded).toHaveLength(0);
     expect(inserted).toHaveLength(0);
   });
@@ -939,13 +935,7 @@ describe('syncArchivePackage — contenuto biography.<lingua>.md', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(FIXED_ISO));
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        arrayBuffer: async () => new ArrayBuffer(4),
-      }))
-    );
+    vi.stubGlobal('fetch', privateBucketFetch);
   });
   afterEach(() => {
     vi.useRealTimers();

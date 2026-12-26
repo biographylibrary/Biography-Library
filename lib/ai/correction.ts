@@ -1,6 +1,8 @@
 import { extractJson, getLangName, repairJsonStrings } from '@/lib/ai/grammar';
 import { fillSentences, splitSentences } from '@/lib/story/sentences';
 
+export { correctionModelChain } from '@/lib/agents/models';
+
 /**
  * Correzione chiesta a voce dall'autore («Racconta»). Il modello riceve il brano a frasi
  * numerate e riscrive per intero solo quelle da cambiare: le altre restano identiche per
@@ -14,17 +16,6 @@ export const CORRECTION_TEXT_MAX_CHARS = 16_000;
 
 /** Un nome da cambiare può toccare molte frasi, e ognuna torna per intero. */
 export const CORRECTION_MAX_TOKENS = 6000;
-
-/**
- * Provati con chiamate vere: Gemma esegue tutte le richieste della stessa frase detta a
- * voce, Apertus (primo per la grammatica) spesso ne esegue una sola.
- */
-export function correctionModelChain(): string[] {
-  const primary = process.env.INFOMANIAK_AI_MODEL_PRIMARY ?? 'google/gemma-4-31B-it';
-  const fallback =
-    process.env.INFOMANIAK_AI_MODEL_FALLBACK ?? 'mistralai/Mistral-Small-4-119B-2603';
-  return Array.from(new Set([primary, fallback]));
-}
 
 export function buildCorrectionPrompt(
   context: string,

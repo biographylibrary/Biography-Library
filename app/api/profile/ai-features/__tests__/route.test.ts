@@ -34,7 +34,7 @@ beforeEach(() => {
   purgeHub.mockReset();
   purgeHub.mockResolvedValue(undefined);
   db = createFakeDb({
-    profiles: [{ id: 'user-1', ai_features_enabled: true }],
+    profiles: [{ id: 'user-1', ai_features_enabled: true, account_status: 'active', role: 'user' }],
     biographies: [
       { id: 'bio-1', user_id: 'user-1' },
       { id: 'bio-2', user_id: 'user-1' },
@@ -89,5 +89,12 @@ describe('POST /api/profile/ai-features', () => {
     expect(db.tables.profiles[0].ai_features_enabled).toBe(true);
     expect(purge).not.toHaveBeenCalled();
     expect(purgeHub).not.toHaveBeenCalled();
+  });
+
+  it('un account sospeso non le accende, ma può ancora spegnerle', async () => {
+    Object.assign(db.tables.profiles[0], { account_status: 'suspended', ai_features_enabled: false });
+    expect((await POST(req({ enabled: true }))).status).toBe(403);
+    expect(db.tables.profiles[0].ai_features_enabled).toBe(false);
+    expect((await POST(req({ enabled: false }))).status).toBe(200);
   });
 });

@@ -6,8 +6,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { stopOnProduction } from './lib/dev-only.mjs';
 
 const BIOGRAPHY_ID =
   process.argv[2]?.trim() || '204ddb9f-831a-432f-8506-a68bb2b124d8';
@@ -23,20 +22,6 @@ const SECTIONS = [
   { key: 'passions', title: 'Passioni e Hobby' },
   { key: 'legacy', title: 'Eredità e Pensieri Finali' },
 ];
-
-function loadEnv() {
-  const envPath = resolve(process.cwd(), '.env.local');
-  const raw = readFileSync(envPath, 'utf8');
-  const env = {};
-  for (const line of raw.split('\n')) {
-    const t = line.trim();
-    if (!t || t.startsWith('#')) continue;
-    const i = t.indexOf('=');
-    if (i === -1) continue;
-    env[t.slice(0, i).trim()] = t.slice(i + 1).trim().replace(/^["']|["']$/g, '');
-  }
-  return env;
-}
 
 function paragraph(topic, idx) {
   return (
@@ -149,9 +134,10 @@ async function uploadPhoto(supabase, userId, biographyId, spec, displayOrder) {
 }
 
 async function main() {
-  const env = loadEnv();
-  const url = env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  process.loadEnvFile('.env.local');
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  stopOnProduction(url);
   if (!url || !key) {
     console.error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local');
     process.exit(1);

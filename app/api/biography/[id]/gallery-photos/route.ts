@@ -4,19 +4,10 @@ import {
   resolveBiographyId,
   verifyBiographyViewAccess,
 } from '@/lib/server/biography-view-access';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { signPhotoUrl, type PhotoRow } from '@/lib/server/photo-storage';
+import { buildServiceClient } from '@/lib/server/service-client';
 import { resolveMediaOwnerId, type MediaOwnerClient } from '@/lib/edition-media-owner';
 import { GALLERY_PHOTO_LAYOUTS } from '@/lib/biography-media-constants';
-
-function storagePathFromFileUrl(fileUrl: string): string {
-  try {
-    const parts = new URL(fileUrl).pathname.split('/biography-photos/');
-    if (parts[1]) return decodeURIComponent(parts[1]);
-  } catch {
-    /* ignore */
-  }
-  return fileUrl;
-}
 
 function buildAnonAuthClient(jwt: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -63,7 +54,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
 
     const { data: rows } = await service
       .from('biography_media')
-      .select('id, file_url, caption, layout, display_order')
+      .select('id, file_url, caption, layout, display_order, user_id, biography_id')
       .eq('biography_id', mediaOwnerId)
       .in('layout', [...GALLERY_PHOTO_LAYOUTS])
       .order('display_order', { ascending: true });
@@ -84,29 +75,22 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
 
     const photos = await Promise.all(
       (rows ?? []).map(async (row) => {
-        const r = row as {
-          id: string;
-          file_url: string;
-          caption?: string | null;
-          layout: string;
-        };
-        const storagePath = storagePathFromFileUrl(r.file_url);
-        const { data: signed } = await service.storage
-          .from('biography-photos')
-          .createSignedUrl(storagePath, 3600);
+        const r = row as PhotoRow & { id: string; caption?: string | null; layout: string };
+        const url = await signPhotoUrl(service, r);
+        if (!url) return null;
         const caption = isEdition
           ? editionCaptions.get(r.id)?.trim() || null
           : r.caption?.trim() || null;
         return {
           id: r.id,
-          url: signed?.signedUrl ?? r.file_url,
+          url,
           caption,
           layout: r.layout,
         };
       })
     );
 
-    return NextResponse.json({ photos });
+    return NextResponse.json({ photos: photos.filter((p) => p !== null) });
   } catch (err) {
     console.error('[api/biography/gallery-photos]', err);
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });

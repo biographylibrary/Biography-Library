@@ -8,7 +8,6 @@ import {
   storedToArchiveMarkdown,
   storedToPlainText,
 } from '@/lib/archive-markdown';
-import { stripHtmlTags } from '@/lib/export-utils';
 import { translations } from '@/lib/i18n/translations';
 import { uiLangFromTag } from '@/lib/text-ui-lang';
 
@@ -138,7 +137,7 @@ export function bookPartTitle(
   }
 }
 
-/** Blocchi testo semplice (titolo + corpo con stripHtmlTags). */
+/** Blocchi testo semplice (titolo + corpo). */
 export function formatBookPartsPlainText(
   parts: readonly BookPart[],
   languageTag: string | null | undefined
@@ -147,7 +146,7 @@ export function formatBookPartsPlainText(
   return parts
     .map((part) => {
       const title = bookPartTitle(part.key, languageTag);
-      const body = stripHtmlTags(part.text).trim();
+      const body = storedToPlainText(part.text, { listNumbers: true }).trim();
       const lines = [title, '', body];
       if (part.key === 'epigraph' && part.source?.trim()) {
         lines.push('', `${EM_DASH} ${part.source.trim()}`);

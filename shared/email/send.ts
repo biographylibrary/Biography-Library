@@ -102,5 +102,3 @@ export async function sendTransactionalEmail(params: SendEmailParams): Promise<S
   console.info('[email] sent', { templateId: params.templateId, locale: params.locale });
   return { sent: true, id };
 }
-
-export { renderEmailTemplate, getNotificationMessage } from './render';

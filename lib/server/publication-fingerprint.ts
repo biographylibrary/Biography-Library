@@ -50,6 +50,7 @@ export type GateFailureCode =
   | 'text_changed_since_screening'
   | 'text_changed_since_publication'
   | 'no_screening_record'
+  | 'frozen'
   | 'biography_not_found';
 
 export const GATE_FAILURE_MESSAGES: Record<GateFailureCode, string> = {
@@ -61,6 +62,7 @@ export const GATE_FAILURE_MESSAGES: Record<GateFailureCode, string> = {
     'Il testo non è più quello che era stato pubblicato: non è stato ripristinato. Rilancia lo screening oppure usa la pubblicazione forzata.',
   no_screening_record:
     'Per questa scheda non c\'è nessuno screening registrato: rilancia lo screening oppure usa la pubblicazione forzata, che lascia traccia.',
+  frozen: 'La biografia è bloccata: non è stata pubblicata. Sbloccala prima di approvarla.',
   biography_not_found: 'Scheda non trovata.',
 };
 
@@ -421,6 +423,8 @@ function gateFail(code: GateFailureCode): GateResult {
  *   restore         se la scheda era stata pubblicata, il testo deve essere quello
  *                   dell'ultima pubblicazione (senza traccia precedente si parte da qui);
  *   forced          nessun confronto: si registra impronta e autore.
+ * Una scheda bloccata dallo staff non si approva né si ripristina: prima si sblocca. In `auto` il
+ * blocco lo gestisce la procedura di invio, che passa il caso a una persona.
  */
 export async function checkPublishGate(
   client: AnyClient,
@@ -428,6 +432,16 @@ export async function checkPublishGate(
 ): Promise<GateResult> {
   const current = await computePublicFingerprint(client, params.biographyId);
   if (!current) return gateFail('biography_not_found');
+
+  if (params.mode === 'human_approval' || params.mode === 'restore') {
+    const { data, error } = await client
+      .from('biographies')
+      .select('is_frozen')
+      .eq('id', params.biographyId)
+      .maybeSingle();
+    if (error) throw new Error(`publication_fingerprint_read_failed:biographies:${error.message}`);
+    if ((data as { is_frozen?: boolean | null } | null)?.is_frozen) return gateFail('frozen');
+  }
 
   const screening = await latestScreening(client, params.biographyId);
   const screeningRecordId = screening?.id ?? null;

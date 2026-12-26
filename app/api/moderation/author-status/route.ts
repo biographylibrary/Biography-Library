@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { appealWindowOpen } from '@/lib/moderation/report-deadlines';
+import { REFUSAL_DECISIONS } from '@/lib/publication-state';
 import { getAuthenticatedUser } from '@/lib/server/onboarding-api-auth';
 import { buildServiceClient } from '@/lib/server/service-client';
 
@@ -43,7 +44,9 @@ export async function GET(req: NextRequest) {
     {
       status: bio.status,
       canAppeal: Boolean(
-        report && appealWindowOpen(report.decided_at, new Date(), report.appeal_status)
+        report &&
+          REFUSAL_DECISIONS.includes(report.decision) &&
+          appealWindowOpen(report.decided_at, new Date(), report.appeal_status)
       ),
       appealPending: report?.appeal_status === 'pending',
       note: notes && typeof notes.note === 'string' ? notes.note : null,

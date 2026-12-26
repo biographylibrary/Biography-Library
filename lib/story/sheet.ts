@@ -123,6 +123,12 @@ export function readChapters(sheet: string, stories: Story[]): Chapter[] {
   return chapters.filter((chapter) => chapter.blocks.length);
 }
 
+/** Lo stesso riquadro in due letture del foglio: il racconto per identificativo, il resto per testo. */
+export function sameBlock(a: Block, b: Block): boolean {
+  if (a.story || b.story) return a.story?.id === b.story?.id;
+  return toSheet(a.paragraphs) === toSheet(b.paragraphs);
+}
+
 /** Testo su cui si lavora: le parole dette, oppure il testo del foglio con la sua formattazione. */
 export function blockSource(block: Block): string {
   return block.story ? block.story.body : toSheet(block.paragraphs);

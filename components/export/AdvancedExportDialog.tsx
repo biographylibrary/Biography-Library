@@ -12,27 +12,20 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Separator } from '@/components/ui/separator';
 import { Download, Loader as Loader2, Info, TriangleAlert as AlertTriangle, X, RefreshCw, FileWarning, Eye } from 'lucide-react';
-import { BIOGRAPHY_SECTIONS } from '@/lib/editor-constants';
-import { findUnprintableCharacters, generateBiographyPDF, resolvePdfTranslations, checkBiographyPdfReadiness, getPdfReadinessMessage, type PdfReadinessIssue } from '@/lib/pdf-export';
-import { exportAsPlainText, exportAsDOCX } from '@/lib/export-utils';
+import { bookPartTitle, type BookPart } from '@/lib/book-parts';
+import type { BiographyData as PdfBiographyData } from '@/lib/pdf-export';
 import {
-  BOOK_STRUCTURE_SELECT,
-  selectBookParts,
-  type BookPart,
-  type BookStructureRow,
-  bookPartTitle,
-} from '@/lib/book-parts';
-import { downloadPermanencePlainText } from '@/lib/permanence-text-export';
+  checkBiographyPdfReadiness,
+  getPdfReadinessMessage,
+  pdfError,
+  pdfErrorMessage,
+  type PdfReadinessIssue,
+} from '@/lib/pdf-readiness';
 import { fetchUmIdBaseUrl } from '@/lib/um-id-url-client';
-import type { PermanenceExportBiography } from '@/lib/permanence-text-export';
 import { resolveRecordLanguageTag } from '@/lib/record-language';
-import { resolveEditionIdentity, type EditionIdentityClient } from '@/lib/edition-identity';
-import { loadLifeFactsForExport } from '@/lib/edition-life-facts';
 import {
   isPdfDraftLimitReached,
   PDF_DRAFT_MAX_ITERATION,
@@ -41,27 +34,14 @@ import {
 } from '@/lib/pdf-draft-constants';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { supabase } from '@/lib/supabase';
-import { format as formatDate } from 'date-fns';
-import { it } from 'date-fns/locale';
 import {
   isFinalVersionSourceStatus,
   isReviewOrScreeningLockStatus,
   type BiographyPublicationStatus,
 } from '@/lib/publication-state';
 
-interface BiographyData {
-  id?: string;
-  title: string;
-  author_name: string;
-  subject_name?: string | null;
-  biography_type?: 'autobiography' | 'memorial';
-  content: Record<string, { text: string }>;
-  content_freeflow?: string;
-  biography_mode?: 'sections' | 'freeflow';
-  narrative_order?: string[] | null;
-  final_version?: string | null;
-  status?: string;
-  created_at: string;
+interface BiographyData extends PdfBiographyData {
+  id: string;
   /** Lingua del testo, per sillabazione e filigrana. */
   record_language_tag?: string | null;
 }
@@ -80,7 +60,6 @@ interface AdvancedExportDialogProps {
 }
 
 type ExportFormat = 'pdf-b5-standard' | 'txt' | 'docx';
-type ContentSelection = 'all' | 'completed' | 'custom';
 type ReadinessStatus = 'checking' | 'ready' | 'not-ready';
 
 type DraftSuggestionType = 'narrative' | 'completeness' | 'clarity' | 'style';
@@ -119,15 +98,11 @@ export function AdvancedExportDialog({
   isEdition = false,
   originalId = null,
 }: AdvancedExportDialogProps) {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   const coverWarning = isEdition
     ? t.translate.coverMissingOnOriginal
     : t.exportDialog.noCoverPhotoWarning;
   const [format, setFormat] = useState<ExportFormat>('pdf-b5-standard');
-  const [contentSelection, setContentSelection] = useState<ContentSelection>('all');
-  const [selectedSections, setSelectedSections] = useState<string[]>([]);
-  const [includeNotesAndTodos, setIncludeNotesAndTodos] = useState(false);
-  const [separateFiles, setSeparateFiles] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [readinessStatus, setReadinessStatus] = useState<ReadinessStatus>('checking');
   const [readinessIssues, setReadinessIssues] = useState<PdfReadinessIssue[]>([]);
@@ -138,8 +113,15 @@ export function AdvancedExportDialog({
   // colophon. `contentLanguage` si carica solo per le bozze, quindi per una
   // biografia pubblicata si legge dalla biografia stessa.
   const pdfLanguage = isPublished ? resolveRecordLanguageTag(biography) : contentLanguage;
-  const pdfTranslations = resolvePdfTranslations(pdfLanguage);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // Ogni anteprima tiene in memoria un libro intero: si libera quando cambia, si chiude o si esce.
+  useEffect(() => {
+    if (previewUrl) return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+  useEffect(() => {
+    // Anche un'anteprima finita dopo la chiusura: alla riapertura mostrerebbe un testo vecchio.
+    if (!open) setPreviewUrl(null);
+  }, [open, previewUrl]);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [draftFeedback, setDraftFeedback] = useState<DraftAiFeedback | null>(null);
   const [isPreprintChecking, setIsPreprintChecking] = useState(false);
@@ -163,9 +145,9 @@ export function AdvancedExportDialog({
   );
 
   const { watch: watchPreprintJob, polling: preprintPolling } = useAnalysisJob({
-    biographyId: biography.id ?? '',
+    biographyId: biography.id,
     kind: 'preprint_check',
-    enabled: open && Boolean(biography.id) && biography.status === 'pdf_draft',
+    enabled: open && biography.status === 'pdf_draft',
     onSettled: handlePreprintSettled,
   });
 
@@ -180,7 +162,8 @@ export function AdvancedExportDialog({
   useEffect(() => {
     if (!open || !isPdfFormat) return;
     let current = true;
-    findUnprintableCharacters(biography)
+    import('@/lib/pdf-export')
+      .then(({ findUnprintableCharacters }) => findUnprintableCharacters(biography))
       .then((found) => current && setUnprintable(found))
       .catch(() => current && setUnprintable([]));
     return () => {
@@ -191,7 +174,6 @@ export function AdvancedExportDialog({
   }, [open, isPdfFormat, biography.id]);
 
   const checkReadiness = useCallback(async () => {
-    if (!biography.id) return;
     setReadinessStatus('checking');
     const result = await checkBiographyPdfReadiness(biography.id, true);
     setReadinessIssues(result.issues);
@@ -199,7 +181,6 @@ export function AdvancedExportDialog({
   }, [biography.id]);
 
   const fetchDraftState = useCallback(async () => {
-    if (!biography.id) return;
     const { data } = await supabase
       .from('biographies')
       .select('pdf_draft_iteration, record_language_tag, draft_ai_feedback')
@@ -211,7 +192,7 @@ export function AdvancedExportDialog({
   }, [biography.id, biography.record_language_tag]);
 
   useEffect(() => {
-    if (open && isPdfFormat && biography.id) {
+    if (open && isPdfFormat) {
       checkReadiness();
       if (!isPublished) {
         fetchDraftState();
@@ -219,299 +200,79 @@ export function AdvancedExportDialog({
     }
   }, [open, isPdfFormat, biography.id, checkReadiness, fetchDraftState, isPublished]);
 
-  const toggleSection = (sectionKey: string) => {
-    setSelectedSections((prev) =>
-      prev.includes(sectionKey)
-        ? prev.filter((key) => key !== sectionKey)
-        : [...prev, sectionKey]
-    );
+  const bookOptions = (iteration: number | null) => ({ language: pdfLanguage, draftIteration: iteration });
+
+  /** Il testo del file: quello aperto nell'editor, o la versione finale negli stati in cui vale quella. */
+  const sheetText = () =>
+    (biography.status &&
+      isFinalVersionSourceStatus(biography.status as BiographyPublicationStatus) &&
+      biography.final_version) ||
+    biography.content_freeflow ||
+    '';
+
+  const readBookParts = async () => {
+    const { loadBookParts } = await import('@/lib/permanence-bundle');
+    return loadBookParts(supabase, biography.id).catch((cause) => {
+      throw pdfError('BOOK_PARTS_UNAVAILABLE', cause);
+    });
   };
 
-  const getSectionsToExport = () => {
-    if (contentSelection === 'all') {
-      return BIOGRAPHY_SECTIONS.filter(
-        (section) => biography.content[section.key]?.text?.trim()
-      );
-    } else if (contentSelection === 'completed') {
-      return BIOGRAPHY_SECTIONS.filter((section) => {
-        const content = biography.content[section.key];
-        return content?.text?.trim() && content.text.length > 100;
-      });
-    } else {
-      return BIOGRAPHY_SECTIONS.filter((section) =>
-        selectedSections.includes(section.key)
-      );
-    }
-  };
-
-  const fetchNotesAndTodos = async (sectionKey: string) => {
-    if (!biography.id) return { notes: [], todos: [] };
-
-    const [notesResult, todosResult] = await Promise.all([
-      supabase
-        .from('section_notes')
-        .select('*')
-        .eq('biography_id', biography.id)
-        .eq('section', sectionKey)
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('section_todos')
-        .select('*')
-        .eq('biography_id', biography.id)
-        .eq('section', sectionKey)
-        .order('is_completed', { ascending: true })
-        .order('created_at', { ascending: true }),
-    ]);
-
-    return {
-      notes: notesResult.data || [],
-      todos: todosResult.data || [],
-    };
-  };
-
-  const formatNotesAndTodos = (notes: any[], todos: any[]) => {
-    let formatted = '';
-
-    if (notes.length > 0) {
-      formatted += '\n\n--- NOTE ---\n\n';
-      notes.forEach((note, index) => {
-        const date = formatDate(new Date(note.created_at), 'd MMM yyyy', { locale: it });
-        formatted += `${index + 1}. ${note.content} (${date})\n`;
-      });
-    }
-
-    if (todos.length > 0) {
-      formatted += '\n\n--- PROMEMORIA ---\n\n';
-      todos.forEach((todo) => {
-        const status = todo.is_completed ? '[✓]' : '[ ]';
-        const priority = todo.priority === 'high' ? '⚠️' : todo.priority === 'medium' ? '➡️' : '➖';
-        const dueDate = todo.due_date ? ` (Scadenza: ${formatDate(new Date(todo.due_date), 'd MMM yyyy', { locale: it })})` : '';
-        formatted += `${status} ${priority} ${todo.description}${dueDate}\n`;
-      });
-    }
-
-    return formatted;
-  };
-
-  /** Dedica, prefazione e le altre parti accese: vanno nel testo e in Word come nel PDF. */
-  const loadBookParts = async (): Promise<{ front: BookPart[]; back: BookPart[] }> => {
-    if (!biography.id) return { front: [], back: [] };
-    const { data, error } = await supabase
-      .from('biography_book_structure')
-      .select(BOOK_STRUCTURE_SELECT)
-      .eq('biography_id', biography.id)
-      .maybeSingle();
-    if (error) throw new Error('BOOK_PARTS_UNAVAILABLE');
-    return selectBookParts(data as BookStructureRow | null);
-  };
-
-  const exportWord = async (
-    bioLike: BiographyData & { content_freeflow?: string },
-    sections: Array<{ key: string; title: string; content: string }>,
-    separate: boolean
-  ) => {
+  const exportWord = async () => {
+    const { exportAsDOCX } = await import('@/lib/export-utils');
     const tag = resolveRecordLanguageTag(biography);
-    const { front, back } = await loadBookParts();
+    const { front, back } = await readBookParts();
     const titled = (parts: BookPart[]) => parts.map((p) => ({ ...p, title: bookPartTitle(p.key, tag) }));
-    await exportAsDOCX({ ...bioLike, record_language_tag: tag }, sections, separate, {
-      front: titled(front),
-      back: titled(back),
-    });
+    await exportAsDOCX(
+      { ...biography, content_freeflow: sheetText(), record_language_tag: tag },
+      { front: titled(front), back: titled(back) }
+    );
   };
 
-  const exportPermanenceTxt = async (
-    bioLike: BiographyData & { content_freeflow?: string },
-    sectionBodies?: string[]
-  ) => {
-    if (!biography.id) {
-      await exportAsPlainText(bioLike, [], false);
-      return;
-    }
-
-    const { data: row } = await supabase
-      .from('biographies')
-      .select(
-        'um_id, schema_version, record_language_tag, record_script, record_direction, record_language_endonym, name_as_written, name_romanized, title, author_name, subject_name, biography_type, published_at_iso, published_um_year, rights_statement_uri, content_freeflow, final_version, biography_mode, content'
-      )
-      .eq('id', biography.id)
-      .maybeSingle();
-
-    let umId: string | null =
-      typeof row?.um_id === 'string' && row.um_id.trim() ? row.um_id : null;
-    if (isEdition && biography.id) {
-      const identity = await resolveEditionIdentity(
-        supabase as unknown as EditionIdentityClient,
-        biography.id
-      );
-      if (identity.failed) {
-        throw new Error('edition_identity_unavailable');
-      }
-      umId = identity.umId;
-    }
-
-    const translationOf =
-      isEdition && typeof originalId === 'string' && originalId.trim()
-        ? originalId
-        : null;
-    const { events, relations } = await loadLifeFactsForExport(supabase as never, {
-      id: biography.id,
-      translation_of: translationOf,
-      record_language_tag: row?.record_language_tag ?? contentLanguage ?? null,
+  const exportPlainText = async () => {
+    const [{ loadPermanenceRecord }, { downloadPermanencePlainText }] = await Promise.all([
+      import('@/lib/permanence-bundle'),
+      import('@/lib/permanence-text-export'),
+    ]);
+    const record = await loadPermanenceRecord(supabase, biography.id).catch((cause) => {
+      throw pdfError('RECORD_UNAVAILABLE', cause);
     });
-
-    const merged: PermanenceExportBiography = {
-      um_id: umId,
-      schema_version: row?.schema_version ?? 2,
-      record_language_tag: row?.record_language_tag ?? contentLanguage ?? null,
-      record_script: row?.record_script ?? 'Latn',
-      record_direction: row?.record_direction ?? 'ltr',
-      record_language_endonym: row?.record_language_endonym ?? null,
-      name_as_written: row?.name_as_written ?? null,
-      name_romanized: row?.name_romanized ?? null,
-      title: row?.title ?? bioLike.title,
-      author_name: row?.author_name ?? bioLike.author_name,
-      subject_name: row?.subject_name ?? bioLike.subject_name ?? null,
-      biography_type: row?.biography_type ?? bioLike.biography_type ?? null,
-      published_at_iso: row?.published_at_iso ?? null,
-      published_um_year: row?.published_um_year ?? null,
-      rights_statement_uri: row?.rights_statement_uri ?? null,
-      content_freeflow: bioLike.content_freeflow ?? row?.content_freeflow ?? null,
-      final_version: bioLike.final_version ?? row?.final_version ?? null,
-      biography_mode: bioLike.biography_mode ?? row?.biography_mode ?? null,
-      content: bioLike.content ?? (row?.content as Record<string, { text: string }> | undefined),
-    };
-
-    // Indirizzo di risoluzione a runtime: UM_ID_BASE_URL non sta nel pacchetto.
-    const umIdBaseUrl = await fetchUmIdBaseUrl();
-
-    const bookParts = await loadBookParts();
-
+    if (!record) throw pdfError('RECORD_UNAVAILABLE');
     await downloadPermanencePlainText(
-      merged,
-      (events as any[]) ?? [],
-      (relations as any[]) ?? [],
-      sectionBodies,
-      umIdBaseUrl,
-      bookParts
+      {
+        ...record,
+        // Vale il testo aperto nell'editor, che può essere più nuovo di quello salvato.
+        bio: { ...record.bio, biography_mode: 'freeflow', content_freeflow: sheetText() },
+        bookParts: await readBookParts(),
+      },
+      await fetchUmIdBaseUrl()
     );
+  };
+
+  const showError = (error: unknown) => {
+    const message = (error as Error | null)?.message;
+    if (message === 'MISSING_COVER_PHOTO') {
+      setReadinessStatus('not-ready');
+      setReadinessIssues(['missing-cover']);
+    }
+    setExportError(pdfErrorMessage(error, t, coverWarning));
   };
 
   /** Vero se il file è stato davvero prodotto. */
-  const performExport = async (iterationToUse: number | null): Promise<boolean> => {
+  const performExport = async (iteration: number | null): Promise<boolean> => {
     setIsExporting(true);
     setExportError(null);
     try {
+      if (format === 'txt') await exportPlainText();
+      else if (format === 'docx') await exportWord();
+      else {
+        const { generateBiographyPDF } = await import('@/lib/pdf-export');
+        await generateBiographyPDF(biography, bookOptions(iteration));
+      }
       const keepOpenForDraftFlow = isPdfFormat && !isPublished && biography.status === 'pdf_draft';
-      const st = biography.status as BiographyPublicationStatus | undefined;
-      const isFinalOrPublished = st ? isFinalVersionSourceStatus(st) : false;
-      const isFreeFlow = biography.biography_mode === 'freeflow';
-
-      if (isFinalOrPublished && biography.final_version) {
-        const finalBio = {
-          ...biography,
-          biography_mode: 'freeflow' as const,
-          content_freeflow: biography.final_version,
-        };
-        if (isPdfFormat) {
-          await generateBiographyPDF(
-            finalBio,
-            'b5-standard',
-            pdfTranslations,
-            iterationToUse,
-            pdfLanguage
-          );
-        } else if (format === 'txt') {
-          await exportPermanenceTxt(finalBio);
-        } else if (format === 'docx') {
-          await exportWord(finalBio, [], false);
-        }
-        if (!keepOpenForDraftFlow) onOpenChange(false);
-        return true;
-      }
-
-      if (isFreeFlow) {
-        if (isPdfFormat) {
-          await generateBiographyPDF(
-            biography,
-            'b5-standard',
-            pdfTranslations,
-            iterationToUse,
-            pdfLanguage
-          );
-        } else if (format === 'txt') {
-          await exportPermanenceTxt(biography);
-        } else if (format === 'docx') {
-          await exportWord(biography, [], false);
-        }
-        if (!keepOpenForDraftFlow) onOpenChange(false);
-        return true;
-      }
-
-      const sectionsToExport = getSectionsToExport();
-
-      if (sectionsToExport.length === 0) {
-        setExportError(t.exportDialog.noSectionsError);
-        return false;
-      }
-
-      const sections = await Promise.all(
-        sectionsToExport.map(async (section) => {
-          let content = biography.content[section.key].text;
-
-          if (includeNotesAndTodos && biography.id) {
-            const { notes, todos } = await fetchNotesAndTodos(section.key);
-            if (notes.length > 0 || todos.length > 0) {
-              content += formatNotesAndTodos(notes, todos);
-            }
-          }
-
-          return {
-            key: section.key,
-            title: t.sectionTitles[section.key as keyof typeof t.sectionTitles] || section.title,
-            content,
-          };
-        })
-      );
-
-      if (isPdfFormat) {
-        const filteredBiography = {
-          ...biography,
-          content: Object.fromEntries(
-            sections.map((s) => [s.key, { text: s.content }])
-          ),
-        };
-        await generateBiographyPDF(
-          filteredBiography,
-          'b5-standard',
-          pdfTranslations,
-          iterationToUse,
-          pdfLanguage
-        );
-      } else if (format === 'txt') {
-        await exportPermanenceTxt(
-          biography,
-          sections.map((s) => `=== ${s.title} ===\n\n${s.content}`)
-        );
-      } else if (format === 'docx') {
-        await exportWord(biography, sections, separateFiles);
-      }
-
       if (!keepOpenForDraftFlow) onOpenChange(false);
       return true;
-    } catch (error: any) {
-      if (error?.message === 'MISSING_COVER_PHOTO' || error?.message === 'MISSING_BIOGRAPHY_ID') {
-        setReadinessStatus('not-ready');
-        setReadinessIssues(['missing-cover']);
-        setExportError(coverWarning);
-      } else if (error?.message === 'FONT_LOAD_FAILED') {
-        setExportError(t.exportDialog.fontLoadError);
-      } else if (error?.message === 'PHOTO_UNAVAILABLE') {
-        setExportError(t.exportDialog.photoUnavailable);
-      } else if (error?.message === 'BOOK_PARTS_UNAVAILABLE') {
-        setExportError(t.exportDialog.bookPartsUnavailable);
-      } else {
-        setExportError(t.exportDialog.exportError);
-      }
+    } catch (error) {
+      showError(error);
       return false;
     } finally {
       setIsExporting(false);
@@ -542,7 +303,7 @@ export function AdvancedExportDialog({
     // Solo le bozze della fase «revisione PDF» si contano e si registrano. Prima (stato «bozza») il PDF
     // si scarica per controllare l'impaginazione e non è un giro: la rotta risponderebbe 400, e
     // l'errore comparirebbe in un dialogo già chiuso, senza che nessuno lo veda.
-    if (biography.id && shouldRecordPdfDraft(biography.status)) {
+    if (shouldRecordPdfDraft(biography.status)) {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const res = await fetch('/api/publication/record-pdf-draft', {
@@ -566,7 +327,7 @@ export function AdvancedExportDialog({
   };
 
   const handlePreprintCheck = async () => {
-    if (!biography.id || biography.status !== 'pdf_draft') return;
+    if (biography.status !== 'pdf_draft') return;
     setIsPreprintChecking(true);
     setExportError(null);
     try {
@@ -608,56 +369,20 @@ export function AdvancedExportDialog({
     setIsPreviewing(true);
     setExportError(null);
     try {
-      const isFreeFlow = biography.biography_mode === 'freeflow';
-
-      let biographyForPreview = biography;
-
-      if (!isFreeFlow) {
-        const sectionsToExport = getSectionsToExport();
-        if (sectionsToExport.length > 0) {
-          biographyForPreview = {
-            ...biography,
-            content: Object.fromEntries(
-              sectionsToExport.map((s) => [s.key, { text: biography.content[s.key]?.text ?? '' }])
-            ),
-          };
-        }
-      }
-
-      const url = await generateBiographyPDF(
-        biographyForPreview,
-        'b5-standard',
-        pdfTranslations,
-        draftIteration,
-        pdfLanguage,
-        true
-      ) as string;
-
-      setPreviewUrl(url);
-    } catch (error: any) {
-      if (error?.message === 'MISSING_COVER_PHOTO' || error?.message === 'MISSING_BIOGRAPHY_ID') {
-        setExportError(coverWarning);
-      } else if (error?.message === 'FONT_LOAD_FAILED') {
-        setExportError(t.exportDialog.fontLoadError);
-      } else if (error?.message === 'PHOTO_UNAVAILABLE') {
-        setExportError(t.exportDialog.photoUnavailable);
-      } else if (error?.message === 'BOOK_PARTS_UNAVAILABLE') {
-        setExportError(t.exportDialog.bookPartsUnavailable);
-      } else {
-        setExportError(t.exportDialog.exportError);
-      }
+      const { generateBiographyPDF } = await import('@/lib/pdf-export');
+      setPreviewUrl(await generateBiographyPDF(biography, { ...bookOptions(draftIteration), output: 'preview' }));
+    } catch (error) {
+      showError(error);
     } finally {
       setIsPreviewing(false);
     }
   };
 
-  const allFormats: { value: ExportFormat; label: string; description?: string; pdfOnly?: boolean }[] = [
-    { value: 'pdf-b5-standard', label: t.exportDialog.pdfB5Standard, pdfOnly: true },
+  const formats: { value: ExportFormat; label: string }[] = [
+    { value: 'pdf-b5-standard', label: t.exportDialog.pdfB5Standard },
     { value: 'txt', label: t.exportDialog.txtFormat },
     { value: 'docx', label: t.exportDialog.docxFormat },
   ];
-
-  const visibleFormats = allFormats;
 
   const reviewLocked =
     !!biographyStatus && isReviewOrScreeningLockStatus(biographyStatus as BiographyPublicationStatus);
@@ -665,15 +390,7 @@ export function AdvancedExportDialog({
   const draftLimitExceeded = !isPublished && isPdfFormat && isPdfDraftLimitReached(draftIteration);
   const draftWarning = !isPublished && isPdfFormat && shouldShowPdfDraftWarning(draftIteration);
   const hasSeverity3RedFlag = (draftFeedback?.red_flags ?? []).some((f) => f.severity === 3);
-  const aiUnavailable = draftFeedback?.aiError === true;
-  const downloadDisabled =
-    isExporting ||
-    reviewLocked ||
-    (biography.biography_mode !== 'freeflow' &&
-      contentSelection === 'custom' &&
-      selectedSections.length === 0) ||
-    pdfNotReady ||
-    draftLimitExceeded;
+  const downloadDisabled = isExporting || reviewLocked || pdfNotReady || draftLimitExceeded;
   const canRunPreprint =
     !isPublished && isPdfFormat && biography.status === 'pdf_draft' && !reviewLocked;
 
@@ -701,9 +418,7 @@ export function AdvancedExportDialog({
             <div className="flex-1 space-y-1">
               {readinessIssues.map((issue) => (
                 <p key={issue} className="text-sm leading-relaxed">
-                  {issue === 'unsupported-script'
-                    ? t.umId.unsupportedScript
-                    : getPdfReadinessMessage(issue, coverWarning)}
+                  {getPdfReadinessMessage(issue, t, coverWarning)}
                   {isEdition &&
                     originalId &&
                     (issue === 'missing-cover' || issue === 'cover-unreachable') && (
@@ -723,7 +438,7 @@ export function AdvancedExportDialog({
             <button
               type="button"
               onClick={checkReadiness}
-              className="shrink-0 opacity-90 hover:opacity-100 transition-opacity"
+              className="-my-2 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center opacity-90 hover:opacity-100 transition-opacity"
               aria-label={t.errors.tryAgain}
             >
               <RefreshCw className="h-4 w-4" />
@@ -731,15 +446,8 @@ export function AdvancedExportDialog({
           </div>
         )}
 
-        {exportError === t.exportDialog.fontLoadError && (
-          <div className="notice tone-danger flex items-start gap-3 px-4 py-3">
-            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-            <p className="text-sm leading-relaxed flex-1">{t.exportDialog.fontLoadError}</p>
-          </div>
-        )}
-
-        {exportError && exportError !== coverWarning && exportError !== t.exportDialog.fontLoadError && (
-          <div className="notice tone-danger flex items-start gap-3 px-4 py-3">
+        {exportError && exportError !== coverWarning && (
+          <div role="alert" className="notice tone-danger flex items-start gap-3 px-4 py-3">
             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
             <p className="text-sm leading-relaxed flex-1">{exportError}</p>
           </div>
@@ -907,120 +615,16 @@ export function AdvancedExportDialog({
             <div className="space-y-3">
               <Label className="text-base">{t.exportDialog.formatLabel}</Label>
               <RadioGroup value={format} onValueChange={(v) => setFormat(v as ExportFormat)}>
-                {visibleFormats.map((fmt) => (
+                {formats.map((fmt) => (
                   <div key={fmt.value} className="flex items-start space-x-2">
                     <RadioGroupItem value={fmt.value} id={`format-${fmt.value}`} className="mt-0.5" />
-                    <div className="flex flex-col">
-                      <Label htmlFor={`format-${fmt.value}`} className="font-normal cursor-pointer">
-                        {fmt.label}
-                      </Label>
-                      {fmt.description && (
-                        <span className="text-xs text-muted-foreground">{fmt.description}</span>
-                      )}
-                    </div>
+                    <Label htmlFor={`format-${fmt.value}`} className="font-normal cursor-pointer">
+                      {fmt.label}
+                    </Label>
                   </div>
                 ))}
               </RadioGroup>
             </div>
-
-            {biography.biography_mode !== 'freeflow' && (
-            <>
-            <Separator />
-
-            <div className="space-y-3">
-              <Label className="text-base">{t.exportDialog.contentLabel}</Label>
-              <RadioGroup
-                value={contentSelection}
-                onValueChange={(v) => setContentSelection(v as ContentSelection)}
-              >
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="all" id="content-all" />
-                  <Label htmlFor="content-all" className="font-normal cursor-pointer">
-                    {t.exportDialog.allSections}
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="completed" id="content-completed" />
-                  <Label htmlFor="content-completed" className="font-normal cursor-pointer">
-                    {t.exportDialog.completedSections}
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="custom" id="content-custom" />
-                  <Label htmlFor="content-custom" className="font-normal cursor-pointer">
-                    {t.exportDialog.customSections}
-                  </Label>
-                </div>
-              </RadioGroup>
-
-              {contentSelection === 'custom' && (
-                <div className="ml-6 mt-3 space-y-2 border-l-2 border-border pl-4">
-                  {BIOGRAPHY_SECTIONS.map((section) => {
-                    const sectionTitle =
-                      t.sectionTitles[section.key as keyof typeof t.sectionTitles] ||
-                      section.title;
-                    const hasContent = biography.content[section.key]?.text?.trim();
-
-                    return (
-                      <div key={section.key} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={`section-${section.key}`}
-                          checked={selectedSections.includes(section.key)}
-                          onCheckedChange={() => toggleSection(section.key)}
-                          disabled={!hasContent}
-                        />
-                        <Label
-                          htmlFor={`section-${section.key}`}
-                          className={`font-normal cursor-pointer ${
-                            !hasContent ? 'text-muted-foreground' : ''
-                          }`}
-                        >
-                          {sectionTitle}
-                          {!hasContent && ` ${t.exportDialog.emptySection}`}
-                        </Label>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            </>
-            )}
-
-            {/* Con il foglio unico queste opzioni non hanno effetto. */}
-            {biography.biography_mode !== 'freeflow' && (
-              <>
-              <Separator />
-
-              <div className="space-y-3">
-                <Label className="text-base">{t.exportDialog.additionalOptions}</Label>
-
-                {!isPdfFormat && (
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="separate-files"
-                      checked={separateFiles}
-                      onCheckedChange={(checked) => setSeparateFiles(checked as boolean)}
-                    />
-                    <Label htmlFor="separate-files" className="font-normal cursor-pointer">
-                      {t.exportDialog.separateFiles}
-                    </Label>
-                  </div>
-                )}
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="include-notes-todos"
-                    checked={includeNotesAndTodos}
-                    onCheckedChange={(checked) => setIncludeNotesAndTodos(checked as boolean)}
-                  />
-                  <Label htmlFor="include-notes-todos" className="font-normal cursor-pointer">
-                    {t.exportDialog.includeNotesTodos}
-                  </Label>
-                </div>
-              </div>
-              </>
-            )}
         </div>
 
         {previewUrl && (
@@ -1030,7 +634,7 @@ export function AdvancedExportDialog({
               <button
                 type="button"
                 onClick={() => setPreviewUrl(null)}
-                className="text-muted-foreground hover:text-foreground transition-colors"
+                className="-my-2 -mr-3 inline-flex h-11 w-11 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
                 aria-label={t.common.close}
               >
                 <X className="h-3.5 w-3.5" />
@@ -1045,17 +649,6 @@ export function AdvancedExportDialog({
         )}
 
         <DialogFooter className="gap-2 flex-col sm:flex-row items-end sm:items-center">
-          {aiUnavailable && (
-            <span className="text-xs text-muted-foreground sm:mr-auto">
-              {language === 'it'
-                ? 'Analisi AI non disponibile. Puoi comunque procedere alla pubblicazione.'
-                : language === 'fr'
-                ? 'Révision IA indisponible. Vous pouvez tout de même soumettre à publication.'
-                : language === 'de'
-                ? 'KI-Analyse nicht verfügbar. Sie können trotzdem zur Veröffentlichung fortfahren.'
-                : 'AI review unavailable. You can still proceed to publication.'}
-            </span>
-          )}
           <Button
             type="button"
             variant="outline"

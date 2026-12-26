@@ -11,23 +11,37 @@ import {
 } from '@/lib/echo/recording-limits';
 import { useWorkInProgress } from '@/lib/work-in-progress';
 import { createPauseDetector } from '@/lib/echo/pause-detector';
+import { deliverRecording, rememberText, type Delivery } from '@/lib/echo/deliver-recording';
 import {
   createRecordingWriter,
-  deleteRecording,
-  saveRecordingText,
   setRecordingBusy,
   type RecordingWriter,
 } from '@/lib/echo/recording-store';
 import { keepScreenAwake } from '@/lib/echo/screen-wake-lock';
 import { transcriptionErrorText } from '@/lib/echo/voice-notice';
 import { offerVoiceClip } from '@/lib/client/voice-clips';
-import { transcribePart, transcribeParts, type RecordingPart } from '@/lib/echo/transcribe-parts';
-import { EchoTranscriptionError } from '@/lib/echo/whisper-stt';
+import { transcribePart, type RecordingPart } from '@/lib/echo/transcribe-parts';
+import { EchoTranscriptionError, LEFT_PAGE } from '@/lib/echo/whisper-stt';
+import type { StoryContext } from '@/lib/story/draft';
 
 export type EchoVoiceNotice = { kind: 'error' | 'info'; text: string };
 
 /** Sotto questa durata una registrazione muta è un tocco per sbaglio: non si conserva. */
 const ACCIDENTAL_TAP_SECONDS = 10;
+
+/** Ciò che accompagna un testo trascritto. */
+export interface TranscriptOrigin {
+  /** C'è ancora una copia sul telefono: se la consegna fallisce, il racconto si riprende da lì. */
+  saved: boolean;
+  context?: StoryContext;
+}
+
+interface Recording {
+  parts: RecordingPart[];
+  savedId: string | null;
+  seconds: number;
+  context?: StoryContext;
+}
 
 export interface VoiceRecorderOptions {
   /** Con entrambi, la registrazione si salva sul telefono mentre si parla. */
@@ -37,7 +51,8 @@ export interface VoiceRecorderOptions {
   speechLanguage?: string | null;
   accessToken?: string;
   disabled?: boolean;
-  onTranscript: (text: string) => void;
+  /** Con `false` la registrazione si conserva e si può riprovare. */
+  onTranscript: (text: string, origin: TranscriptOrigin) => Delivery;
   /** Secondi trascorsi mentre si registra, `null` quando non si registra. */
   onRecordingElapsed?: (seconds: number | null) => void;
   /** Errori e avvisi già tradotti, da mostrare all'utente. */
@@ -63,8 +78,13 @@ export function useVoiceRecorder({
   const { t } = useTranslation();
   const [phase, setPhase] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const [supported, setSupported] = useState(false);
-  /** Registrazione la cui trascrizione è fallita: resta qui per riprovare. */
-  const [failedParts, setFailedParts] = useState<RecordingPart[] | null>(null);
+  /** Vero mentre si aspetta il permesso del microfono. */
+  const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
+  /** Registrazione senza copia sul telefono, non arrivata: resta qui per riprovare. */
+  const [failed, setFailed] = useState<Recording | null>(null);
+  /** Copia sul telefono di ciò che si sta trascrivendo: c'è, quindi si può rimandare. */
+  const [canPostpone, setCanPostpone] = useState(false);
   const [paused, setPaused] = useState(false);
   /** Ora in cui è iniziata la pausa in corso, e tempo già passato in pausa. */
   const pauseRef = useRef({ since: null as number | null, total: 0 });
@@ -74,9 +94,15 @@ export function useVoiceRecorder({
   const limitHitRef = useRef(false);
   const releaseScreenRef = useRef<(() => void) | null>(null);
   const unmountedRef = useRef(false);
+  /** Interrompe le trascrizioni del racconto in corso. */
+  const controllerRef = useRef<AbortController | null>(null);
+  /** Falso se la copia sul telefono non è riuscita: allora chi lascia la pagina riceve lo stesso il testo. */
+  const copyRef = useRef(true);
   // In un racconto lungo l'accesso si rinnova: serve sempre quello del momento.
   const accessTokenRef = useRef(accessToken);
   accessTokenRef.current = accessToken;
+  const onTranscriptRef = useRef(onTranscript);
+  onTranscriptRef.current = onTranscript;
 
   useEffect(() => {
     setSupported(isMediaRecorderSupported());
@@ -95,6 +121,7 @@ export function useVoiceRecorder({
     unmountedRef.current = false;
     return () => {
       unmountedRef.current = true;
+      if (copyRef.current) controllerRef.current?.abort(LEFT_PAGE);
       clearTimer();
       releaseScreenRef.current?.();
       const recorder = mediaRecorderRef.current;
@@ -103,51 +130,55 @@ export function useVoiceRecorder({
     };
   }, [clearTimer]);
 
-  const partOptions = useCallback(
-    (savedId: string | null) => ({
+  const transcribeOptions = useCallback(
+    (controller: AbortController) => ({
       speechLanguage,
       getAccessToken: () => accessTokenRef.current,
-      beforePart: async () => {
-        if (savedId) await setRecordingBusy(savedId, true);
-      },
-      onPartText: async (part: RecordingPart) => {
-        if (savedId) await saveRecordingText(savedId, part.index, part.text ?? '');
-      },
+      signal: controller.signal,
     }),
     [speechLanguage]
   );
 
-  const transcribe = useCallback(
-    async (parts: RecordingPart[], savedId: string | null, seconds: number) => {
+  const deliver = useCallback(
+    async (recording: Recording, controller: AbortController, earlier?: Promise<void>) => {
+      const { parts, savedId, seconds, context } = recording;
       setPhase('transcribing');
+      copyRef.current = savedId !== null;
+      setCanPostpone(savedId !== null);
       try {
-        const text = await transcribeParts(parts, partOptions(savedId));
-        setFailedParts(null);
-        onTranscript(text);
+        const delivered = await deliverRecording({
+          ...transcribeOptions(controller),
+          parts,
+          savedId,
+          earlier,
+          onText: (text) => {
+            setCanPostpone(false);
+            return onTranscriptRef.current(text, { saved: savedId !== null, context });
+          },
+          discardOn: (why) => why === 'empty' && seconds < ACCIDENTAL_TAP_SECONDS,
+        });
+        if (!delivered) {
+          if (!savedId) setFailed(recording);
+          return;
+        }
         void offerVoiceClip({
           userId,
           accessToken: accessTokenRef.current,
           recording: parts[0].blob,
           seconds,
         });
-        if (savedId) void deleteRecording(savedId).catch(() => {});
       } catch (err) {
+        // Con la copia sul telefono il racconto ricompare in EchoSavedRecordings, con «riprova».
         const code = err instanceof EchoTranscriptionError ? err.code : 'server';
-        if (savedId) {
-          // La copia sul telefono ricompare in EchoSavedRecordings, con «riprova».
-          const discard = code === 'empty' && seconds < ACCIDENTAL_TAP_SECONDS;
-          void (discard ? deleteRecording(savedId) : setRecordingBusy(savedId, false)).catch(
-            () => {}
-          );
-        } else {
-          setFailedParts(code === 'empty' || code === 'too_large' ? null : parts);
-        }
-        onNotice?.({ kind: 'error', text: transcriptionErrorText(err, t.echo) });
+        if (!savedId && code !== 'empty' && code !== 'too_large') setFailed(recording);
+        const text = transcriptionErrorText(err, t);
+        if (text) onNotice?.({ kind: 'error', text });
       } finally {
+        setCanPostpone(false);
         setPhase('idle');
       }
     },
-    [onNotice, onTranscript, partOptions, t, userId]
+    [onNotice, t, transcribeOptions, userId]
   );
 
   const stopRecording = useCallback(() => {
@@ -159,19 +190,28 @@ export function useVoiceRecorder({
     mediaRecorderRef.current = null;
   }, [clearTimer]);
 
-  const startRecording = useCallback(async () => {
-    if (!accessToken || disabled || phase !== 'idle') return;
+  const startRecording = useCallback(async (context?: StoryContext) => {
+    // Un secondo tocco mentre si aspetta il permesso aprirebbe un altro microfono, che nessuno chiude.
+    if (!accessToken || disabled || phase !== 'idle' || startingRef.current) return;
 
     onNotice?.(null);
-    setFailedParts(null);
+    setFailed(null);
 
     let stream: MediaStream;
+    startingRef.current = true;
+    setStarting(true);
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       onNotice?.({ kind: 'error', text: t.echo.voiceErrorPermission });
       return;
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
     }
+    const closeMicrophone = () => stream.getTracks().forEach((track) => track.stop());
+    // Pagina lasciata mentre si aspettava il permesso.
+    if (unmountedRef.current) return closeMicrophone();
 
     streamRef.current = stream;
     limitHitRef.current = false;
@@ -188,7 +228,17 @@ export function useVoiceRecorder({
         ...(mimeType ? { mimeType } : {}),
         audioBitsPerSecond: ECHO_RECORDING_BITS_PER_SECOND,
       });
-    const firstRecorder = newRecorder();
+    const microphoneFailed = () => {
+      closeMicrophone();
+      streamRef.current = null;
+      onNotice?.({ kind: 'error', text: t.echo.voiceErrorMicrophone });
+    };
+    let firstRecorder: MediaRecorder;
+    try {
+      firstRecorder = newRecorder();
+    } catch {
+      return microphoneFailed();
+    }
     const recordedType = firstRecorder.mimeType || mimeType || 'audio/webm';
 
     pauseRef.current = { since: null, total: 0 };
@@ -199,9 +249,12 @@ export function useVoiceRecorder({
     const elapsedSeconds = () => (now() - startedAt) / 1000;
     const writer: RecordingWriter | null =
       userId && biographyId
-        ? createRecordingWriter({ userId, biographyId, mimeType: recordedType })
+        ? createRecordingWriter({ userId, biographyId, mimeType: recordedType, context })
         : null;
     const pauses = createPauseDetector(stream);
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    copyRef.current = true;
     const parts: RecordingPart[] = [];
     let current: { recorder: MediaRecorder; startedAt: number; continues: boolean };
     /** Trascrizioni già partite mentre si continua a parlare, una alla volta. */
@@ -222,7 +275,7 @@ export function useVoiceRecorder({
       releaseScreenRef.current?.();
       releaseScreenRef.current = null;
       onRecordingElapsed?.(null);
-      stream.getTracks().forEach((track) => track.stop());
+      closeMicrophone();
       streamRef.current = null;
       mediaRecorderRef.current = null;
 
@@ -246,10 +299,7 @@ export function useVoiceRecorder({
         });
       }
       setPaused(false);
-      setPhase('transcribing');
-      if (savedId) await setRecordingBusy(savedId, true).catch(() => {});
-      await earlier;
-      void transcribe(parts, savedId, seconds);
+      void deliver({ parts, savedId, seconds, context }, controller, earlier);
     };
 
     /** Ogni parte ha il suo registratore: così è un file completo, apribile da solo. */
@@ -269,9 +319,12 @@ export function useVoiceRecorder({
           parts.push(part);
           if (opened.continues) {
             earlier = earlier.then(async () => {
-              if (unmountedRef.current) return;
+              if (controller.signal.aborted) return;
               // Se fallisce si riprova alla fine del racconto, senza disturbare chi parla.
-              await transcribePart(part, partOptions(writer?.id ?? null)).catch(() => {});
+              await transcribePart(part, {
+                ...transcribeOptions(controller),
+                onPartText: rememberText(writer?.id ?? null),
+              }).catch(() => {});
             });
           }
         }
@@ -302,7 +355,12 @@ export function useVoiceRecorder({
       track.onended = () => stopRecording();
     });
 
-    openPart(firstRecorder, 0);
+    try {
+      openPart(firstRecorder, 0);
+    } catch {
+      pauses.close();
+      return microphoneFailed();
+    }
     document.addEventListener('visibilitychange', flushWhenHidden);
     releaseScreenRef.current = keepScreenAwake();
     onRecordingElapsed?.(0);
@@ -326,14 +384,14 @@ export function useVoiceRecorder({
     accessToken,
     biographyId,
     clearTimer,
+    deliver,
     disabled,
     onNotice,
     onRecordingElapsed,
-    partOptions,
     phase,
     stopRecording,
     t,
-    transcribe,
+    transcribeOptions,
     userId,
   ]);
 
@@ -354,20 +412,26 @@ export function useVoiceRecorder({
   }, []);
 
   const retryFailed = () => {
-    if (!failedParts || phase !== 'idle') return;
+    if (!failed || phase !== 'idle') return;
     onNotice?.(null);
-    void transcribe(failedParts, null, 0);
+    setFailed(null);
+    controllerRef.current = new AbortController();
+    void deliver(failed, controllerRef.current);
   };
 
   return {
     phase,
+    starting,
     paused,
     supported,
     /** C'è un racconto non salvato sul telefono la cui trascrizione è fallita. */
-    canRetry: failedParts !== null && phase === 'idle',
+    canRetry: failed !== null && phase === 'idle',
     start: startRecording,
     stop: stopRecording,
     togglePause,
     retryFailed,
+    canPostpone,
+    /** Lascia il racconto tra quelli salvati sul telefono, da riprendere dopo. */
+    postpone: () => controllerRef.current?.abort(),
   };
 }

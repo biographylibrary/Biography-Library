@@ -1,12 +1,14 @@
-import type { translations } from '@/lib/i18n/translations';
+import type { Translations } from '@/lib/i18n/translations';
 import { EchoTranscriptionError } from '@/lib/echo/whisper-stt';
 
-type EchoCopy = (typeof translations)['it']['echo'];
-
-/** Messaggio già tradotto per una trascrizione non riuscita. */
-export function transcriptionErrorText(err: unknown, echo: EchoCopy): string {
+/** Messaggio già tradotto per una trascrizione non riuscita; `null` se l'ha fermata la persona. */
+export function transcriptionErrorText(err: unknown, { echo, audioImport }: Translations): string | null {
   if (!(err instanceof EchoTranscriptionError)) return echo.voiceErrorServer;
   switch (err.code) {
+    case 'cancelled':
+      return null;
+    case 'ai_off':
+      return audioImport.errors.ai_off;
     case 'empty':
       return echo.voiceErrorEmpty;
     case 'network':

@@ -142,7 +142,12 @@ const FUNCTIONS = [
 ];
 
 const env = readEnvLocal();
-const cronSecret = env.CRON_SECRET || crypto.randomBytes(32).toString('hex');
+const cronSecret = env.CRON_SECRET;
+if (!cronSecret) {
+  // Uno inventato qui sarebbe diverso da quello del server, e le email pianificate verrebbero rifiutate.
+  console.error('Manca CRON_SECRET in .env.local: copia il valore di /opt/bl-app/.env.');
+  process.exit(1);
+}
 const hookSecret = env.AUTH_HOOK_SECRET || generateHookSecret();
 
 console.log('1/3 Deploy Edge Functions…');
@@ -178,10 +183,8 @@ await apiJson('PATCH', `/v1/projects/${PROJECT}/config/auth`, {
 });
 console.log('  ✓ hook enabled');
 
-upsertEnvLocal('CRON_SECRET', cronSecret);
 upsertEnvLocal('AUTH_HOOK_SECRET', hookSecret);
 
 console.log('\nDone.');
 console.log(`Hook URL: https://${PROJECT}.supabase.co/functions/v1/auth-send-email`);
-console.log('CRON_SECRET and AUTH_HOOK_SECRET saved to .env.local');
-console.log('Add CRON_SECRET to Jelastic for engagement cron + Next.js if needed.');
+console.log('AUTH_HOOK_SECRET saved to .env.local');

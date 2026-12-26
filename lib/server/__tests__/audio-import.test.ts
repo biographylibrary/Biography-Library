@@ -1,7 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   discardImport,
   findCuts,
@@ -70,6 +72,32 @@ describe('ricezione a pezzi', () => {
 
   it('il nome non può uscire dalla cartella', () => {
     expect(importDir(USER, '../../etc')).toBeNull();
+  });
+});
+
+describe('annullare durante la conversione', () => {
+  it('ferma il lavoro in corso, e chi viene dopo non aspetta più', async () => {
+    // Un ffmpeg finto: la prima volta lavora a lungo, poi rifiuta subito.
+    const bin = mkdtempSync(join(tmpdir(), 'ffmpeg-finto-'));
+    writeFileSync(join(bin, 'ffmpeg'), '#!/bin/sh\n[ -e "$0.partito" ] && exit 1\n: > "$0.partito"\nexec sleep 20\n', { mode: 0o755 });
+    vi.stubEnv('PATH', `${bin}:${process.env.PATH}`);
+    try {
+      const other = randomUUID();
+      const [first, second] = [open(), open(other)];
+      await receiveChunk(first, USER, 0, Buffer.from('a'));
+      await receiveChunk(second, other, 0, Buffer.from('b'));
+      await startConversion(first);
+      await startConversion(second);
+      await vi.waitFor(() => expect(existsSync(join(bin, 'ffmpeg.partito'))).toBe(true));
+      expect(await importState(first)).toEqual({ state: 'working' });
+      await discardImport(first);
+      expect(await importState(first)).toBeNull();
+      await vi.waitFor(async () => expect(await importState(second)).toEqual({ state: 'failed', error: 'not_audio' }), 3000);
+      expect(existsSync(first)).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(bin, { recursive: true, force: true });
+    }
   });
 });
 

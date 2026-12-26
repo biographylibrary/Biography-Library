@@ -1,31 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, StickyNote, Images, Upload, Download, Lock, BookOpen, FileCheck, Landmark, User, CloudOff, Loader as Loader2, Users, Globe, Plus, Languages, BookA, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, StickyNote, Images, Upload, Download, BookOpen, FileCheck, Landmark, User, CloudOff, Loader as Loader2, Plus, Languages, BookA, Trash2 } from 'lucide-react';
 import { HelpDialog, HelpTriggerButton } from '@/components/help/HelpDialog';
-import {
-  type BiographyContent,
-} from '@/lib/editor-constants';
+import type { SaveStatus } from '@/lib/editor/sheet-autosave';
 import type { ChapterAnchor } from '@/lib/editor/single-document';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { OPEN_EDITOR_TOOLS_EVENT } from '@/lib/onboarding/tour-mobile';
-
-type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
-type Privacy = 'private' | 'link-only' | 'public';
-
-const privacyIcons: Record<Privacy, typeof Lock> = {
-  private: Lock,
-  'link-only': Users,
-  public: Globe,
-};
+import { visibilityOption, type BiographyVisibility } from '@/lib/visibility-options';
 
 interface SectionSidebarProps {
-  content: BiographyContent;
-  activeSection: string;
-  onSectionChange: (key: string) => void;
   globalNotesCount: number;
   globalTodosCount: number;
   onToggleNotesPanel: () => void;
@@ -46,20 +33,11 @@ interface SectionSidebarProps {
   permanenceLabel?: string;
   showImportDialog: boolean;
   showReviewPublicationDialog?: boolean;
-  completedSections?: string[];
-  onMarkSectionComplete?: (sectionKey: string) => void;
-  onMarkSectionIncomplete?: (sectionKey: string) => void;
   chapters: ChapterAnchor[];
   onSelectChapter: (index: number) => void;
   onAddChapter: () => void;
-  biographyMode: 'sections' | 'freeflow';
-  contentFreeflow: string;
-  onModeChange: (mode: 'sections' | 'freeflow') => void;
-  onModeChangeRequest?: (mode: 'sections' | 'freeflow') => void;
-  onFreeflowChange: (value: string) => void;
   biographyId?: string;
   userId?: string;
-  lockedSectionKeys?: Set<string>;
   title: string;
   onTitleChange: (title: string) => void;
   authorName?: string;
@@ -67,8 +45,7 @@ interface SectionSidebarProps {
   biographyType?: 'autobiography' | 'memorial';
   isFrozen?: boolean;
   saveStatus: SaveStatus;
-  privacy: Privacy;
-  onPrivacyChange?: (privacy: Privacy) => void;
+  privacy: BiographyVisibility;
   /** Originale: mostra «Traduci». Edizione: nasconde o rende sola lettura gli strumenti di scheda. */
   isEdition?: boolean;
   canTranslate?: boolean;
@@ -178,7 +155,8 @@ export function SectionSidebar({
   };
 
   const handleAuthorSubmit = () => {
-    onAuthorNameChange?.(editAuthor.trim());
+    const trimmed = editAuthor.trim();
+    if (trimmed !== authorName) onAuthorNameChange?.(trimmed);
     setIsEditingAuthor(false);
   };
 
@@ -192,7 +170,7 @@ export function SectionSidebar({
   };
   const status = saveStatusConfig[saveStatus];
   const StatusIcon = status.icon;
-  const CurrentPrivacyIcon = privacyIcons[privacy] ?? Lock;
+  const CurrentPrivacyIcon = visibilityOption(privacy).icon;
 
   return (
     <nav className="flex flex-col h-full overflow-hidden">
@@ -202,6 +180,7 @@ export function SectionSidebar({
           {isEditingTitle ? (
             <Input
               ref={titleInputRef}
+              aria-label={isMemorial ? t.biography.subjectNameLabel : t.biography.titleLabel}
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
               onBlur={handleTitleSubmit}
@@ -246,6 +225,7 @@ export function SectionSidebar({
             {isEditingAuthor ? (
               <Input
                 ref={authorInputRef}
+                aria-label={t.biography.writerNameLabel}
                 value={editAuthor}
                 onChange={(e) => setEditAuthor(e.target.value)}
                 onBlur={handleAuthorSubmit}
@@ -348,11 +328,7 @@ export function SectionSidebar({
           data-tour-id="export-pdf-btn"
           onClick={onToggleExportText}
           disabled={exportDisabled}
-          title={
-            exportDisabled
-              ? 'Export is unavailable while the biography is under review.'
-              : undefined
-          }
+          title={exportDisabled ? t.editor.exportLocked : undefined}
           className={cn(
             'w-full flex items-center gap-2 px-3 py-1 lg:py-2 rounded-lg text-sm transition-colors',
             exportDisabled

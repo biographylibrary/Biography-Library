@@ -168,6 +168,7 @@ export function createFakeDb(seed: Record<string, Row[]> = {}, options: FakeDbOp
       filters.push((r) => r[col] != null && test(String(r[col]), String(val))),
       chain
     );
+    chain.gt = compare((a, b) => a > b);
     chain.gte = compare((a, b) => a >= b);
     chain.lt = compare((a, b) => a < b);
     chain.lte = compare((a, b) => a <= b);

@@ -14,7 +14,7 @@ Rivedi il codice modificato e cerca:
 - Esposizione di `SUPABASE_SERVICE_ROLE_KEY` o altri segreti al client
 - Policy RLS Supabase bypassate o mancanti su nuove tabelle/colonne
 - Share-token: accesso non autorizzato a biografie private
-- Rate limit AI bypassati (`AI_RATE_LIMIT`, `AI_DAILY_LIMIT` in Edge Functions)
+- Rate limit AI bypassati (`lib/ai/grammar-limits.ts`, `lib/ai/token-caps.ts`, `lib/agents/thread-service.ts`)
 - Endpoint esposti senza verifica ownership della biografia
 - Migrazioni SQL con operazioni pericolose (DROP, GRANT eccessivi)
 - Dipendenze con vulnerabilità note (se rilevabili)

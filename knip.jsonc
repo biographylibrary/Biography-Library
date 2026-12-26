@@ -9,32 +9,7 @@
   "ignore": [
     "components/ui/**", // libreria shadcn: presente per intero, usata in parte
     "lib/help/*.generated.ts", // generato da npm run kb:sync
-    "lib/agents/kb/*.generated.ts", // generato da npm run kb:sync
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Arretrato al 20 settembre 2026: file scritti e mai collegati, trovati
-    // quando `lib/um-id-url.ts` si è rivelato orfano. Sono congelati qui perché
-    // il controllo serva da subito sui file nuovi, non per assolverli: vanno
-    // verificati e rimossi o collegati, uno alla volta. Togliere una riga da
-    // questo elenco quando il file è stato sistemato.
-    // ─────────────────────────────────────────────────────────────────────
-    "components/dashboard/ai-coach-card.tsx",
-    "components/dashboard/biography-card.tsx",
-    "components/dashboard/pending-todos-card.tsx",
-    "components/dashboard/published-biographies-card.tsx",
-    "components/dashboard/stats-cards.tsx",
-    "components/echo/BiographyPicker.tsx",
-    "components/echo/EchoHeader.tsx",
-    "components/editor/ModeSwitchWarningDialog.tsx",
-    "components/editor/SectionNotes.tsx",
-    "components/language-selector.tsx",
-    "components/legal/terms-of-service-modal.tsx",
-    "components/onboarding/LanguageGateModal.tsx",
-    "components/welcome-language-modal.tsx",
-    "hooks/use-require-auth.ts",
-    "lib/checkpoint-service.ts",
-    "lib/echo/onboarding.ts",
-    "lib/help/help-kb.ts"
+    "lib/agents/kb/*.generated.ts" // generato da npm run kb:sync
   ],
 
   "ignoreDependencies": ["knip"],

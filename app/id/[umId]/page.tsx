@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import { redirect, notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import { isValidUmId, normalizeUmId, toCanonical } from '@/lib/um-id';
 import { umRecordIsConsultable } from '@/lib/public-visibility';
 import { formatDateWithUmYear } from '@/lib/um';
@@ -106,7 +106,7 @@ export default async function UmIdResolverPage(
   }
 
   return (
-    <main
+    <div
       lang={lang}
       style={{
         fontFamily: 'Georgia, Times New Roman, serif',
@@ -129,6 +129,6 @@ export default async function UmIdResolverPage(
       <p>{t.exists}</p>
       <p>{issuedLabel}</p>
       <p>{t.contentUnavailable}</p>
-    </main>
+    </div>
   );
 }

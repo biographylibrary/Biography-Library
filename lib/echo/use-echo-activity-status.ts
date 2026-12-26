@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { EchoOrbState } from '@/components/echo/EchoOrb';
+import type { EchoOrbState } from '@/lib/echo/echo-context';
 
 export interface EchoActivityStatusCopy {
   statusWelcome: string;

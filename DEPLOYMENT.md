@@ -2,9 +2,9 @@
 
 How to run the project locally and how it is deployed to production.
 
-Related docs: [`README.md`](README.md) · [`PRD.md`](PRD.md) · [`SPEC.md`](SPEC.md) · [`docs/BETA_RELEASE_CHECKLIST.md`](docs/BETA_RELEASE_CHECKLIST.md) · [`docs/migrate/CUTOVER-RUNBOOK.md`](docs/migrate/CUTOVER-RUNBOOK.md) · [`.cursor/`](.cursor/)
+Related docs: [`README.md`](README.md) · [`PROGETTO.md`](PROGETTO.md) · [`TESTING.md`](TESTING.md) · [`docs/BETA_RELEASE_CHECKLIST.md`](docs/BETA_RELEASE_CHECKLIST.md) · [`docs/migrate/CUTOVER-RUNBOOK.md`](docs/migrate/CUTOVER-RUNBOOK.md) · [`.cursor/`](.cursor/)
 
-**Supabase production:** project `frycyhvhuifznxzamenn` (Zurich, `eu-central-2`). Schema snapshot for emergency rebuild: [`supabase/baseline/`](supabase/baseline/). The Ireland project `gckmusbozgbclokvbnwx` is **paused** (keep ≥30 days for rollback only); its ref remains in `scripts/migrate/` and historical docs, not as the active app database. Cutover day log: [`docs/migrate/CUTOVER-RUNBOOK.md`](docs/migrate/CUTOVER-RUNBOOK.md). Schema freeze closed: [`docs/migrate/SCHEMA-FREEZE.md`](docs/migrate/SCHEMA-FREEZE.md).
+**Supabase production:** project `frycyhvhuifznxzamenn` (Zurich, `eu-central-2`). Schema snapshot for emergency rebuild: [`supabase/baseline/`](supabase/baseline/). The Ireland project `gckmusbozgbclokvbnwx` is **paused** (keep ≥30 days for rollback only); its ref remains in `scripts/migrate/` and historical docs, not as the active app database. Cutover day log: [`docs/migrate/CUTOVER-RUNBOOK.md`](docs/migrate/CUTOVER-RUNBOOK.md).
 
 ---
 
@@ -16,7 +16,6 @@ Related docs: [`README.md`](README.md) · [`PRD.md`](PRD.md) · [`SPEC.md`](SPEC
 | Frontend + API routes            | Next.js 15 (App Router), hosted on Infomaniak Jelastic (Node container) |
 | Database + Auth + Edge Functions | Supabase (managed Postgres + Deno runtime)                              |
 | AI provider                      | Infomaniak AI Services (OpenAI-compatible, hosted in CH)                 |
-| Development environment          | Bolt (browser-based IDE) → GitHub                                       |
 | Static asset CDN                 | Supabase Storage (biography media / photos)                             |
 
 
@@ -26,7 +25,7 @@ Related docs: [`README.md`](README.md) · [`PRD.md`](PRD.md) · [`SPEC.md`](SPEC
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 24 (`.nvmrc`, the same version as CI and the Docker image)
 - A Supabase project (free tier works)
 - An Infomaniak AI Tools product ID and API token
 
@@ -45,17 +44,11 @@ cp .env.example .env.local
 # Fill in NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
 # INFOMANIAK_AI_ENDPOINT, INFOMANIAK_AI_TOKEN
 
-# 4. Apply all migrations to your Supabase project
-# Use the Supabase MCP tool or the dashboard SQL editor.
-# Migrations are in supabase/migrations/ — apply in filename order.
+# 4. Create the schema: snapshot first, then the migrations after it
+#   see "Database migrations" below and supabase/baseline/README.md
 
-# 5. Deploy Edge Functions
-# Use the Supabase MCP deploy_edge_function tool for each function:
-#   audio-transcription, log-error
-# Then set Edge Function secrets in the Supabase dashboard:
-#   INFOMANIAK_AI_TOKEN, INFOMANIAK_AI_ENDPOINT (audio-transcription)
-# (the grammar check now runs in Next.js: INFOMANIAK_AI_MODEL_* and AI_*_LIMIT
-#  are read from the app's .env, not from Supabase secrets)
+# 5. Deploy the Edge Functions and set their secrets
+#   see "Supabase Edge Functions" below
 
 # 6. Start the dev server
 npm run dev
@@ -66,11 +59,9 @@ The app runs on `http://localhost:3000`. Hot reload is active. Edge Functions ru
 ### Useful dev commands
 
 ```bash
-npm run build      # Production build (catches type errors missed by the dev server)
-npm run typecheck  # tsc --noEmit without emitting files
-npm run lint       # ESLint
+npm run check      # The CI checks except the build: env, unused files, KB, types, lint, tests
+npm run build      # Production build
 npm run kb:sync    # Regenerate KB from docs/PLATFORM_KB.md + .it/.fr/.de (Echo/Help RAG)
-npm run kb:sync:check  # Fail if generated KB files are out of date
 ```
 
 ---
@@ -99,19 +90,15 @@ Note the split: the Next.js API route (`/api/review/submit`) reads AI credential
 
 ## Production deploy flow
 
-### 1. Development in Bolt
+### 1. GitHub repository
 
-Active development happens in **Bolt** (bolt.new), a browser-based IDE that runs the Next.js dev server in a WebContainer. Changes are committed directly to the connected GitHub repository.
+The repository is the single source of truth. Branches: `main` is production. Two workflows run from it: `.github/workflows/ci.yml` on every pull request (the checks of `npm run check`, plus the build) and `.github/workflows/deploy.yml` on every push to `main`, which deploys to Jelastic over SSH.
 
-### 2. GitHub repository
-
-The repository is the single source of truth. Branches: `main` is production. Two workflows run from it: `.github/workflows/ci.yml` on every pull request (env check, typecheck, lint, build) and `.github/workflows/deploy.yml` on every push to `main`, which deploys to Jelastic over SSH.
-
-### 3. Supabase (database, auth, Edge Functions)
+### 2. Supabase (database, auth, Edge Functions)
 
 Supabase is managed separately from the application host.
 
-**Schema changes** — Apply migrations on **Zurich** (`frycyhvhuifznxzamenn`) via the Supabase MCP tool (`apply_migration`) or the SQL editor. Migrations live in `supabase/migrations/` and must be applied in filename order (timestamps ensure ordering). Never modify already-applied migrations; always add a new file. Versions after `20261022000000` sit on top of the baseline snapshot in `supabase/baseline/`. Post-baseline examples: `20261023190000_drop_public_list_biography_exports.sql` (Storage listing); `20261024100000_security_anon_functions.sql` (REVOKE su RPC/trigger e controlli su `get_ai_usage` / `increment_view_count` — applicare con versione allineata a `20261024100000`); `20261025120000_biographies_anon_column_grants.sql` (SELECT a colonna per `anon` su `biographies`, REVOKE su `biography_flat` — dettagli e rollback in `docs/BIOGRAPHIES-ANON-COLUMN-GRANTS.md`).
+**Schema changes** — Apply migrations on **Zurich** (`frycyhvhuifznxzamenn`) via the Supabase MCP tool (`apply_migration`) or the SQL editor. Migrations live in `supabase/migrations/`. Never modify already-applied migrations; always add a new file. Procedure in [Database migrations](#database-migrations).
 
 **Edge Functions** — Deployed via the Supabase MCP `deploy_edge_function` tool or the Supabase dashboard. There is no CLI-based deploy in this workflow. After deploying, set or update secrets in the dashboard under Project Settings → Edge Functions → Secrets.
 
@@ -122,23 +109,13 @@ Supabase is managed separately from the application host.
 - `RESEND_API_KEY`
 - `RESEND_FROM_EMAIL` (e.g. `Biography Library <noreply@biographylibrary.org>`)
 - `NEXT_PUBLIC_SITE_NAME`, `NEXT_PUBLIC_APP_URL` (or `NEXT_PUBLIC_SITE_URL`)
-- `CRON_SECRET` (protects `send-engagement-emails`, `user-email-confirmed` webhooks, and Next.js cron routes `POST /api/cron/report-deadlines`, `POST /api/cron/analysis-jobs`)
+- `CRON_SECRET` (protects `send-engagement-emails`, `user-email-confirmed` webhooks, and the `/api/cron/*` routes: see [Scheduled jobs](#scheduled-jobs))
 - `ENGAGEMENT_EMAILS_ENABLED=true` (optional, default on)
 - `PDF_DRAFT_REMINDER_DAYS=7` (optional)
 
-**Edge Functions (email):**
-
-| Function | Purpose |
-|----------|---------|
-| `auth-send-email` | Supabase Auth Hook → Resend (A1–A2) |
-| `user-email-confirmed` | Database webhook on `auth.users` → welcome email (B1) |
-| `send-engagement-emails` | Daily cron → chapter available (G1) + PDF draft reminder (G2) |
-
-Schedule engagement job: call `POST /functions/v1/send-engagement-emails` daily with `Authorization: Bearer $CRON_SECRET` (Jelastic cron or Supabase pg_cron).
-
 **Next.js — account lifecycle emails** (suspend / reinstate / delete from `/admin/users`): same `RESEND_*` vars; sends via unified email module.
 
-### 4. Infomaniak Jelastic (Next.js host)
+### 3. Infomaniak Jelastic (Next.js host)
 
 The Next.js application is hosted on an **Infomaniak Jelastic** Node.js container.
 
@@ -146,7 +123,12 @@ To deploy a new version:
 
 1. Merge to `main` — GitHub Actions SSH deploy runs automatically (see `.github/workflows/deploy.yml`).
    Deploys run one at a time (`concurrency` group `deploy-jelastic` in the workflow). If two merges land within minutes, the second deploy waits for the first; if more than one is waiting, only the newest is kept (it contains the earlier commits), and the replaced runs show as "cancelled" in the Actions list. A deploy already running is never interrupted, because stopping it between `docker stop` and `docker run` would leave the app down. Before this rule, two merges 20 seconds apart (5 October 2026, run #94) started two deploys at once and the second failed with "container name /bl-app is already in use".
-2. Or manually on the node: `cd /opt/bl-app`, `git pull`, `docker build` + `docker run` as in the workflow.
+   After starting the new container the workflow asks `http://127.0.0.1/api/version` for about a minute. If the app does not answer, it puts back the image that was running before (`biography-library:previous`), saves the log of the failed one in `/var/log/bl-deploy-failed.log` and ends in error. Images are cleaned only after a good answer.
+2. By hand, on the node, to go back to the previous version: `docker tag biography-library:previous biography-library`, then recreate the container. Revert the commit too: the next merge publishes `main` again.
+   ```bash
+   cd /opt/bl-app && docker rm -f bl-app
+   docker run -d --name bl-app --restart unless-stopped -p 80:3000 --env-file .env biography-library
+   ```
 3. Verify env vars in `/opt/bl-app/.env` (also passed as `--env-file` to the container).
 4. After deploy, check disk: `docker system df` (see Docker disk maintenance below).
 
@@ -155,8 +137,6 @@ The `next.config.js` has `images: { unoptimized: true }` because the Jelastic co
 **`sharp` in the image (photo processing).** File tracing may miss the native `sharp` binary, so the `Dockerfile` copies `node_modules/@img` from the build stage into the runtime image (see the comment there). Without that line the photo route answers 500 ("Could not load the sharp module") only in production. The workflow `.github/workflows/docker-image.yml` builds the image and checks that `sharp` loads in it; it runs on pull requests that touch the Dockerfile, `package.json`, `next.config.js` or the photo route, and on demand. If the build platform ever changes (for example to arm64), the `@img` copy keeps working because it copies the whole folder, but re-run that workflow.
 
 **Request body size.** Photos are uploaded to `/api/biography/[id]/media` and can be up to 20 MB. If a reverse proxy (nginx on the Jelastic node) limits the body size, raise it to at least 21 MB; a rejected upload shows up as HTTP 413.
-
-The `netlify.toml` file is present from an earlier hosting experiment and is not used in the current Jelastic setup. It can be ignored.
 
 #### Docker disk maintenance
 
@@ -183,7 +163,7 @@ docker system df
 
 This is safe while `bl-app` is running — it does not remove the active container or its current image.
 
-**Typical footprint after cleanup:** one production image (~500 MB with standalone `Dockerfile`, or ~3 GB with a full `node_modules` image) and Build Cache near 0–2 GB.
+**Typical footprint after cleanup:** two images, the one online and the previous one, and Build Cache near 0–2 GB.
 
 ---
 
@@ -207,7 +187,22 @@ Platform-wide maintenance is controlled from **Admin → Overview → Maintenanc
 
 Use the same toggle in the admin overview. The site reopens for everyone as soon as the flag is cleared (middleware cache is ~10 seconds).
 
-**Fail-open:** if the maintenance flag cannot be read from the database, the site stays open and the failure is logged.
+**Fail-open:** if the flag cannot be read within 1.5 seconds, the site stays open and the failure is logged; the read is tried again after 5 seconds. Only if the last value read was «on» does it stay on, for 5 minutes at most.
+
+## Scheduled jobs
+
+They live in the crontab of the Jelastic node, not in Docker. Times are UTC. Each script needs `CRON_SECRET` in `/opt/bl-app/.env` and writes one line with the outcome; in maintenance the routes answer `{"skipped":"maintenance"}`.
+
+| When | Script (`/opt/bl-app/scripts/`) | Calls | What it does |
+|---|---|---|---|
+| `40 2 * * *` | `run-backup-cron.sh` | nothing | encrypted copy of database and files (see Backups) |
+| `15 3 * * *` | `run-ai-rate-limits-cleanup-cron.sh` | `/api/cron/ai-rate-limits-cleanup` | deletes AI rate-limit rows after 30 days and error log rows after 90 |
+| `0 8 * * *` | `run-engagement-cron.sh` | Edge Function `send-engagement-emails` | chapter and PDF draft reminders |
+| `15 8 * * *` | `run-archive-package-cron.sh` | `/api/cron/archive-packages` | archive packages due, final files missing |
+| `20 8 * * *` | `run-report-deadlines-cron.sh` | `/api/cron/report-deadlines` | report and completion deadlines, alert if the backup is late |
+| `*/10 * * * *` | `run-analysis-jobs-cron.sh` | `/api/cron/analysis-jobs` | stuck screening jobs go to a person |
+
+Crontab line: `<when> /opt/bl-app/scripts/<script> >> <log> 2>&1`; the exact line, with its log, is at the top of each script. Except the backup, the scripts share `scripts/cron-post.sh`; a new route in `app/api/cron/` uses `cronRoute` (`lib/server/cron-route.ts`) and gets a row here (a test checks both).
 
 ## Backups
 
@@ -220,11 +215,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -aes256 -out privat
 openssl pkey -in private.pem -pubout -out public.pem
 ```
 
-**Once, on the node**: `mkdir -p /opt/bl-backup && chmod 700 /opt/bl-backup`, copy `public.pem` there and write `db.env` (mode 600) with `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` of the Supabase session pooler. Run the script by hand once, then add the crontab line:
-
-```cron
-40 2 * * * /opt/bl-app/scripts/run-backup-cron.sh >> /var/log/bl-backup.log 2>&1
-```
+**Once, on the node**: `mkdir -p /opt/bl-backup && chmod 700 /opt/bl-backup`, copy `public.pem` there and write `db.env` (mode 600) with `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` of the Supabase session pooler. Run the script by hand once, then add its crontab line (Scheduled jobs).
 
 These files are not app variables and do not belong in `.env.example`.
 
@@ -234,17 +225,7 @@ These files are not app variables and do not belong in `.env.example`.
 
 ## Database migrations
 
-Migrations are plain SQL files in `supabase/migrations/`. The filename prefix is a timestamp (e.g., `20260205184358_`). Apply them in order.
-
-**Block 3b (async analysis jobs).** Before deploying the code that returns HTTP 202 for screening / preprint: apply `20261008220000_analysis_jobs.sql` (table `analysis_jobs`, service_role only). Optional local-only env (ignored when `NODE_ENV=production`): `ANALYSIS_JOB_STALE_MINUTES` (default 20) — minutes before a stuck `running` job is marked `interrupted`.
-
-**Block 3c (fallen screening jobs).** After deploy, install the Jelastic crontab line that sweeps stale analysis jobs every 10 minutes (does not depend on anyone opening the editor). Script: `scripts/run-analysis-jobs-cron.sh` → `POST /api/cron/analysis-jobs` with `Authorization: Bearer $CRON_SECRET`. Failed or interrupted publication screening jobs are routed to the human queue (`routeScreeningFailureToManualReview`) the same way as an in-pipeline AI error.
-
-```cron
-*/10 * * * * /opt/bl-app/scripts/run-analysis-jobs-cron.sh >> /var/log/bl-analysis-jobs.log 2>&1
-```
-
-Ensure `CRON_SECRET` is set in `/opt/bl-app/.env` (same secret as report-deadlines and engagement). Copy the script into the deployed app tree if the image does not already ship `scripts/`.
+Migrations are plain SQL files in `supabase/migrations/`, one timestamp prefix each. The files before `20261022000000` cannot be replayed (`docs/MIGRATION-INVENTORY.md`): a new database starts from the snapshot in `supabase/baseline/`, then takes the later files in order.
 
 ### Applying a migration (rule for every migration)
 
@@ -260,9 +241,6 @@ Ensure `CRON_SECRET` is set in `/opt/bl-app/.env` (same secret as report-deadlin
    ```
    (exactly one row must change; the version is the primary key, so a clash fails loudly).
 4. Verify with `list_migrations`: the last entries must show `<version of the file>` and `<name>`, in the same order as the file names.
-5. Write the result in `docs/MIGRATION-INVENTORY.md` (section on the migrations of the block) if it is part of a documented release.
-
-File versions are unique and their alphabetical order is the order of application (a test checks it for the block-1 migrations). The historical mismatches before 30 September 2026 (24 different versions, 11 migrations without an entry, 3 duplicated versions) are **not** corrected: they are listed in `docs/MIGRATION-INVENTORY.md`, which anyone rebuilding the database must read first.
 
 To add a migration:
 
@@ -275,63 +253,38 @@ To add a migration:
 
 Never use `DROP TABLE`, `DROP COLUMN`, or `TRUNCATE` in a migration without explicit confirmation, the platform stores real user biographical data.
 
-**Release of block 1 (AI tools and security).** Eight new migrations. Apply them only after explicit confirmation, with `apply_migration` (one call per file, in this order). The order of the file names is the order of application, so a database rebuilt from the files gets the same sequence. **Migration history:** after each `apply_migration` the registered version is aligned with the file version in the same step (procedure "Applying a migration" above); the historical mismatches are in `docs/MIGRATION-INVENTORY.md`. The new code works both before and after the restrictive migrations (it writes server-only columns with the service role); the old code does not work after them, and the new code cannot publish without `publication_records`.
-
-| # | Migration | When | What it does | Why there |
-|---|---|---|---|---|
-| 1 | `20260930115700_publication_records.sql` | **before the deploy** | adds the fingerprint log (service role only) | new table, the old code ignores it; the new code needs it to publish |
-| 2 | `20260930115800_ai_token_usage.sql` | **before the deploy** | adds the usage ledger, the caps and their seed values | new tables and function; the new code writes to it, `audio-transcription` too |
-| | *merge to `main` (deploy)* | | | |
-| 3 | `20260930115900_align_biographies_profiles_triggers.sql` | **after the deploy** | recreates, identical, the triggers and functions production already has | no change in production (the dry run checks it byte for byte); it sits here because the next one relies on it |
-| 4 | `20260930120000_server_only_columns_and_reports.sql` | **after the deploy** | restricts: server-only columns on `biographies` and `profiles`; drops three direct INSERT policies | the old code writes those columns from the browser and would break |
-| 5 | `20260930120100_drop_biography_view_translations.sql` | **after the deploy** | deletes the reader-translation cache table (18 derived rows) | the old code still reads it; the new code does not |
-| 6 | `20260930120150_author_text_whitelist.sql` | **after the deploy** | restricts: text writable only in the closed list of states, on `biographies` and five child tables | the new editor already respects it; the old one does not |
-| 7 | `20260930120200_agent_threads_echo_only.sql` | **after the deploy** | deletes non-Echo threads (none in production) and restricts `agent_type` to `echo` | the old code can create other types |
-| 8 | `20260930120300_helper_functions_search_path.sql` | **after the deploy** | fixes `search_path` to empty on the six constant-list helper functions (`ALTER FUNCTION ... SET`), so the Supabase security check stops flagging them | it needs migrations 4 and 6, which create them; body, owner and permissions do not change |
-
-Before applying anything: the dry run, `node scripts/build-dry-run.mjs`, a single `DO` block that applies the eight migrations in this order, compares the catalogue, tries the forbidden writes as `authenticated` on existing biographies and always ends with an exception that cancels everything (no INSERT, so no sequence is consumed). It is rehearsed on the local bench (`lib/server/__tests__/db/dry-run.test.ts`). Run it in production only at an agreed time: it holds locks on `biographies`, `profiles` and `moderation_reports` for the duration of the block (well under a second of work; `lock_timeout` 3 s cancels it if it cannot get them).
-
-**Tests only, on the migrated database.** `node scripts/build-dry-run.mjs --only= --owners-like=%@biographylibrary.test` builds the same block without applying any migration: it compares nothing, runs the write tests on the real triggers and ends with the same cancelling exception. `--owners-like` is a `LIKE` pattern on `profiles.email` that restricts the biographies used to accounts of that domain (the reserved `.test` TLD marks the test accounts); without it any active author with role `user` can be picked. If those accounts have no draft, a published biography is moved to `draft` inside the block (cancelled with everything else). Every reserved-column write it tries carries a value different from the current one, because the guard blocks changes, not rewrites of the same value (a screened biography already has `ai_screening_status = 'passed'`). Run on 1 October 2026 after migration 8: 54 tests out of 54, no difference in the catalogue, fingerprints of the test biographies, profiles and media identical before and after.
-
-After the last migration: test account up to the PDF draft, stopping before publication (no UM identifier), then by hand in the Supabase dashboard: delete `ai-assistant` and `help-assistant`, unset `INFOMANIAK_AI_MODEL`, `INFOMANIAK_AI_MODEL_HELP_PRIMARY`, `INFOMANIAK_AI_MODEL_HELP_FALLBACK`; then redeploy `audio-transcription` and check that Echo, the grammar check and the voice answer and leave rows in `ai_token_usage`. Rollback of migrations 4 and 6: `supabase/rollback/20260930_security_rollback.sql` (never applied automatically). Full checklist: `docs/BETA_RELEASE_CHECKLIST.md`.
+**Trying writes without leaving traces.** `node scripts/build-dry-run.mjs --only= --owners-like=%@biographylibrary.test` prints a single `DO` block that tries the forbidden writes as `authenticated` on test accounts and always ends with an exception that cancels everything. It is rehearsed on the local bench (`lib/server/__tests__/db/dry-run.test.ts`). Emergency exit of the September 2026 guards: `supabase/rollback/20260930_security_rollback.sql` (never applied automatically).
 
 ---
 
 ## Supabase Edge Functions
 
-Two functions are deployed for AI transcription and error reporting. The `ai-assistant` function (and the undocumented `help-assistant`, version 29, whose deployed source is kept in `docs/legacy/help-assistant/`) were removed from the repository on 30 September 2026 and must be deleted from the Supabase project by hand after the release of block 1 (tools available to the agent cannot delete functions). The grammar check is `POST /api/biography/[id]/grammar`:
+They run on Deno and are deployed by hand, never by the app deploy: whoever merges a change under `supabase/functions/` must redeploy that function.
 
+| Slug | Purpose | `verify_jwt` (expected) | Secrets it needs |
+| --- | --- | --- | --- |
+| `audio-transcription` | Audio → text through Infomaniak Whisper | on | `INFOMANIAK_AI_TOKEN`, `INFOMANIAK_AI_ENDPOINT` |
+| `log-error` | Client errors → `error_logs` (no query string, no localhost, 60 rows a minute in all and 20 per user) | on | none |
+| `auth-send-email` | Supabase Auth hook → Resend | off, signed with `AUTH_HOOK_SECRET` | `AUTH_HOOK_SECRET`, `RESEND_*`, `SITE_URL`, `SITE_NAME` |
+| `user-email-confirmed` | Webhook on `auth.users` → welcome email | off, checks `CRON_SECRET` | `CRON_SECRET`, `RESEND_*`, `SITE_URL`, `SITE_NAME` |
+| `send-engagement-emails` | Daily reminders | off, checks `CRON_SECRET` | `CRON_SECRET`, `RESEND_*`, `SITE_URL`, `SITE_NAME` |
 
-| Slug                  | Purpose                                                                 |
-| --------------------- | ----------------------------------------------------------------------- |
-| `audio-transcription` | Audio blob → transcript via Infomaniak Whisper endpoint                 |
-| `log-error`           | Receives client-side error reports and writes to `error_logs` table     |
-
-
-All functions require a valid Supabase JWT in the `Authorization` header (enforced by Supabase). The `log-error` function accepts the anon key when the user is signed out; when a session JWT is present it resolves `user_id` via `auth.getUser` and ignores any `userId` in the body. It also enforces a global cap of 60 inserts/minute and 20/minute per verified user. Redeploy `log-error` after pulling these changes (not done automatically by the app deploy).
-
-To update a function: edit `supabase/functions/<slug>/index.ts` and redeploy via the MCP tool.
+The first two are deployed with the Supabase MCP tool or the dashboard; the three email functions also with `scripts/setup-supabase-email-production.mjs`, which sets their secrets.
 
 ---
 
 ## First-time production setup checklist
 
-Per una **sequenza operativa** (merge → migrazioni prod → env → deploy → smoke test su 5 flussi), usare anche `[docs/BETA_RELEASE_CHECKLIST.md](./docs/BETA_RELEASE_CHECKLIST.md)`.
+Per una **sequenza operativa** (merge → migrazioni prod → env → deploy → smoke test su 5 flussi), usare anche [`docs/BETA_RELEASE_CHECKLIST.md`](./docs/BETA_RELEASE_CHECKLIST.md).
 
 - Supabase project created; URL and anon key copied to host env vars
-- All migrations applied in order
-- Edge Functions deployed (audio-transcription, log-error)
-- Edge Function secrets set: `INFOMANIAK_AI_TOKEN`, `INFOMANIAK_AI_ENDPOINT`, model secrets per `DEPLOYMENT.md` (or unset secrets to use code defaults)
-- Host environment variables set on Jelastic: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `INFOMANIAK_AI_ENDPOINT`, `INFOMANIAK_AI_TOKEN`, `AGENT_MODEL_*` / `INFOMANIAK_AI_MODEL_PRIMARY` as in `.env.example` (there is no `INFOMANIAK_AI_MODEL`), `UM_ID_BASE_URL`, `NEXT_PUBLIC_APP_URL`, `CRON_SECRET` (same value as Edge Function secret)
-- After Zurich cutover: `NEXT_PUBLIC_SUPABASE_URL` must be `https://frycyhvhuifznxzamenn.supabase.co` (rebuild required for `NEXT_PUBLIC_*`); engagement cron defaults to that project (`scripts/run-engagement-cron.sh`)
-- Whisper client sends `x-region: eu-central-2`; redeploy `audio-transcription` so CORS allows that header
+- Schema created from the snapshot, then the later migrations
+- The five Edge Functions deployed, with their secrets
+- The six crontab lines installed (Scheduled jobs)
+- Host environment variables set on Jelastic: check with `scripts/verify-jelastic-env.sh`
 - `npm run build` passes without errors on the container
 - First admin user created via Supabase Auth, then role set to `admin` directly in the `profiles` table
 - Supabase Storage bucket created for biography media with appropriate public/private access policy
-
-### Cutover Irlanda → Zurigo
-
-See **[`docs/migrate/CUTOVER-RUNBOOK.md`](docs/migrate/CUTOVER-RUNBOOK.md)** for the exact day-of commands, expected checks, and rollback (`rewrite-storage-urls --reverse` + restore Ireland env on Jelastic).
 
 ### Content-Security-Policy (CSP vincolante e rollback di emergenza)
 
@@ -352,5 +305,3 @@ L'applicazione invia l'intestazione vincolante `Content-Security-Policy` definit
 - Pagina di lettura di una biografia pubblica (`/biography/[id]/view`)
 - Registrazione vocale con microfono in Echo (`audio-transcription` + `media-src`)
 - Caricamento di una foto nella galleria (`POST /api/biography/[id]/media` + anteprima immagine da Supabase Storage)
-
-

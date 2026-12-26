@@ -7,12 +7,11 @@ Usa questa skill quando lavori su export PDF, copertine, watermark draft, o arti
 | Layer | File | Ruolo |
 |-------|------|-------|
 | Client PDF | `lib/pdf-export.ts` | Generazione jsPDF lato browser (anteprima, download) |
-| Server export | `lib/export-server.ts` | Logica server condivisa, rendering pesante |
 | Artifact storage | `lib/server/final-pdf-artifacts.ts` | Upload/download PDF finali su Supabase Storage |
 | UI | `components/export/AdvancedExportDialog.tsx` | Dialog export avanzato nell'editor |
 | API draft | `app/api/publication/start-pdf-draft/route.ts` | Avvia generazione draft |
 | API approve | `app/api/publication/approve-final-pdf/route.ts` | Approva e salva PDF finale |
-| AI review | `app/api/publication/draft-ai-review/route.ts` | Feedback AI su draft |
+| Controllo finale | `app/api/publication/preprint-check/route.ts` | Suggerimenti prima della stampa, non bloccante |
 
 ## Layout copertina media
 
@@ -30,7 +29,7 @@ Config in `biography_book_structure` (pannello `BookStructurePanel.tsx`):
 
 ## Watermark draft
 
-- Max 3 watermark su PDF draft (business rule esistente)
+- Al massimo `PDF_DRAFT_MAX_ITERATION` bozze (30, in `lib/pdf-draft-constants.ts`)
 - PDF finale senza watermark dopo approvazione
 
 ## Design system PDF
@@ -42,7 +41,7 @@ Allineare a `docs/DESIGN.md`:
 
 ## Verifica
 
-1. `npm run typecheck && npm run build`
+1. `npm run check`
 2. Export draft da editor → PDF scaricato con watermark e copertina corretta
 3. Confronto anteprima dialog vs file scaricato
 4. Pipeline approve → artifact in storage accessibile

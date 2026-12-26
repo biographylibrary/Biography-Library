@@ -6,6 +6,20 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### One way of doing each thing (2026-12-26)
+
+Migrations `20261231100000_biography_media_server_owned_path.sql`, `20261231110000_echo_memory.sql`, `20261231120000_moderation_single_path.sql`, `20261231130000_account_deletion_staff_logs.sql` and `20261231140000_database_hardening.sql`, to be applied **before** the deploy. No new environment variable; `AGENT_EMBEDDING_MODEL_FALLBACK` is no longer read. Edge Functions to redeploy: `send-engagement-emails`, `user-email-confirmed`, `auth-send-email`, `log-error`.
+
+- **Editor** — the sheet is saved only over the version it knows (`lib/editor/sheet-autosave.ts`): text written elsewhere is merged, never overwritten. Visibility is saved at once and confirmed only when the database accepts it. A network failure shows «Try again» instead of «not found».
+- **Voice** — one path from audio to text (`lib/echo/deliver-recording.ts`): the copy on the device is deleted only once the text has arrived. «I’ll do it later», resumed imports, corrections that return to their passage, a «Listen» button for voice clips.
+- **Deletion** — a biography or an account also loses its archive packages; only an index without text remains. Files that could not be removed are listed in `error_logs` as `files_left_after_deletion`.
+- **Moderation** — every staff decision goes through the server (`lib/server/moderation-decide-pipeline.ts`), closes its cases, is logged and is notified once, in the author’s language. The author of a published biography is told about a report. After a human refusal a person always confirms the new text. «Appeal pending» filter; an overdue revision can be reopened for 30 days.
+- **Echo** — reads long biographies whole; memory and guide search corrected; listening no longer uses up the daily messages; waitlisted and suspended accounts cannot use it.
+- **Import and export** — PDF import stops at 1000 pages; messages about what is missing for the PDF are in four languages; a record card that cannot be read stops the file.
+- **Database** — tighter permissions; `profiles.email` follows the sign-in address; the «new chapter» notice arrives after every published chapter.
+- **Operations** — the deploy checks the new version and goes back to the previous one if it does not answer; error log kept 90 days, without private link codes; Node 24.
+- **Removed** — unused files, components, routes, plans and translations. The list of ignored orphan files in `knip.jsonc` is empty.
+
 ### The record names the person, not the book (2026-12-26)
 
 Migration `20261230100000_record_name_is_the_person.sql`, to be applied **after** the deploy.

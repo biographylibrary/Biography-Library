@@ -1,6 +1,7 @@
 import { isPdfScriptCovered } from '@/lib/pdf/covered-scripts';
 import { resolveRecordLanguageTag } from '@/lib/record-language';
 import { biographyHasCoverPhoto } from '@/lib/server/edition-cover-check';
+import { listPublishedBiographies } from '@/lib/server/publication-list';
 import type { AnyClient } from '@/lib/server/service-client';
 
 /** File mancanti rifatti a ogni giro del lavoro giornaliero: un PDF costa qualche secondo. */
@@ -84,19 +85,16 @@ export async function afterPublication(svc: AnyClient, biographyId: string): Pro
 
 /** Lavoro giornaliero: rifà i file delle schede pubblicate che ne sono rimaste senza. */
 export async function retryMissingFiles(svc: AnyClient): Promise<{ refreshed: number; failed: string[] }> {
-  const { data, error } = await svc
-    .from('biographies')
-    .select('id, record_script, final_pdf_url, export_txt_url, export_docx_url')
-    .eq('status', 'published')
-    .order('published_at', { ascending: false });
-  if (error) throw new Error(error.message);
-  const rows = (data ?? []) as {
+  const rows = await listPublishedBiographies<{
     id: string;
+    published_at?: string | null;
     record_script?: string | null;
     final_pdf_url?: string | null;
+    listing_cover_url?: string | null;
     export_txt_url?: string | null;
     export_docx_url?: string | null;
-  }[];
+  }>(svc, 'id, published_at, record_script, final_pdf_url, listing_cover_url, export_txt_url, export_docx_url');
+  rows.sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''));
 
   let refreshed = 0;
   const failed: string[] = [];
@@ -105,9 +103,14 @@ export async function retryMissingFiles(svc: AnyClient): Promise<{ refreshed: nu
     const textMissing = !row.export_txt_url || !row.export_docx_url;
     const pdfMissing =
       !row.final_pdf_url && isPdfScriptCovered(row.record_script) && (await biographyHasCoverPhoto(svc, row.id));
-    if (!textMissing && !pdfMissing) continue;
+    const coverMissing = !!row.final_pdf_url && !row.listing_cover_url;
+    if (!textMissing && !pdfMissing && !coverMissing) continue;
     try {
-      await refreshPublishedFiles(svc, row.id, { textOnly: !pdfMissing });
+      if (textMissing || pdfMissing) await refreshPublishedFiles(svc, row.id, { textOnly: !pdfMissing });
+      if (coverMissing) {
+        const { restoreListingCover } = await import('@/lib/server/final-pdf-artifacts');
+        await restoreListingCover(svc, row.id);
+      }
       refreshed += 1;
     } catch (err) {
       console.error('[after-publication] retry failed', row.id, messageOf(err));

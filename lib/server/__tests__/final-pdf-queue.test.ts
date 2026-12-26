@@ -1,19 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 
-let current: unknown = null;
 const seen: Array<[string, unknown]> = [];
 
 vi.mock('@/lib/um-id-url', () => ({ umIdBaseUrl: () => 'https://id.example.test' }));
-vi.mock('@/lib/server/render-pdf-first-page-jpeg', () => ({ renderPdfFirstPageToJpegBuffer: vi.fn() }));
+vi.mock('@/lib/server/render-pdf-first-page-jpeg', () => ({ renderPdfPageToJpegBuffer: vi.fn(), withPdf: vi.fn() }));
 vi.mock('@/lib/server/register-pdf-cover-rasterizer', () => ({}));
+vi.mock('@/lib/pdf-readiness', () => ({ checkBiographyPdfReadiness: async () => ({ ok: true, issues: [] }) }));
+let running = 0;
+let together = 0;
 vi.mock('@/lib/pdf-export', () => ({
-  setPdfExportSupabaseClient: (client: unknown) => {
-    current = client;
-  },
-  checkBiographyPdfReadiness: async () => ({ ok: true, issues: [] }),
-  generateBiographyPDF: async (bio: { title: string }) => {
+  generateBiographyPDF: async (bio: { title: string }, { client }: { client: unknown }) => {
+    running += 1;
+    together = Math.max(together, running);
     await new Promise((resolve) => setTimeout(resolve, 5));
-    seen.push([bio.title, current]);
+    running -= 1;
+    seen.push([bio.title, client]);
     if (bio.title === 'guasto') throw new Error('PHOTO_UNAVAILABLE');
     return new ArrayBuffer(4);
   },
@@ -30,6 +31,6 @@ describe('un PDF alla volta', () => {
     expect(results.map((r) => r.status)).toEqual(['fulfilled', 'rejected', 'fulfilled']);
     expect(seen.map(([title]) => title)).toEqual(['primo', 'guasto', 'terzo']);
     [a, b, c].forEach((client, i) => expect(seen[i][1] === client, `libro ${i}`).toBe(true));
-    expect(current).toBeNull();
+    expect(together).toBe(1);
   });
 });

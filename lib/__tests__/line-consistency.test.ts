@@ -83,10 +83,6 @@ const ALLOWED_BORDER_THICK: ReadonlyArray<{ fileSuffix: string; reason: string }
     reason: 'cursore dello slider',
   },
   {
-    fileSuffix: 'components/editor/FinalReviewDialog.tsx',
-    reason: 'Card in evidenza e pallino di conferma',
-  },
-  {
     fileSuffix: 'components/editor/import-text-dialog.tsx',
     reason: 'zona di rilascio tratteggiata',
   },
@@ -109,10 +105,6 @@ const ALLOWED_BORDER_THICK: ReadonlyArray<{ fileSuffix: string; reason: string }
   {
     fileSuffix: 'components/editor/ReviewPublicationDialog.tsx',
     reason: 'barre d accento a sinistra (border-l-2)',
-  },
-  {
-    fileSuffix: 'components/export/AdvancedExportDialog.tsx',
-    reason: 'barra d accento a sinistra (border-l-2)',
   },
   {
     fileSuffix: 'app/globals.css',

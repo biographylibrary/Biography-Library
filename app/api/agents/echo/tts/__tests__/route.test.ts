@@ -1,34 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { createFakeDb } from '@/lib/server/__tests__/helpers/fake-supabase';
 
 const authenticateAgentRequest = vi.fn();
-const checkAgentRateLimit = vi.fn();
+const withinBurstLimit = vi.fn();
 const isEchoTtsConfigured = vi.fn();
 const synthesizeVoxtralSpeech = vi.fn();
 const recordAiUsage = vi.fn();
-/**
- * Finto client di servizio. La rotta legge `profiles.role` per decidere se
- * saltare il limite di frequenza allo staff: senza `.from` il mock esplode
- * prima di arrivare al caso sotto test.
- */
-const serviceClientStub = () => ({
-  from: () => ({
-    select: () => ({
-      eq: () => ({
-        maybeSingle: async () => ({ data: null, error: null }),
-      }),
-    }),
-  }),
-});
-
-const buildServiceClient = vi.fn(() => serviceClientStub());
+let ledger: Record<string, unknown>[] = [];
+let ledgerError: { message: string } | null = null;
 
 vi.mock('@/lib/agents/agent-chat-handler', () => ({
   authenticateAgentRequest: (req: unknown) => authenticateAgentRequest(req),
 }));
 
 vi.mock('@/lib/agents/thread-service', () => ({
-  checkAgentRateLimit: () => checkAgentRateLimit(),
+  withinBurstLimit: (key: string, limit: number) => withinBurstLimit(key, limit),
 }));
 
 vi.mock('@/lib/echo/voice-config', () => ({
@@ -46,8 +33,8 @@ vi.mock('@/lib/echo/voxtral-tts', () => ({
     synthesizeVoxtralSpeech(text, language),
 }));
 
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
-  buildServiceClient: () => buildServiceClient(),
+vi.mock('@/lib/server/service-client', () => ({
+  buildServiceClient: () => createFakeDb({ ai_token_usage: ledger }, { failSelect: () => ledgerError }).client,
 }));
 
 const assertAiFeaturesEnabled = vi.fn();
@@ -61,7 +48,9 @@ describe('echo/tts route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     assertAiFeaturesEnabled.mockResolvedValue({ ok: true });
-    checkAgentRateLimit.mockResolvedValue({ allowed: true });
+    withinBurstLimit.mockReturnValue(true);
+    ledger = [];
+    ledgerError = null;
     isEchoTtsConfigured.mockReturnValue(true);
     synthesizeVoxtralSpeech.mockResolvedValue(new ArrayBuffer(8));
   });
@@ -164,17 +153,55 @@ describe('echo/tts route', () => {
     expect(res.status).toBe(400);
   });
 
-  it('POST returns 429 when rate limited', async () => {
-    authenticateAgentRequest.mockResolvedValue({ ok: true, userId: 'user-1', jwt: 'jwt' });
-    checkAgentRateLimit.mockResolvedValue({ allowed: false, reason: 'burst' });
+  const speak = async (isStaff = false) => {
+    authenticateAgentRequest.mockResolvedValue({ ok: true, userId: 'user-1', jwt: 'jwt', isStaff });
     const { POST } = await import('@/app/api/agents/echo/tts/route');
-    const req = new NextRequest('http://localhost/api/agents/echo/tts', {
-      method: 'POST',
-      headers: { authorization: 'Bearer jwt' },
-      body: JSON.stringify({ text: 'Hello' }),
-    });
+    return POST(
+      new NextRequest('http://localhost/api/agents/echo/tts', {
+        method: 'POST',
+        headers: { authorization: 'Bearer jwt' },
+        body: JSON.stringify({ text: 'Ciao', language: 'it' }),
+      })
+    );
+  };
+  const spoken = (over: Record<string, unknown> = {}) => ({
+    user_id: 'user-1',
+    purpose: 'tts',
+    ok: true,
+    usage_units: 3000,
+    created_at: new Date().toISOString(),
+    ...over,
+  });
 
-    const res = await POST(req);
+  it('una biografia lunga si ascolta per intero: il limite è in caratteri, non in messaggi di Echo', async () => {
+    ledger = Array.from({ length: 87 }, () => spoken());
+    expect((await speak()).status).toBe(200);
+    expect(withinBurstLimit).toHaveBeenCalledWith('tts:user-1', expect.any(Number));
+  });
+
+  it('429 oltre il tetto di caratteri delle ultime 24 ore; non contano altri utenti, scopi o giorni', async () => {
+    const huge = { usage_units: 300_000 };
+    ledger = [
+      spoken({ ...huge, user_id: 'altro' }),
+      spoken({ ...huge, purpose: 'embedding' }),
+      spoken({ ...huge, created_at: new Date(Date.now() - 25 * 3_600_000).toISOString() }),
+    ];
+    expect((await speak()).status).toBe(200);
+    ledger.push(spoken(huge));
+    const res = await speak();
     expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: 'tts_limit_reached' });
+    expect((await speak(true)).status).toBe(200);
+  });
+
+  it('se il registro non si legge la voce continua', async () => {
+    ledgerError = { message: 'boom' };
+    expect((await speak()).status).toBe(200);
+  });
+
+  it('429 con troppe richieste in un minuto, senza chiamare il fornitore', async () => {
+    withinBurstLimit.mockReturnValue(false);
+    expect((await speak()).status).toBe(429);
+    expect(synthesizeVoxtralSpeech).not.toHaveBeenCalled();
   });
 });

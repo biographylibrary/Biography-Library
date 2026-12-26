@@ -12,14 +12,14 @@ alwaysApply: true
 ## Architettura
 - `app/` — pagine e API routes (App Router)
 - `components/` — UI (`editor/`, `admin/`, `ui/`)
-- `lib/` — logica condivisa (`ai/`, `pdf-export.ts`, `export-server.ts`, …)
+- `lib/` — logica condivisa (`ai/`, `pdf-export.ts`, `server/`, …)
 - `supabase/migrations/` — modifiche schema (file timestampati, mai DROP distruttivi)
 
 ## Pattern di riferimento
 - Componenti UI: `@components/ui/button.tsx`
 - API route: `@app/api/review/submit/route.ts`
 - Palette e design system: `@.cursor/rules/ui-color-palette.mdc`, `@docs/DESIGN.md`
-- Prodotto e WIP: `@PRD.md`, `@SPEC.md`
+- Prodotto e stato: `@PRD.md`, `@PROGETTO.md`
 
 ## Diff minimo
 - Cambia solo ciò che serve al task; non refactorare codice non correlato.

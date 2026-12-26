@@ -7,17 +7,21 @@ import {
   type KbLocale,
 } from '@/lib/agents/kb/help-kb-sections';
 import {
-  buildKbContentHash,
-  buildKbVersion,
   isKbIndexCurrent,
+  markKbIndexed,
   readKbIndexState,
   releaseKbReseedLock,
   tryAcquireKbReseedLock,
 } from '@/lib/agents/rag/kb-index-state';
 import { runAfterResponse } from '@/lib/server/run-after-response';
-import { buildKbQuery, pickKbChunks, rankKbChunks, splitKbSection } from '@/lib/agents/rag/kb-ranking';
-
-export { buildKbQuery };
+import {
+  KB_PICK_K,
+  parseEmbedding,
+  pickKbChunks,
+  rankKbChunks,
+  splitKbSection,
+  type KbChunkRow,
+} from '@/lib/agents/rag/kb-ranking';
 
 function hashText(text: string): string {
   return createHash('sha256').update(text).digest('hex');
@@ -38,18 +42,22 @@ const ACCOUNT_KB_SOURCE_KEYS = [
 const ACCOUNT_QUERY_RE =
   /\b(account|accounts|biograph(y|ies)|memorial|autobiograph|onboarding|padre|madre|father|mother|famil(y|iar)|compte|comptes|biographie|konto|konten)\b/i;
 
-/** Triple attese dopo lo split corrente (tutte le lingue del seed). */
-export function expectedKbChunkKeys(locales: KbLocale[] = [...KB_LOCALES]): Set<string> {
-  const keys = new Set<string>();
-  for (const locale of locales) {
-    for (const section of HELP_KB_SECTIONS) {
-      const parts = splitKbSection(section.content[locale]);
-      for (let chunkIndex = 0; chunkIndex < parts.length; chunkIndex++) {
-        keys.add(`${locale}\0${section.sourceKey}\0${chunkIndex}`);
-      }
-    }
-  }
-  return keys;
+const chunkKey = (locale: string, sourceKey: string, chunkIndex: number) =>
+  `${locale}\0${sourceKey}\0${chunkIndex}`;
+
+/** I pezzi della guida com'è scritta oggi, in queste lingue. */
+function helpKbChunks(locales: KbLocale[]) {
+  return locales.flatMap((locale) =>
+    HELP_KB_SECTIONS.flatMap((section) =>
+      splitKbSection(section.content[locale]).map((content, chunkIndex) => ({
+        key: chunkKey(locale, section.sourceKey, chunkIndex),
+        locale,
+        sourceKey: section.sourceKey,
+        chunkIndex,
+        content,
+      }))
+    )
+  );
 }
 
 /**
@@ -57,8 +65,7 @@ export function expectedKbChunkKeys(locales: KbLocale[] = [...KB_LOCALES]): Set<
  * (stesso source_key ma chunk_index non più presente dopo un accorciamento).
  */
 export async function pruneStaleKbChunks(serviceClient: SupabaseClient): Promise<number> {
-  const validKeys = new Set(HELP_KB_SECTIONS.map((s) => s.sourceKey));
-  const expected = expectedKbChunkKeys();
+  const expected = new Set(helpKbChunks([...KB_LOCALES]).map((chunk) => chunk.key));
   const { data, error } = await serviceClient
     .from('kb_chunks')
     .select('id, locale, source_key, chunk_index');
@@ -67,14 +74,7 @@ export async function pruneStaleKbChunks(serviceClient: SupabaseClient): Promise
   const staleIds: string[] = [];
   for (const row of data ?? []) {
     const r = row as { id: string; locale: string; source_key: string; chunk_index: number };
-    if (!validKeys.has(r.source_key)) {
-      staleIds.push(r.id);
-      continue;
-    }
-    const triple = `${r.locale}\0${r.source_key}\0${r.chunk_index}`;
-    if (!expected.has(triple)) {
-      staleIds.push(r.id);
-    }
+    if (!expected.has(chunkKey(r.locale, r.source_key, r.chunk_index))) staleIds.push(r.id);
   }
   if (staleIds.length === 0) return 0;
 
@@ -88,41 +88,21 @@ export async function seedHelpKb(
   locales: KbLocale[] = [...KB_LOCALES],
   userId: string | null = null
 ): Promise<SeedHelpKbResult> {
-  type Pending = {
-    locale: KbLocale;
-    sourceKey: string;
-    chunkIndex: number;
-    content: string;
-    text_hash: string;
-  };
+  const { data, error: readError } = await serviceClient
+    .from('kb_chunks')
+    .select('locale, source_key, chunk_index, text_hash')
+    .in('locale', locales);
+  if (readError) throw readError;
+  const existing = new Map(
+    ((data ?? []) as { locale: string; source_key: string; chunk_index: number; text_hash: string }[]).map((r) => [
+      chunkKey(r.locale, r.source_key, r.chunk_index),
+      r.text_hash,
+    ])
+  );
 
-  const pending: Pending[] = [];
-  let skipped = 0;
-
-  for (const locale of locales) {
-    for (const section of HELP_KB_SECTIONS) {
-      const parts = splitKbSection(section.content[locale]);
-      for (let chunkIndex = 0; chunkIndex < parts.length; chunkIndex++) {
-        const content = parts[chunkIndex];
-        const text_hash = hashText(content);
-
-        const { data: existing } = await serviceClient
-          .from('kb_chunks')
-          .select('text_hash')
-          .eq('locale', locale)
-          .eq('source_key', section.sourceKey)
-          .eq('chunk_index', chunkIndex)
-          .maybeSingle();
-
-        if (existing && (existing as { text_hash: string }).text_hash === text_hash) {
-          skipped += 1;
-          continue;
-        }
-
-        pending.push({ locale, sourceKey: section.sourceKey, chunkIndex, content, text_hash });
-      }
-    }
-  }
+  const chunks = helpKbChunks(locales).map((chunk) => ({ ...chunk, text_hash: hashText(chunk.content) }));
+  const pending = chunks.filter((chunk) => existing.get(chunk.key) !== chunk.text_hash);
+  const skipped = chunks.length - pending.length;
 
   if (pending.length === 0) {
     return { indexed: 0, skipped, locales };
@@ -152,9 +132,26 @@ export async function seedHelpKb(
   return { indexed: pending.length, skipped, locales };
 }
 
+/** Rifà l'indice della guida: pezzi superati, pezzi cambiati, stato e blocco. */
+export async function reseedHelpKb(
+  serviceClient: SupabaseClient,
+  locales: KbLocale[] = [...KB_LOCALES],
+  userId: string | null = null
+): Promise<SeedHelpKbResult & { pruned: number }> {
+  const pruned = await pruneStaleKbChunks(serviceClient);
+  const result = await seedHelpKb(serviceClient, locales, userId);
+  await markKbIndexed(serviceClient, locales);
+  await releaseKbReseedLock(serviceClient);
+  return { pruned, ...result };
+}
+
+function kbLocale(locale: string): KbLocale {
+  return KB_LOCALES.find((l) => l === locale.slice(0, 2)) ?? 'en';
+}
+
 /**
  * Allinea Echo all'impronta globale di build (`MANUAL_META.hash`).
- * Se diverge: lock con TTL + reseed in background (prune orfani + seed + stato);
+ * Se diverge si rifà l'indice in background, un processo alla volta;
  * il turno di chat usa subito i chunk già presenti.
  */
 export async function ensureHelpKbIndexed(
@@ -162,8 +159,7 @@ export async function ensureHelpKbIndexed(
   locale = 'en',
   userId: string | null = null
 ): Promise<void> {
-  const loc = (locale.slice(0, 2) as KbLocale) || 'en';
-  const targetLocale = KB_LOCALES.includes(loc as KbLocale) ? (loc as KbLocale) : 'en';
+  const targetLocale = kbLocale(locale);
 
   const state = await readKbIndexState(serviceClient, targetLocale);
   if (isKbIndexCurrent(state)) {
@@ -179,84 +175,61 @@ export async function ensureHelpKbIndexed(
     console.warn('[kb-rag] ensureHelpKbIndexed count failed:', error);
     return;
   }
+  if (!(await tryAcquireKbReseedLock(serviceClient))) return;
 
   // Prima indicizzazione (nessun chunk): sincrona, altrimenti Echo non ha contesto.
   if ((count ?? 0) === 0) {
-    const locked = await tryAcquireKbReseedLock(serviceClient, targetLocale);
-    if (!locked) return;
-    try {
-      await pruneStaleKbChunks(serviceClient);
-      await seedHelpKb(serviceClient, [targetLocale], userId);
-      await releaseKbReseedLock(serviceClient, targetLocale, {
-        version: buildKbVersion(),
-        content_hash: buildKbContentHash(),
-      });
-    } catch (err) {
-      console.error('[kb-rag] initial seed failed:', err);
-      await releaseKbReseedLock(serviceClient, targetLocale, {
-        version: state?.version ?? '',
-        content_hash: state?.content_hash ?? '',
-      });
-    }
+    await reseedHelpKb(serviceClient, [targetLocale], userId).catch((err) =>
+      console.error('[kb-rag] initial seed failed:', err)
+    );
     return;
   }
 
-  // Drift: reseed in background; la chat risponde con i chunk esistenti.
-  const locked = await tryAcquireKbReseedLock(serviceClient, targetLocale);
-  if (!locked) return;
-
+  // Guida cambiata: aggiornamento in background; la chat risponde con i chunk esistenti.
   runAfterResponse(async () => {
     try {
-      await pruneStaleKbChunks(serviceClient);
-      await seedHelpKb(serviceClient, [...KB_LOCALES], userId);
-      const meta = { version: buildKbVersion(), content_hash: buildKbContentHash() };
-      for (const l of KB_LOCALES) {
-        await releaseKbReseedLock(serviceClient, l, meta);
-      }
+      await reseedHelpKb(serviceClient, [...KB_LOCALES], userId);
     } catch (err) {
       console.error('[kb-rag] background reseed failed:', err);
-      await releaseKbReseedLock(serviceClient, targetLocale, {
-        version: state?.version ?? '',
-        content_hash: state?.content_hash ?? '',
-      });
     }
   });
 }
 
-async function fetchPinnedAccountChunks(
-  serviceClient: SupabaseClient,
-  locale: KbLocale
-): Promise<{ sourceKey: string; content: string }[]> {
+/**
+ * I pezzi già letti, per lingua. Ogni pezzo pesa qualche decina di kB: rileggerli a ogni messaggio
+ * costava più della risposta. `updated_at` cambia a fine aggiornamento e fa rileggere tutto.
+ */
+const chunkCache = new Map<KbLocale, { version: string; rows: KbChunkRow[] }>();
+
+async function loadKbChunks(serviceClient: SupabaseClient, locale: KbLocale): Promise<KbChunkRow[]> {
+  const state = await readKbIndexState(serviceClient, locale);
+  const version = state ? `${state.content_hash} ${state.updated_at}` : null;
+  const cached = chunkCache.get(locale);
+  if (cached && cached.version === version) return cached.rows;
+
   const { data, error } = await serviceClient
     .from('kb_chunks')
-    .select('source_key, content')
-    .eq('locale', locale)
-    .in('source_key', [...ACCOUNT_KB_SOURCE_KEYS])
-    .order('source_key');
-
-  if (error || !data?.length) return [];
-  return (data as { source_key: string; content: string }[]).map((row) => ({
-    sourceKey: row.source_key,
-    content: row.content,
-  }));
+    .select('source_key, content, embedding')
+    .eq('locale', locale);
+  if (error) {
+    console.warn('[kb-rag] chunk read failed:', error.message);
+    return [];
+  }
+  const rows = ((data ?? []) as { source_key: string; content: string; embedding: unknown }[]).flatMap((r) => {
+    const embedding = parseEmbedding(r.embedding);
+    return embedding ? [{ sourceKey: r.source_key, content: r.content, embedding }] : [];
+  });
+  if (version && rows.length > 0) chunkCache.set(locale, { version, rows });
+  return rows;
 }
 
 export async function retrieveKbContext(
   serviceClient: SupabaseClient,
   query: string,
   locale: string,
-  k = 5,
+  k = KB_PICK_K,
   userId: string | null = null
 ): Promise<{ context: string; sources: string[] }> {
-  const loc = (locale.slice(0, 2) as KbLocale) || 'en';
-  const localesToTry: KbLocale[] = KB_LOCALES.includes(loc as KbLocale)
-    ? loc === 'en'
-      ? ['en']
-      : [loc as KbLocale, 'en']
-    : ['en'];
-
-  const pinAccountChunks = ACCOUNT_QUERY_RE.test(query);
-
   let queryVec: number[];
   try {
     [queryVec] = await embed([query], { purpose: 'embedding', userId });
@@ -264,34 +237,17 @@ export async function retrieveKbContext(
     return { context: '', sources: [] };
   }
 
-  for (const tryLocale of localesToTry) {
-    const { data: chunks, error } = await serviceClient
-      .from('kb_chunks')
-      .select('source_key, content, embedding')
-      .eq('locale', tryLocale);
+  const pinnedKeys = ACCOUNT_QUERY_RE.test(query) ? ACCOUNT_KB_SOURCE_KEYS : [];
 
-    if (error || !chunks?.length) continue;
-
-    const scored = rankKbChunks(
-      queryVec,
-      query,
-      (chunks as { source_key: string; content: string; embedding: number[] }[]).map((r) => ({
-        sourceKey: r.source_key,
-        content: r.content,
-        embedding: r.embedding,
-      }))
-    );
-
-    if (!scored.length) continue;
-
-    const pinned = pinAccountChunks ? await fetchPinnedAccountChunks(serviceClient, tryLocale) : [];
-    const picked = pickKbChunks(scored, pinned, k);
-
+  for (const tryLocale of Array.from(new Set<KbLocale>([kbLocale(locale), 'en']))) {
+    const rows = await loadKbChunks(serviceClient, tryLocale);
+    const picked = pickKbChunks(rankKbChunks(queryVec, query, rows), pinnedKeys, k);
     if (!picked.length) continue;
 
-    const sources = picked.map((s) => s.sourceKey);
-    const context = picked.map((s) => `[${s.sourceKey}] ${s.content}`).join('\n---\n');
-    return { context, sources };
+    return {
+      context: picked.map((s) => `[${s.sourceKey}] ${s.content}`).join('\n---\n'),
+      sources: picked.map((s) => s.sourceKey),
+    };
   }
 
   return { context: '', sources: [] };

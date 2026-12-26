@@ -1,5 +1,4 @@
 import jsPDF from 'jspdf';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   COVER_BORDER,
   COVER_INNER_PAD,
@@ -16,36 +15,17 @@ import { splitTextToSizeLang } from '@/lib/pdf/text-wrap';
 import { glyphCheckFor, printableText, unprintableCharacters } from '@/lib/pdf/printable-text';
 import { exportFileBase } from '@/lib/export-file-name';
 import { isContentLicenseUri, CONTENT_LICENSE_OPTIONS } from '@/lib/rights';
-import { isPdfScriptCovered } from '@/lib/pdf/covered-scripts';
 import { resolvePdfBiographyLabels } from '@/lib/biography-display';
 import { translations as i18nTranslations, type Language } from '@/lib/i18n/translations';
-import {
-  buildPermanenceHeaderLines,
-  uiLangFromTag,
-  type PermanenceExportBiography,
-  type PermanenceExportEvent,
-  type PermanenceExportRelation,
-} from '@/lib/permanence-text-export';
+import { loadPermanenceRecord } from '@/lib/permanence-bundle';
+import { pdfError, signedPhotoUrl, type PdfSupabase } from '@/lib/pdf-readiness';
+import { buildPermanenceHeaderLines } from '@/lib/permanence-text-export';
+import { uiLangFromTag } from '@/lib/text-ui-lang';
 import { resolveMediaOwnerId, type MediaOwnerClient } from '@/lib/edition-media-owner';
-import { resolveEditionIdentity, type EditionIdentityClient } from '@/lib/edition-identity';
-import { loadLifeFactsForExport } from '@/lib/edition-life-facts';
 import { GALLERY_PHOTO_LAYOUTS } from '@/lib/biography-media-constants';
-
-type PdfSupabase = SupabaseClient<any, any, any>;
 import { storedToPlainText, storedToSafeHtml } from '@/lib/archive-markdown';
 import { BIOGRAPHY_SECTIONS } from './editor-constants';
 import { supabase } from './supabase';
-
-/** Server-side PDF generation can inject the service-role client (cover/media/storage). */
-let pdfSupabaseOverride: PdfSupabase | null = null;
-
-export function setPdfExportSupabaseClient(client: PdfSupabase | null): void {
-  pdfSupabaseOverride = client;
-}
-
-function getPdfSupabase(): PdfSupabase {
-  return (pdfSupabaseOverride ?? supabase) as PdfSupabase;
-}
 
 export interface BiographyData {
   id?: string;
@@ -130,29 +110,6 @@ interface BookStructure {
   specific_credits_enabled: boolean;
 }
 
-export type PdfReadinessIssue =
-  | 'missing-cover'
-  | 'cover-unreachable'
-  | 'missing-title'
-  | 'missing-author'
-  | 'missing-content'
-  | 'missing-mode'
-  | 'unsupported-script';
-
-export function getPdfReadinessMessage(issue: PdfReadinessIssue, noCoverPhotoWarning?: string): string {
-  switch (issue) {
-    case 'missing-cover': return noCoverPhotoWarning ?? 'A cover photo is required.';
-    case 'cover-unreachable': return 'Cover photo cannot be reached. Please re-upload.';
-    case 'missing-title': return 'A biography title is required.';
-    case 'missing-author': return 'An author name is required.';
-    case 'missing-content': return 'At least one section must have content.';
-    case 'missing-mode': return 'Biography mode is not set.';
-    case 'unsupported-script':
-      return 'PDF export is not available for this writing system yet. Use the plain-text export instead.';
-    default: return issue;
-  }
-}
-
 const B5_W = 176;
 const B5_H = 250;
 
@@ -213,7 +170,7 @@ let notoSerifItalicBase64: string | null = null;
 let notoSerifBoldItalicBase64: string | null = null;
 let fontsLoaded = false;
 
-export function stripHtml(html: string): string {
+function stripHtml(html: string): string {
   return storedToPlainText(html ?? '');
 }
 
@@ -233,7 +190,7 @@ async function loadNotoSerifFonts(): Promise<void> {
     const buffers = await Promise.all(files.map((f) => readFile(path.join(dir, f))));
     for (const buf of buffers) {
       if (buf.byteLength < 50000) {
-        throw new Error('FONT_LOAD_FAILED');
+        throw pdfError('FONT_LOAD_FAILED');
       }
     }
     const toAb = (b: typeof buffers[0]) =>
@@ -258,7 +215,7 @@ async function loadNotoSerifFonts(): Promise<void> {
 
   for (const resp of responses) {
     if (!resp.ok) {
-      throw new Error('FONT_LOAD_FAILED');
+      throw pdfError('FONT_LOAD_FAILED');
     }
   }
 
@@ -266,7 +223,7 @@ async function loadNotoSerifFonts(): Promise<void> {
 
   for (const buf of buffers) {
     if (buf.byteLength < 50000) {
-      throw new Error('FONT_LOAD_FAILED');
+      throw pdfError('FONT_LOAD_FAILED');
     }
   }
 
@@ -278,12 +235,14 @@ async function loadNotoSerifFonts(): Promise<void> {
 }
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  if (typeof window === 'undefined') return Buffer.from(buffer).toString('base64');
   const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]);
+  // A blocchi: un argomento per byte su un file intero supera il limite di argomenti di una chiamata.
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    parts.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000)));
   }
-  return btoa(binary);
+  return btoa(parts.join(''));
 }
 
 function registerFonts(doc: jsPDF): void {
@@ -293,7 +252,7 @@ function registerFonts(doc: jsPDF): void {
     !notoSerifItalicBase64 ||
     !notoSerifBoldItalicBase64
   ) {
-    throw new Error('FONT_LOAD_FAILED');
+    throw pdfError('FONT_LOAD_FAILED');
   }
   doc.addFileToVFS('NotoSerif-Regular.ttf', notoSerifRegularBase64);
   doc.addFont('NotoSerif-Regular.ttf', 'NotoSerif', 'normal');
@@ -328,8 +287,8 @@ function formatBiographyDate(dateStr: string, language: string): string {
 /**
  * Draw BL logo: raster PNG in the browser (reliable). On the server, never import
  * `@napi-rs/canvas` here — dynamic imports still get analyzed for the client bundle
- * and webpack tries to load native `.node` binaries. Server path uses jsPDF’s SVG
- * helper when present, else bold text.
+ * and webpack tries to load native `.node` binaries. The server registers its own
+ * rasterizer; without it the logo is the plain name.
  */
 async function drawBiographyLibraryLogoMark(
   doc: jsPDF,
@@ -366,35 +325,19 @@ async function drawBiographyLibraryLogoMark(
     }
   }
 
-  const svgStr = [
-    `<svg xmlns="http://www.w3.org/2000/svg"`,
-    ` width="${logoWmm}mm" height="${logoHmm}mm"`,
-    ` viewBox="0 0 ${LOGO_SVG_VB_W} ${LOGO_SVG_VB_H}">`,
-    `<path fill="${fillHex}" d="${LOGO_SVG_PATH}"/>`,
-    `</svg>`,
-  ].join('');
   if (logoMarkRasterizer) {
     try {
       const raster = await logoMarkRasterizer();
       doc.addImage(raster.dataUrl, raster.format, x, y, logoWmm, logoHmm);
       return;
     } catch {
-      /* fall through */
+      /* resta la scritta */
     }
-  }
-  try {
-    const anyDoc = doc as any;
-    if (typeof anyDoc.addSvgAsImage === 'function') {
-      anyDoc.addSvgAsImage(svgStr, x, y, logoWmm, logoHmm);
-      return;
-    }
-  } catch {
-    /* fall through */
   }
   drawLogoFallback(doc, centerX, centerY);
 }
 
-/** Text fallback when logo raster/SVG is unavailable. */
+/** Text fallback when the logo raster is unavailable. */
 function drawLogoFallback(doc: jsPDF, centerX: number, centerY: number): void {
   applyFont(doc, 'normal');
   doc.setFontSize(9);
@@ -451,23 +394,11 @@ function addNewPage(state: PdfState, isContent: boolean): void {
 }
 
 /** Draw permanence header/colophon lines; continues onto new pages if needed. */
-function drawPermanenceTextPage(
-  state: PdfState,
-  lines: string[],
-  opts?: { title?: string }
-): void {
+function drawPermanenceTextPage(state: PdfState, lines: string[]): void {
   const { doc, language } = state;
   const maxW = B5_W - MARGIN_INNER - MARGIN_OUTER;
   const lineH = ptToMm(PT_CREDITS * 1.45);
   let y = MARGIN_TOP + 4;
-
-  if (opts?.title) {
-    applyFont(doc, 'normal');
-    doc.setFontSize(PT_BODY);
-    doc.setTextColor(0, 0, 0);
-    doc.text(opts.title, MARGIN_INNER, y);
-    y += lineH * 1.6;
-  }
 
   applyFont(doc, 'normal');
   doc.setFontSize(PT_CREDITS);
@@ -491,61 +422,6 @@ function drawPermanenceTextPage(
       y += lineH;
     }
   }
-}
-
-/** Esportata per i test: um_id dalla riga per gli originali; per le edizioni dall'originale. */
-export async function fetchPermanencePdfData(biographyId: string): Promise<{
-  bio: PermanenceExportBiography | null;
-  events: PermanenceExportEvent[];
-  relations: PermanenceExportRelation[];
-}> {
-  const client = getPdfSupabase();
-  const { data: row } = await client
-    .from('biographies')
-    .select(
-      'um_id, translation_of, schema_version, record_language_tag, record_script, record_direction, record_language_endonym, name_as_written, name_romanized, title, author_name, subject_name, biography_type, published_at_iso, published_um_year, rights_statement_uri'
-    )
-    .eq('id', biographyId)
-    .maybeSingle();
-
-  if (!row) {
-    return { bio: null, events: [], relations: [] };
-  }
-
-  const base = row as PermanenceExportBiography & { translation_of?: string | null };
-  const translationOf =
-    typeof base.translation_of === 'string' && base.translation_of.trim()
-      ? base.translation_of
-      : null;
-
-  let umId = base.um_id ?? null;
-  if (translationOf) {
-    const identity = await resolveEditionIdentity(
-      client as unknown as EditionIdentityClient,
-      biographyId
-    );
-    if (identity.failed) {
-      throw new Error('edition_identity_unavailable');
-    }
-    umId = identity.umId;
-  }
-
-  const { events, relations } = await loadLifeFactsForExport(client as never, {
-    id: biographyId,
-    translation_of: translationOf,
-    record_language_tag: base.record_language_tag,
-  });
-
-  const bio: PermanenceExportBiography = {
-    ...base,
-    um_id: umId,
-  };
-
-  return {
-    bio,
-    events,
-    relations,
-  };
 }
 
 function drawPageNumber(state: PdfState): void {
@@ -723,14 +599,14 @@ function renderBookText(
 }
 
 /** Dedica, prefazione e le altre parti. Un errore di lettura ferma il libro: senza, uscirebbe incompleto. */
-async function fetchBookStructure(biographyId: string): Promise<BookStructure | null> {
-  const { data, error } = await getPdfSupabase()
+async function fetchBookStructure(client: PdfSupabase, biographyId: string): Promise<BookStructure | null> {
+  const { data, error } = await client
     .from('biography_book_structure')
     .select('*')
     .eq('biography_id', biographyId)
     .maybeSingle();
 
-  if (error) throw new Error('BOOK_PARTS_UNAVAILABLE');
+  if (error) throw pdfError('BOOK_PARTS_UNAVAILABLE', error);
   if (!data) return null;
   const row = data as BookStructure & { include_author_copyright_page?: boolean };
   return { ...row, include_author_copyright_page: row.include_author_copyright_page === true };
@@ -787,11 +663,6 @@ export function setLogoMarkRasterizer(fn: LogoMarkRasterizer | null): void {
   logoMarkRasterizer = fn;
 }
 
-/** Ordered PDF assembly trace (debug blank-page issues). */
-function logPdfBuildStep(step: string): void {
-  console.log('[PDF build]', step);
-}
-
 async function resolveCoverImagePixelDimensions(
   doc: jsPDF,
   base64: string,
@@ -804,7 +675,6 @@ async function resolveCoverImagePixelDimensions(
     const props = doc.getImageProperties(uri);
     gpW = Number(props.width) || 0;
     gpH = Number(props.height) || 0;
-    console.log('[drawPhotoCover] getImageProperties', gpW, gpH);
   } catch (e) {
     console.warn('[drawPhotoCover] getImageProperties failed', e);
   }
@@ -816,7 +686,6 @@ async function resolveCoverImagePixelDimensions(
       img.onload = () => {
         const imgWidth = img.naturalWidth;
         const imgHeight = img.naturalHeight;
-        console.log('[drawPhotoCover] HTMLImageElement', imgWidth, imgHeight);
         if (imgWidth > 0 && imgHeight > 0) {
           resolve({ width: imgWidth, height: imgHeight });
           return;
@@ -838,7 +707,6 @@ async function resolveCoverImagePixelDimensions(
   const dims = sizeOf(buffer);
   const imgWidth = dims.width ?? 0;
   const imgHeight = dims.height ?? 0;
-  console.log('[drawPhotoCover] image-size', imgWidth, imgHeight);
   if (imgWidth > 0 && imgHeight > 0) {
     return { width: imgWidth, height: imgHeight };
   }
@@ -861,46 +729,6 @@ function detectImageFormat(url: string, contentType: string | null): string {
   return 'JPEG';
 }
 
-function storagePathFromFileUrl(fileUrl: string): string {
-  try {
-    const url = new URL(fileUrl);
-    const parts = url.pathname.split('/biography-photos/');
-    if (parts[1]) return parts[1];
-  } catch {
-  }
-  return fileUrl;
-}
-
-async function resolveSignedUrl(fileUrl: string): Promise<string> {
-  const storagePath = storagePathFromFileUrl(fileUrl);
-  const { data } = await getPdfSupabase().storage
-    .from('biography-photos')
-    .createSignedUrl(storagePath, 300);
-  if (data?.signedUrl) return data.signedUrl;
-  return fileUrl;
-}
-
-/** Signed URL for the cover image (web display), or null if none. Prefer composite `cover`, then `cover_a5`. */
-export async function getCoverPhotoDisplayUrl(biographyId: string): Promise<string | null> {
-  const client = getPdfSupabase();
-  const mediaOwnerId = await resolveMediaOwnerId(client as unknown as MediaOwnerClient, biographyId);
-  const { data } = await client
-    .from('biography_media')
-    .select('file_url, layout')
-    .eq('biography_id', mediaOwnerId)
-    .in('layout', ['cover', 'cover_a5'])
-    .order('layout', { ascending: true })
-    .limit(2);
-  const rows = (data as { file_url: string; layout: string }[] | null) ?? [];
-  const preferCover = rows.find((r) => r.layout === 'cover') ?? rows.find((r) => r.layout === 'cover_a5');
-  if (!preferCover?.file_url) return null;
-  try {
-    return await resolveSignedUrl(preferCover.file_url);
-  } catch {
-    return null;
-  }
-}
-
 interface GalleryPhoto {
   id: string;
   file_url: string;
@@ -912,13 +740,13 @@ interface GalleryPhoto {
 /**
  * Galleria dal proprietario dei media. Per le edizioni le didascalie vengono solo da
  * `biography_edition_captions` (mai da `biography_media.caption` dell'originale).
+ * Esportata per i test.
  */
-/** Exported for unit tests (edition captions vs original media captions). */
 export async function fetchGalleryPhotos(
+  client: PdfSupabase,
   sheetBiographyId: string,
   mediaOwnerId: string
 ): Promise<GalleryPhoto[]> {
-  const client = getPdfSupabase();
   const { data, error } = await client
     .from('biography_media')
     .select('id, file_url, caption, layout, display_order')
@@ -926,7 +754,7 @@ export async function fetchGalleryPhotos(
     .in('layout', [...GALLERY_PHOTO_LAYOUTS])
     .order('display_order', { ascending: true });
 
-  if (error) throw new Error('PHOTO_UNAVAILABLE');
+  if (error) throw pdfError('PHOTO_UNAVAILABLE', error);
 
   const rows = (data as GalleryPhoto[] | null) ?? [];
   if (sheetBiographyId === mediaOwnerId) {
@@ -938,10 +766,11 @@ export async function fetchGalleryPhotos(
 
   const editionCaptions = new Map<string, string>();
   if (rows.length > 0) {
-    const { data: caps } = await client
+    const { data: caps, error: captionsError } = await client
       .from('biography_edition_captions')
       .select('media_id, caption')
       .eq('biography_id', sheetBiographyId);
+    if (captionsError) throw pdfError('PHOTO_UNAVAILABLE', captionsError);
     for (const row of caps ?? []) {
       const c = row as { media_id?: string; caption?: string | null };
       if (typeof c.media_id === 'string') {
@@ -960,10 +789,10 @@ export async function fetchGalleryPhotos(
  * Scarica una foto, con un secondo tentativo. Se non arriva il libro si ferma: saltarla in silenzio
  * darebbe un PDF definitivo senza una foto che l'autore ha scelto.
  */
-async function fetchPhotoBase64(fileUrl: string): Promise<{ base64: string; format: string }> {
+async function fetchPhotoBase64(client: PdfSupabase, fileUrl: string): Promise<{ base64: string; format: string }> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const url = await resolveSignedUrl(fileUrl);
+      const url = await signedPhotoUrl(client, fileUrl);
       const resp = await fetch(url);
       if (!resp.ok) continue;
       const format = detectImageFormat(url, resp.headers.get('content-type'));
@@ -972,7 +801,7 @@ async function fetchPhotoBase64(fileUrl: string): Promise<{ base64: string; form
       /* si riprova una volta */
     }
   }
-  throw new Error('PHOTO_UNAVAILABLE');
+  throw pdfError('PHOTO_UNAVAILABLE');
 }
 
 const PT_CAPTION = 9;
@@ -1140,7 +969,7 @@ const PHOTOS_PER_PAGE: Record<string, number> = {
   'three-mixed': 3,
 };
 
-async function renderGalleryPhotosForSection(state: PdfState, photos: GalleryPhoto[]): Promise<void> {
+async function renderGalleryPhotosForSection(client: PdfSupabase, state: PdfState, photos: GalleryPhoto[]): Promise<void> {
   let i = 0;
   while (i < photos.length) {
     const { layout } = photos[i];
@@ -1152,7 +981,7 @@ async function renderGalleryPhotosForSection(state: PdfState, photos: GalleryPho
     if (!PHOTOS_PER_PAGE[layout]) continue;
 
     const [a, b, c] = await Promise.all(
-      group.map(async (photo) => ({ ...(await fetchPhotoBase64(photo.file_url)), caption: photo.caption }))
+      group.map(async (photo) => ({ ...(await fetchPhotoBase64(client, photo.file_url)), caption: photo.caption }))
     );
     if (layout === 'full-page') renderFullPagePhoto(state, a.base64, a.format, a.caption);
     else if (layout === 'three-mixed') renderThreeMixedPhotos(state, a, b ?? null, c ?? null);
@@ -1161,10 +990,11 @@ async function renderGalleryPhotosForSection(state: PdfState, photos: GalleryPho
 }
 
 async function fetchMediaBase64ByLayout(
+  client: PdfSupabase,
   biographyId: string,
-  layout: string
+  layout: 'cover' | 'cover_a5'
 ): Promise<{ base64: string; format: string } | null> {
-  const { data, error } = await getPdfSupabase()
+  const { data, error } = await client
     .from('biography_media')
     .select('file_url')
     .eq('biography_id', biographyId)
@@ -1172,18 +1002,8 @@ async function fetchMediaBase64ByLayout(
     .limit(1)
     .maybeSingle();
 
-  if (error) throw new Error('PHOTO_UNAVAILABLE');
-  return data?.file_url ? fetchPhotoBase64(data.file_url) : null;
-}
-
-async function fetchCoverCompositeOptional(
-  biographyId: string
-): Promise<{ base64: string; format: string } | null> {
-  return fetchMediaBase64ByLayout(biographyId, 'cover');
-}
-
-async function fetchCoverA5Optional(biographyId: string): Promise<{ base64: string; format: string } | null> {
-  return fetchMediaBase64ByLayout(biographyId, 'cover_a5');
+  if (error) throw pdfError('PHOTO_UNAVAILABLE', error);
+  return data?.file_url ? fetchPhotoBase64(client, data.file_url) : null;
 }
 
 function drawFullBleedCustomCover(
@@ -1415,105 +1235,6 @@ async function drawBackCover(
   }
 }
 
-export async function checkPdfPreflight(
-  biographyId: string
-): Promise<{ ready: boolean; reason: 'missing-cover' | 'ok' }> {
-  const client = getPdfSupabase();
-  const mediaOwnerId = await resolveMediaOwnerId(client as unknown as MediaOwnerClient, biographyId);
-  const { data } = await client
-    .from('biography_media')
-    .select('id')
-    .eq('biography_id', mediaOwnerId)
-    .in('layout', ['cover', 'cover_a5'])
-    .limit(1)
-    .maybeSingle();
-  if (!data) return { ready: false, reason: 'missing-cover' };
-  return { ready: true, reason: 'ok' };
-}
-
-export async function checkBiographyPdfReadiness(
-  biographyId: string,
-  checkCoverReachability = false
-): Promise<{ ok: boolean; issues: PdfReadinessIssue[] }> {
-  const issues: PdfReadinessIssue[] = [];
-  const client = getPdfSupabase();
-
-  const { data: bio } = await client
-    .from('biographies')
-    .select('title, author_name, subject_name, biography_type, biography_mode, content, content_freeflow')
-    .eq('id', biographyId)
-    .maybeSingle();
-
-  if (!bio) {
-    return { ok: false, issues: ['missing-content'] };
-  }
-
-  if (bio.biography_type === 'memorial') {
-    const subject = bio.subject_name?.trim() || bio.title?.trim();
-    if (!subject) issues.push('missing-title');
-  } else if (!bio.title?.trim()) {
-    issues.push('missing-title');
-  }
-  if (!bio.author_name?.trim()) issues.push('missing-author');
-  if (!bio.biography_mode) issues.push('missing-mode');
-
-  const mode = bio.biography_mode as 'sections' | 'freeflow' | undefined;
-  const hasText =
-    mode === 'freeflow'
-      ? !!bio.content_freeflow?.trim()
-      : mode === 'sections'
-      ? Object.values((bio.content as Record<string, { text: string }>) ?? {}).some(
-          (s) => stripHtml(s?.text ?? '').trim().length > 0
-        )
-      : false;
-
-  if (!hasText) issues.push('missing-content');
-
-  const mediaOwnerId = await resolveMediaOwnerId(client as unknown as MediaOwnerClient, biographyId);
-  const { data: coverRow } = await client
-    .from('biography_media')
-    .select('id, file_url')
-    .eq('biography_id', mediaOwnerId)
-    .in('layout', ['cover', 'cover_a5'])
-    .limit(1)
-    .maybeSingle();
-
-  if (!coverRow) {
-    issues.push('missing-cover');
-  } else if (checkCoverReachability && coverRow.file_url) {
-    try {
-      const signedUrl = await resolveSignedUrl(coverRow.file_url);
-      const resp = await fetch(signedUrl, { method: 'HEAD' });
-      if (!resp.ok) issues.push('cover-unreachable');
-    } catch {
-      issues.push('cover-unreachable');
-    }
-  }
-
-  // Fail-open script check: separate query so a missing column never breaks PDF.
-  // Covered by bundled Noto Serif: Latn, Cyrl, Grek. Emit only on positive unsupported read.
-  try {
-    const { data: scriptRow, error: scriptError } = await client
-      .from('biographies')
-      .select('record_script')
-      .eq('id', biographyId)
-      .maybeSingle();
-    if (
-      !scriptError &&
-      scriptRow?.record_script &&
-      typeof scriptRow.record_script === 'string' &&
-      scriptRow.record_script.trim() !== '' &&
-      !isPdfScriptCovered(scriptRow.record_script)
-    ) {
-      issues.push('unsupported-script');
-    }
-  } catch {
-    // ignore — behave as before
-  }
-
-  return { ok: issues.length === 0, issues };
-}
-
 /**
  * Base dell'indirizzo di risoluzione UM.
  *
@@ -1531,7 +1252,6 @@ async function resolveUmIdBaseUrl(explicit?: string | null): Promise<string | nu
 
 export type PdfTranslations = {
   createdWith: string;
-  allRightsReserved: string;
   preface: string;
   epilogue: string;
   acknowledgements: string;
@@ -1550,7 +1270,6 @@ export function resolvePdfTranslations(lang: string | null | undefined): PdfTran
   const d = i18nTranslations[uiLangFromTag(lang)].exportDialog;
   return {
     createdWith: d.createdWith,
-    allRightsReserved: d.allRightsReserved,
     preface: d.preface,
     epilogue: d.epilogue,
     acknowledgements: d.acknowledgements,
@@ -1587,71 +1306,81 @@ export function resolveBackCoverRights(
   };
 }
 
-function stripUndefined<T extends object>(o: T | undefined): Partial<T> {
-  return Object.fromEntries(
-    Object.entries(o ?? {}).filter(([, v]) => v !== undefined)
-  ) as Partial<T>;
-}
-
-export async function generateBiographyPDF(
-  biography: BiographyData,
-  _variant?: string,
-  translations?: {
-    createdWith: string;
-    allRightsReserved: string;
-    preface?: string;
-    epilogue?: string;
-    acknowledgements?: string;
-    specificCredits?: string;
-    backCoverDescription?: string;
-    backCoverPropertyStatement?: string;
-    backCoverAiStatement?: string;
-    backCoverFooter?: string;
-  },
-  draftIteration?: number | null,
-  contentLanguage?: string,
-  previewOnly?: boolean,
-  /** Server: return PDF bytes instead of triggering a browser download. */
-  returnArrayBuffer?: boolean,
+export interface PdfOptions {
+  /** Lingua del libro, mai quella dell'interfaccia: titoli, retro di copertina, sillabazione. */
+  language?: string | null;
+  /** Giro di bozza: aggiunge la filigrana. */
+  draftIteration?: number | null;
+  /** Il server passa il client con il ruolo di servizio. */
+  client?: PdfSupabase;
   /**
    * Base dell'indirizzo di risoluzione UM (specifica §9), es.
    * `https://id.biographylibrary.org`. Lato server viene da `umIdBaseUrl()`;
    * lato browser da `fetchUmIdBaseUrl()`, perché `UM_ID_BASE_URL` non è nel
    * pacchetto. Assente, le pagine di permanenza portano il solo identificativo.
    */
-  umIdBaseUrl?: string | null
+  umIdBaseUrl?: string | null;
+}
+
+/** Il libro: scaricato dal browser, oppure come indirizzo per l'anteprima, oppure come byte. */
+export async function generateBiographyPDF(
+  biography: BiographyData,
+  options?: PdfOptions & { output?: 'download' }
+): Promise<void>;
+export async function generateBiographyPDF(
+  biography: BiographyData,
+  options: PdfOptions & { output: 'preview' }
+): Promise<string>;
+export async function generateBiographyPDF(
+  biography: BiographyData,
+  options: PdfOptions & { output: 'buffer' }
+): Promise<ArrayBuffer>;
+export async function generateBiographyPDF(
+  biography: BiographyData,
+  {
+    language,
+    draftIteration,
+    client = supabase as PdfSupabase,
+    umIdBaseUrl,
+    output = 'download',
+  }: PdfOptions & { output?: 'download' | 'preview' | 'buffer' } = {}
 ): Promise<void | string | ArrayBuffer> {
   if (!biography.id) {
-    throw new Error('MISSING_BIOGRAPHY_ID');
+    throw pdfError('MISSING_BIOGRAPHY_ID');
   }
 
-  const mediaOwnerId = await resolveMediaOwnerId(getPdfSupabase() as unknown as MediaOwnerClient, biography.id);
+  const mediaOwnerId = await resolveMediaOwnerId(client as unknown as MediaOwnerClient, biography.id);
 
-  const [, storedStructure, coverComposite, coverA5, storedPhotos, permanenceData] =
+  const [, storedStructure, coverComposite, coverA5, storedPhotos, record] =
     await Promise.all([
       loadNotoSerifFonts(),
-      biography.id ? fetchBookStructure(biography.id) : Promise.resolve(null),
-      fetchCoverCompositeOptional(mediaOwnerId),
-      fetchCoverA5Optional(mediaOwnerId),
-      fetchGalleryPhotos(biography.id, mediaOwnerId),
-      fetchPermanencePdfData(biography.id),
+      fetchBookStructure(client, biography.id),
+      fetchMediaBase64ByLayout(client, mediaOwnerId, 'cover'),
+      fetchMediaBase64ByLayout(client, mediaOwnerId, 'cover_a5'),
+      fetchGalleryPhotos(client, biography.id, mediaOwnerId),
+      loadPermanenceRecord(client, biography.id).catch((cause) => {
+        throw pdfError('RECORD_UNAVAILABLE', cause);
+      }),
     ]);
 
+  // Senza la scheda il libro uscirebbe con i diritti sbagliati e senza identificativo.
+  if (!record) throw pdfError('RECORD_UNAVAILABLE');
+
   if (!coverA5 && !coverComposite) {
-    throw new Error('MISSING_COVER_PHOTO');
+    throw pdfError('MISSING_COVER_PHOTO');
   }
 
   const resolvedUmIdBaseUrl = await resolveUmIdBaseUrl(umIdBaseUrl);
 
-  const lang = contentLanguage ?? 'en';
+  const lang = language || 'en';
   const watermarkLabel =
     draftIteration != null ? getDraftLabel(draftIteration, lang) : null;
 
   const pdfLabels = resolvePdfBiographyLabels(biography, lang as Language);
   // Back cover text follows the language of the book (like colophon and
   // headings), never the interface language of whoever clicks "export".
-  const pdfText = { ...resolvePdfTranslations(lang), ...stripUndefined(translations) };
-  
+  const pdfText = resolvePdfTranslations(lang);
+
   const centerX = B5_W / 2;
 
   const doc = new jsPDF({
@@ -1680,7 +1409,7 @@ export async function generateBiographyPDF(
   }));
   const rights = resolveBackCoverRights(
     printable(biography.author_name),
-    permanenceData.bio?.rights_statement_uri,
+    record.bio.rights_statement_uri,
     pdfText,
     new Date().getFullYear()
   );
@@ -1700,10 +1429,8 @@ export async function generateBiographyPDF(
   // PAGE 1 — COVER (custom A5 full bleed OR composite card + photo)
   // ────────────────────────────────────────
   if (coverA5) {
-    logPdfBuildStep('page 1: full-bleed custom A5 cover (cover_a5)');
     drawFullBleedCustomCover(doc, coverA5.base64, coverA5.format);
   } else {
-    logPdfBuildStep('page 1: composite cover (layout=cover)');
     const dims = await resolveCoverImagePixelDimensions(doc, coverComposite!.base64, coverComposite!.format);
     await drawPhotoCover(
       doc,
@@ -1727,14 +1454,12 @@ export async function generateBiographyPDF(
   // permanence record lives in a single block on the last page before the back
   // cover (see "Permanence record" below).
   // ────────────────────────────────────────
-  logPdfBuildStep('page 2: blank verso of the cover');
   addNewPage(state, false);
 
   // ────────────────────────────────────────
   // Optional short author credits (book structure flag only)
   // ────────────────────────────────────────
   if (bookStructure?.include_author_copyright_page) {
-    logPdfBuildStep('optional: author copyright page');
     addNewPage(state, false);
     const createdWith = pdfText.createdWith;
 
@@ -1760,7 +1485,6 @@ export async function generateBiographyPDF(
   // ────────────────────────────────────────
   // Inner title page (author + title)
   // ────────────────────────────────────────
-  logPdfBuildStep('inner title page (author + title)');
   addNewPage(state, false);
 
   const coverSafeWidth = B5_W - 20;
@@ -1790,19 +1514,16 @@ export async function generateBiographyPDF(
     const bs = bookStructure;
 
     if (bs.dedication_enabled && hasContent(bs.dedication_content)) {
-      logPdfBuildStep('front matter: dedication');
       addNewPage(state, false);
       addDedicationPage(state, bs.dedication_content!);
     }
 
     if (bs.epigraph_enabled && hasContent(bs.epigraph_content)) {
-      logPdfBuildStep('front matter: epigraph');
       addNewPage(state, false);
       addEpigraphPage(state, bs.epigraph_content!, bs.epigraph_source);
     }
 
     if (bs.preface_enabled && hasContent(bs.preface_content)) {
-      logPdfBuildStep('front matter: preface');
       addNewPage(state, false);
       addSectionWithTitle(
         state,
@@ -1867,7 +1588,6 @@ export async function generateBiographyPDF(
     const section = sections[si];
     const isCombinedFinalVersion = section.key === 'final_version';
 
-    logPdfBuildStep(`main body start: section "${section.key}" (${section.title})`);
     addNewPage(state, true);
     if (!isFreeflowContent && !isCombinedFinalVersion && !isOddPage(state.absolutePage)) {
       addNewPage(state, true);
@@ -1916,8 +1636,7 @@ export async function generateBiographyPDF(
   }
 
   if (galleryPhotos.length > 0) {
-    logPdfBuildStep(`gallery: ${galleryPhotos.length} media row(s)`);
-    await renderGalleryPhotosForSection(state, galleryPhotos);
+    await renderGalleryPhotosForSection(client, state, galleryPhotos);
   }
 
   // ────────────────────────────────────────
@@ -1928,7 +1647,6 @@ export async function generateBiographyPDF(
     const bs = bookStructure;
 
     if (bs.epilogue_enabled && hasContent(bs.epilogue_content)) {
-      logPdfBuildStep('back matter: epilogue');
       addNewPage(state, false);
       addSectionWithTitle(
         state,
@@ -1938,7 +1656,6 @@ export async function generateBiographyPDF(
     }
 
     if (bs.acknowledgements_enabled && hasContent(bs.acknowledgements_content)) {
-      logPdfBuildStep('back matter: acknowledgements');
       addNewPage(state, false);
       addSectionWithTitle(
         state,
@@ -1948,7 +1665,6 @@ export async function generateBiographyPDF(
     }
 
     if (bs.specific_credits_enabled && hasContent(bs.specific_credits_content)) {
-      logPdfBuildStep('back matter: specific credits');
       addNewPage(state, false);
       addSectionWithTitle(
         state,
@@ -1963,26 +1679,22 @@ export async function generateBiographyPDF(
   // Permanence record — the only place identifier, resolver address and
   // publication date appear (last page before the back cover)
   // ────────────────────────────────────────
-  if (permanenceData.bio) {
-    logPdfBuildStep('permanence: record page');
-    addNewPage(state, false);
-    const recordLines = buildPermanenceHeaderLines(
-      {
-        ...permanenceData.bio,
-        title: permanenceData.bio.title || pdfTitle,
-        author_name: permanenceData.bio.author_name || pdfAuthor,
-      },
-      permanenceData.events,
-      permanenceData.relations,
-      resolvedUmIdBaseUrl
-    );
-    drawPermanenceTextPage(state, recordLines.map(printable));
-  }
+  addNewPage(state, false);
+  const recordLines = buildPermanenceHeaderLines(
+    {
+      ...record.bio,
+      title: record.bio.title || pdfTitle,
+      author_name: record.bio.author_name || pdfAuthor,
+    },
+    record.events,
+    record.relations,
+    resolvedUmIdBaseUrl
+  );
+  drawPermanenceTextPage(state, recordLines.map(printable));
 
   // ────────────────────────────────────────
   // BACK COVER — single fresh page (no blank spreads)
   // ────────────────────────────────────────
-  logPdfBuildStep('back cover legal page');
   addNewPage(state, false);
 
   await drawBackCover(
@@ -1995,13 +1707,8 @@ export async function generateBiographyPDF(
     lang
   );
 
-  if (returnArrayBuffer) {
-    return doc.output('arraybuffer') as ArrayBuffer;
-  }
-
-  if (previewOnly) {
-    return doc.output('bloburl') as unknown as string;
-  }
+  if (output === 'buffer') return doc.output('arraybuffer');
+  if (output === 'preview') return String(doc.output('bloburl'));
 
   const dateStamp = new Date().toISOString().split('T')[0];
   const draftSuffix = draftIteration != null ? `-draft${draftIteration}` : '';
@@ -2012,7 +1719,10 @@ export async function generateBiographyPDF(
  * I segni che il libro non può stampare (emoji, altre scritture), per dirlo all'autore prima. Si
  * guardano il testo, il titolo, i nomi, le parti del libro e le didascalie.
  */
-export async function findUnprintableCharacters(biography: BiographyData): Promise<string[]> {
+export async function findUnprintableCharacters(
+  biography: BiographyData,
+  client: PdfSupabase = supabase as PdfSupabase
+): Promise<string[]> {
   await loadNotoSerifFonts();
   const doc = new jsPDF();
   registerFonts(doc);
@@ -2026,15 +1736,13 @@ export async function findUnprintableCharacters(biography: BiographyData): Promi
     ...Object.values(biography.content ?? {}).map((s) => s?.text),
   ];
   if (biography.id) {
-    const owner = await resolveMediaOwnerId(getPdfSupabase() as unknown as MediaOwnerClient, biography.id);
+    const owner = await resolveMediaOwnerId(client as unknown as MediaOwnerClient, biography.id);
     const [structure, photos] = await Promise.all([
-      fetchBookStructure(biography.id),
-      fetchGalleryPhotos(biography.id, owner),
+      fetchBookStructure(client, biography.id),
+      fetchGalleryPhotos(client, biography.id, owner),
     ]);
     if (structure) texts.push(...Object.values(structure).filter((v): v is string => typeof v === 'string'));
     texts.push(...photos.map((p) => p.caption));
   }
   return unprintableCharacters(texts.filter(Boolean).join('\n'), glyphCheckFor(doc));
 }
-
-export type PdfVariant = 'b5-standard';

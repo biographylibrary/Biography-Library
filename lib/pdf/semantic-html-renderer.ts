@@ -1,6 +1,5 @@
 import type { jsPDF } from 'jspdf';
 import { NodeType, parse, type HTMLElement, type Node } from 'node-html-parser';
-import { stripHtmlToPlain } from '@/lib/import/html-blocks';
 import {
   planHeadingBreak,
   planParagraphBreak,
@@ -53,7 +52,7 @@ function tagOf(node: HTMLElement): string {
   return (node.rawTagName || '').toLowerCase();
 }
 
-const BLOCK_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'ul', 'ol', 'blockquote', 'table', 'hr', 'div']);
+const BLOCK_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'ul', 'ol', 'blockquote', 'hr', 'div']);
 
 /** Testo in linea, con grassetto, corsivo, collegamenti e a capo (`<br>` → «\n»). */
 function inlineRuns(nodes: Node[], style: Omit<InlineRun, 'text'> = { bold: false, italic: false }): InlineRun[] {
@@ -241,88 +240,6 @@ function renderHeading(
   }
 }
 
-function parseTableRows(tableHtml: string): { headers: string[]; rows: string[][] } {
-  const headers: string[] = [];
-  const rows: string[][] = [];
-  const thRe = /<th\b[^>]*>([\s\S]*?)<\/th>/gi;
-  const trRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
-  let hm: RegExpExecArray | null;
-  const headerRow = tableHtml.match(/<thead\b[\s\S]*?<\/thead>/i);
-  if (headerRow) {
-    while ((hm = thRe.exec(headerRow[0])) !== null) {
-      headers.push(stripHtmlToPlain(hm[1]));
-    }
-  }
-  let tm: RegExpExecArray | null;
-  const body = tableHtml.match(/<tbody\b[\s\S]*?<\/tbody>/i)?.[0] ?? tableHtml;
-  while ((tm = trRe.exec(body)) !== null) {
-    const cells: string[] = [];
-    const tdRe = /<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi;
-    let cm: RegExpExecArray | null;
-    while ((cm = tdRe.exec(tm[1])) !== null) {
-      cells.push(stripHtmlToPlain(cm[1]));
-    }
-    if (cells.length) rows.push(cells);
-  }
-  return { headers, rows };
-}
-
-function renderTable(ctx: SemanticRenderContext, tableHtml: string): void {
-  const { headers, rows } = parseTableRows(tableHtml);
-  const fontSize = PT_BODY - 1;
-  const lineH = lineHForFont(fontSize);
-  const rowH = lineH + ptToMm(2);
-  const tw = ctx.textAvailableWidth(ctx.absolutePage);
-  const colCount = Math.max(headers.length, ...rows.map((r) => r.length), 1);
-  const colW = tw / colCount;
-
-  const allRows = headers.length ? [headers, ...rows] : rows;
-  let rowsDrawn = 0;
-  let isFirst = true;
-
-  while (rowsDrawn < allRows.length) {
-    const remaining = allRows.length - rowsDrawn;
-    const spaceLeft = ctx.textAreaBottom - ctx.y;
-    const rowsFit = Math.floor(spaceLeft / rowH);
-    const minNeed = rowsDrawn === 0 ? Math.min(2, remaining) : 1;
-
-    if (rowsFit < minNeed) {
-      breakPage(ctx);
-      if (headers.length && rowsDrawn > 0) {
-        ctx.applyFont(ctx.doc, 'bold');
-        ctx.doc.setFontSize(fontSize);
-        headers.forEach((cell, ci) => {
-          ctx.doc.text(cell, ctx.textStartX(ctx.absolutePage) + ci * colW, ctx.y);
-        });
-        ctx.y += rowH;
-      }
-      continue;
-    }
-
-    let toDraw = Math.min(rowsFit, remaining);
-    if (toDraw < remaining && remaining - toDraw < 2 && rowsDrawn > 0) {
-      breakPage(ctx);
-      continue;
-    }
-
-    for (let i = 0; i < toDraw; i++) {
-      const row = allRows[rowsDrawn + i];
-      const isHeaderRow = headers.length > 0 && rowsDrawn + i === 0 && isFirst;
-      ctx.applyFont(ctx.doc, isHeaderRow ? 'bold' : 'normal');
-      ctx.doc.setFontSize(fontSize);
-      row.forEach((cell, ci) => {
-        const lines = splitTextToSizeLang(ctx.doc, cell, colW - 2, ctx.language);
-        ctx.doc.text(lines[0] ?? '', ctx.textStartX(ctx.absolutePage) + ci * colW, ctx.y);
-      });
-      ctx.y += rowH;
-    }
-    rowsDrawn += toDraw;
-    isFirst = false;
-  }
-
-  ctx.y += lineH * 0.5;
-}
-
 function renderRule(ctx: SemanticRenderContext): void {
   const lineH = lineHForFont(PT_BODY);
   if (ctx.y + lineH * 2 > ctx.textAreaBottom) breakPage(ctx);
@@ -380,8 +297,7 @@ function renderBlocks(
       if (tag === 'h1' && index > 0) breakPage(ctx);
       else if (index > 0 && ctx.y > ctx.textAreaTop + 2) ctx.y += HEADING_GAP_BEFORE_MM;
       renderHeading(ctx, inlineRuns(node.childNodes).map((r) => r.text).join(''), tag);
-    } else if (tag === 'table') renderTable(ctx, node.outerHTML);
-    else if (tag === 'hr') renderRule(ctx);
+    } else if (tag === 'hr') renderRule(ctx);
     else if (tag === 'ul' || tag === 'ol') renderList(ctx, node, options.indent);
     else if (tag === 'blockquote') renderBlocks(ctx, node.childNodes, { indent: options.indent + QUOTE_INDENT_MM });
     else if (tag === 'div') renderBlocks(ctx, node.childNodes, { indent: options.indent, marker });

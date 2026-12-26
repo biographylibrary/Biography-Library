@@ -1,9 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BIO, U, as, createTestDb, errorOf } from './harness';
-
-vi.setConfig({ testTimeout: 30_000 });
 
 const FILE = '20261228100000_acceptance_deadline_supporters_voice.sql';
 const ACCEPT = 'select public.record_legal_acceptance($1, $2)';

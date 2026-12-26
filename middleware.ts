@@ -16,27 +16,6 @@ function getBearerToken(req: NextRequest): string | null {
   return auth.startsWith('Bearer ') ? auth.slice(7) : null;
 }
 
-function getAccessTokenFromCookies(req: NextRequest): string | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url) return null;
-  let ref: string;
-  try {
-    ref = new URL(url).hostname.split('.')[0] ?? '';
-  } catch {
-    return null;
-  }
-  if (!ref) return null;
-
-  const cookie = req.cookies.get(`sb-${ref}-auth-token`);
-  if (!cookie?.value) return null;
-  try {
-    const parsed = JSON.parse(cookie.value) as { access_token?: string };
-    return parsed.access_token ?? null;
-  } catch {
-    return null;
-  }
-}
-
 async function resolveStaffContext(
   accessToken: string
 ): Promise<{ userId: string; role: string } | null> {
@@ -77,7 +56,7 @@ async function resolveAdminBypass(
   const fromCookie = await verifyMaintenanceBypassValue(cookieVal);
   if (fromCookie) return fromCookie;
 
-  const token = getBearerToken(req) ?? getAccessTokenFromCookies(req);
+  const token = getBearerToken(req);
   if (!token) return null;
 
   const ctx = await resolveStaffContext(token);
@@ -145,7 +124,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
-  if (pathname === '/sw.js' || pathname.startsWith('/workbox-')) {
+  if (pathname === '/sw.js') {
     if (process.env.NODE_ENV === 'development') {
       const noopSw =
         'self.addEventListener("install",function(e){e.waitUntil(self.skipWaiting())});' +
@@ -185,21 +164,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname.startsWith('/admin')) {
-    // Session is usually in localStorage (client); when a Supabase auth cookie exists, enforce staff role server-side.
-    const token = getBearerToken(req) ?? getAccessTokenFromCookies(req);
-    if (token) {
-      const ctx = await resolveStaffContext(token);
-      if (!ctx || !STAFF_ROLES.has(ctx.role)) {
-        return NextResponse.redirect(new URL('/dashboard', req.url));
-      }
-      if (isAdminRole(ctx.role)) {
-        return attachBypassCookie(NextResponse.next(), ctx.userId);
-      }
-    }
-    return NextResponse.next();
-  }
-
+  // Le pagine /admin le protegge AdminGuard: la sessione sta nel browser e qui non arriva. I dati, le rotte sopra.
   return NextResponse.next();
 }
 

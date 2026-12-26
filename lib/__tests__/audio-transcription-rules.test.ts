@@ -8,6 +8,7 @@ import {
   transcriptionLimitReached,
   type TranscriptionCount,
 } from '../../supabase/functions/audio-transcription/rules';
+import { ECHO_MAX_AUDIO_BYTES } from '@/lib/echo/recording-limits';
 import { STAFF_ROLES } from '@/lib/server/staff-roles';
 
 const source = readFileSync(
@@ -20,6 +21,11 @@ const counts = (minute: number | null, day: number | null) => async (q: Transcri
   q.onlyOk ? day : minute;
 
 describe('trascrizione: limiti d’uso', () => {
+  it('app e funzione accettano lo stesso peso', () => {
+    const [, mega] = source.match(/const MAX_AUDIO_BYTES = (\d+) \* 1024 \* 1024;/) ?? [];
+    expect(Number(mega) * 1024 * 1024).toBe(ECHO_MAX_AUDIO_BYTES);
+  });
+
   it('lascia passare sotto i limiti e ferma al raggiungimento', async () => {
     expect(
       await transcriptionLimitReached(counts(TRANSCRIPTIONS_PER_MINUTE - 1, TRANSCRIPTIONS_PER_DAY - 1), NOW)

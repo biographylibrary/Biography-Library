@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildEchoSystemPrompt, type EchoContext } from '@/lib/agents/prompts/echo';
 import { FAITHFUL_WRITING_RULES, PLAIN_PROSE_AND_MEANING } from '@/lib/agents/prompts/plain-meaning';
-import { COACH_TOOL_DEFINITIONS } from '@/lib/agents/tools/coach-tools';
+import { ECHO_TOOL_DEFINITIONS } from '@/lib/agents/tools/echo-tools';
 import { getModelParams } from '@/lib/agents/models';
 import { aiWritingToolsAvailableForBiography } from '@/lib/edition-ai';
 import {
@@ -28,21 +28,15 @@ const KEY_RULES = [
 ];
 
 const ECHO_CONTEXTS: EchoContext[] = [
-  { page: 'editor_freeflow', biographyMode: 'freeflow' },
-  { page: 'editor_sections', biographyMode: 'sections' },
-  { page: 'hub' },
-  { page: 'publication', publicationStatus: 'under_review' },
-  { page: 'dashboard' },
-  {
-    page: 'editor_freeflow',
-    narrative: { kind: 'memorial', writerName: 'Anna', subjectName: 'Mario' } as never,
-  },
+  {},
+  { publicationStatus: 'under_review' },
+  { narrative: { biographyType: 'memorial', writerName: 'Anna', subjectName: 'Mario' } },
 ];
 
 describe('Echo: istruzioni di fedeltà in ogni contesto e lingua', () => {
   for (const locale of ['it', 'en', 'fr', 'de', 'es']) {
     for (const ctx of ECHO_CONTEXTS) {
-      it(`${locale} / ${ctx.page}${ctx.narrative ? ' (memoriale)' : ''}`, () => {
+      it(`${locale} / ${ctx.publicationStatus ?? 'bozza'}${ctx.narrative ? ' (memoriale)' : ''}`, () => {
         const prompt = buildEchoSystemPrompt(locale, ctx);
         for (const rule of KEY_RULES) expect(prompt).toContain(rule);
         expect(prompt).toContain('Never invent biographical facts');
@@ -132,7 +126,7 @@ describe('temperatura dei modelli che scrivono o riscrivono', () => {
 });
 
 describe('strumento che propone testo', () => {
-  const fn = COACH_TOOL_DEFINITIONS.find((t) => t.function.name === 'propose_draft')!.function;
+  const fn = ECHO_TOOL_DEFINITIONS.find((t) => t.function.name === 'propose_draft')!.function;
 
   it('chiede il passaggio esatto più breve possibile, non una riscrittura', () => {
     expect(fn.description).toContain('as short as possible');

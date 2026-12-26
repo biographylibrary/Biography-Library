@@ -15,7 +15,6 @@ interface NavItem {
   href: string;
   icon: React.ReactNode;
   badge?: number;
-  superAdminOnly?: boolean;
   adminOnly?: boolean;
   external?: boolean;
 }
@@ -55,7 +54,6 @@ export function AdminNav() {
   ];
 
   const visible = items.filter((item) => {
-    if (item.superAdminOnly && role !== 'super_admin') return false;
     if (item.adminOnly && role !== 'admin' && role !== 'super_admin') return false;
     return true;
   });

@@ -23,9 +23,9 @@ vi.mock('@/lib/server/analysis-jobs', () => ({
     (startAnalysisJob as (...x: unknown[]) => unknown)(...a),
 }));
 
+vi.mock('@/lib/server/service-client', () => ({ buildServiceClient: () => db.client }));
+vi.mock('@/lib/server/submit-throttle', () => ({ checkPerUserThrottle: () => checkPerUserThrottle() }));
 vi.mock('@/lib/server/review-submit-pipeline', () => ({
-  buildServiceClient: () => db.client,
-  checkPerUserThrottle: () => checkPerUserThrottle(),
   runReviewSubmitScreening: () => runReviewSubmitScreening(),
   routeScreeningFailureToManualReview: (...a: unknown[]) =>
     (routeScreeningFailureToManualReview as (...x: unknown[]) => Promise<unknown>)(...a),
@@ -254,6 +254,7 @@ describe('approve-final-pdf route', () => {
   it.each([
     ['PHOTO_UNAVAILABLE', 'photo_unavailable'],
     ['BOOK_PARTS_UNAVAILABLE', 'book_parts_unavailable'],
+    ['RECORD_UNAVAILABLE', 'record_unavailable'],
     ['altro', 'final_pdf_failed'],
   ])('PDF non riuscito (%s): codice %s, e la scheda resta in bozza PDF', async (message, code) => {
     renderFinalPdf.mockRejectedValueOnce(new Error(message));

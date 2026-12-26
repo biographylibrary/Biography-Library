@@ -12,8 +12,8 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 
 const OUTPUT_FILES = [
   'lib/export-utils.ts',
-  'lib/export-server.ts',
   'lib/pdf-export.ts',
+  'lib/permanence-bundle.ts',
   'lib/permanence-text-export.ts',
   'lib/archive-package.ts',
   'lib/server/permanence-stored-exports.ts',

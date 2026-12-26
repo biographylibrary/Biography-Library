@@ -29,7 +29,8 @@ vi.mock('@/lib/server/service-client', () => ({ buildServiceClient: () => db.cli
 
 import { GET, POST } from '@/app/api/review/author-check/route';
 import { canReturnToAuthor } from '@/lib/server/author-check';
-import { runReviewSubmitScreening } from '@/lib/server/review-submit-pipeline';
+import { ensureUmIdFor } from '@/lib/server/um-id-registry';
+import { routeScreeningFailureToManualReview, runReviewSubmitScreening } from '@/lib/server/review-submit-pipeline';
 
 const TEXT = 'Sono nato in un paese vicino al lago e il telefono di casa era 091 000 00 00. Poi siamo partiti.';
 const minor = { text: 'il telefono di casa era 091 000 00 00', section_key: 'freeflow', reason: 'Numero leggibile', severity: 1 };
@@ -149,6 +150,98 @@ describe('dopo un rifiuto umano', () => {
   it('dopo un’approvazione successiva torna automatico', async () => {
     db.tables.moderation_reports = [decided('request_edit', '2026-12-20T00:00:00Z'), decided('publish', '2026-12-21T00:00:00Z')];
     expect(await runReviewSubmitScreening(db.client, 'b1')).toMatchObject({ result: 'published' });
+  });
+});
+
+describe('dopo un rifiuto con passaggi respinti', () => {
+  const REFUSED_AT = '2026-12-20T00:00:00Z';
+  const refusal = (extra: Record<string, unknown> = {}) => ({
+    id: 'R1', biography_id: 'b1', origin: 'screening', status: 'decided', decision: 'request_edit',
+    decided_at: REFUSED_AT, created_at: '2026-12-19T00:00:00Z', assigned_to: 'altro', reviewed_by: 'rev',
+    moderator_notes: { rejectedPassages: [{ section_key: 'freeflow', ai_reason: 'Accusa' }], note: 'Togliere' },
+    ...extra,
+  });
+  const report = (id: string) => db.tables.moderation_reports.find((r) => r.id === id);
+  const open = () => db.tables.moderation_reports.filter((r) => r.status !== 'decided');
+
+  it('un errore del modello e «Riprova analisi» non lo fanno tornare online da solo', async () => {
+    db.tables.moderation_reports = [refusal()];
+    screenText.mockResolvedValueOnce({ passages: [], overall_severity: 0, aiError: true });
+    await runReviewSubmitScreening(db.client, 'b1');
+    bio().ai_screening_status = 'pending';
+    expect(await runReviewSubmitScreening(db.client, 'b1')).toMatchObject({ result: 'under_review' });
+    expect(bio().status).toBe('under_review');
+    expect(report('R1')).toMatchObject({ decision: 'request_edit', decided_at: REFUSED_AT });
+    expect(open()).toHaveLength(1);
+  });
+
+  it('rifiutata e reinviata identica mentre il controllo gira ancora: decide una persona', async () => {
+    screenText.mockImplementationOnce(async () => {
+      db.tables.moderation_reports = [refusal()];
+      bio().status = 'under_review';
+      return { passages: [], overall_severity: 0 };
+    });
+    expect(await runReviewSubmitScreening(db.client, 'b1')).toMatchObject({ result: 'under_review' });
+    expect(report('R1')).toMatchObject({ decision: 'request_edit', decided_at: REFUSED_AT });
+    expect(open()).toHaveLength(1);
+  });
+
+  it('un lavoro caduto e ripetuto lascia un solo caso aperto', async () => {
+    db.tables.moderation_reports = [refusal()];
+    await routeScreeningFailureToManualReview(db.client, 'b1', 'interrupted');
+    bio().ai_screening_status = 'pending';
+    await runReviewSubmitScreening(db.client, 'b1');
+    expect(open()).toHaveLength(1);
+    expect(bio().status).toBe('under_review');
+  });
+
+  it('approvata poi da una persona: si pubblica da sola, il vecchio rifiuto resta com’era e i dubbi lievi tornano all’autore', async () => {
+    db.tables.moderation_reports = [refusal(), refusal({ id: 'R2', decision: 'publish', decided_at: '2026-12-21T00:00:00Z' })];
+    screenText.mockResolvedValueOnce({ passages: [minor], overall_severity: 1 });
+    expect(await runReviewSubmitScreening(db.client, 'b1')).toMatchObject({ result: 'author_check' });
+    bio().status = 'under_review';
+    expect(await runReviewSubmitScreening(db.client, 'b1')).toMatchObject({ result: 'published' });
+    expect(report('R1')).toMatchObject({ decision: 'request_edit', decided_at: REFUSED_AT });
+  });
+
+  it('vale anche per il rifiuto nato da una segnalazione, finché un ricorso non lo annulla', async () => {
+    db.tables.moderation_reports = [refusal({ origin: 'in_app' })];
+    expect(await runReviewSubmitScreening(db.client, 'b1')).toMatchObject({ result: 'under_review' });
+    db.tables.moderation_reports = [refusal({ origin: 'in_app', appeal_status: 'upheld' })];
+    expect(await runReviewSubmitScreening(db.client, 'b1')).toMatchObject({ result: 'published' });
+  });
+});
+
+describe('stato cambiato dallo staff durante il controllo', () => {
+  const removeWhileChecking = (result: Record<string, unknown>) =>
+    screenText.mockImplementation(async () => {
+      bio().status = 'removed';
+      return result;
+    });
+
+  it.each([
+    ['testo pulito', { passages: [], overall_severity: 0 }],
+    ['passaggi gravi', { passages: [{ ...minor, severity: 3 }], overall_severity: 3 }],
+    ['dubbio lieve', { passages: [minor], overall_severity: 1 }],
+    ['errore del modello', { passages: [], overall_severity: 0, aiError: true }],
+  ])('%s: resta com’è, senza casi, avvisi o identificativo', async (_name, result) => {
+    removeWhileChecking(result);
+    expect(await runReviewSubmitScreening(db.client, 'b1')).toMatchObject({ result: 'status_changed' });
+    expect(bio().status).toBe('removed');
+    expect(db.tables.moderation_reports ?? []).toHaveLength(0);
+    expect(notify).not.toHaveBeenCalled();
+    expect(ensureUmIdFor).not.toHaveBeenCalled();
+  });
+
+  it('anche all’ultimo istante: il registro segna il tentativo come fallito', async () => {
+    vi.mocked(ensureUmIdFor).mockImplementationOnce(async () => {
+      bio().status = 'removed';
+      return { umIdCanonical: 'UM-1' } as never;
+    });
+    expect(await runReviewSubmitScreening(db.client, 'b1')).toMatchObject({ result: 'status_changed' });
+    expect(bio().status).toBe('removed');
+    expect(db.tables.publication_records.find((r) => r.kind === 'publication')?.outcome).toBe('failed');
+    expect(notify).not.toHaveBeenCalled();
   });
 });
 

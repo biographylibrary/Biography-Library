@@ -10,6 +10,8 @@ import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { postLoginPath } from '@/lib/waitlist';
+import { DeleteAccount } from '@/components/settings/DeleteAccount';
+import { TrustedDevices } from '@/components/settings/TrustedDevices';
 
 function formatRegisteredOn(iso: string, language: string): string {
   try {
@@ -90,6 +92,11 @@ export function WaitlistHolding() {
           >
             {t.common.signOut}
           </Button>
+          <section className="space-y-2 pt-6">
+            <h2 className="text-xs uppercase tracking-widest text-muted-foreground px-1">{t.trustedDevices.title}</h2>
+            <TrustedDevices />
+            <DeleteAccount />
+          </section>
         </div>
       </div>
     </div>

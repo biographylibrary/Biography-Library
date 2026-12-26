@@ -21,11 +21,9 @@ REQUIRED_VARS=(
   NEXT_PUBLIC_SUPABASE_URL
   NEXT_PUBLIC_SUPABASE_ANON_KEY
   SUPABASE_SERVICE_ROLE_KEY
-  INFOMANIAK_AI_ENDPOINT
   INFOMANIAK_AI_TOKEN
-  INFOMANIAK_AI_MODEL
   NEXT_PUBLIC_APP_URL
-  NEXT_PUBLIC_APP_ENV
+  UM_ID_BASE_URL
   RESEND_API_KEY
   RESEND_FROM_EMAIL
   CRON_SECRET
@@ -53,7 +51,6 @@ OPTIONAL_VARS=(
   INFOMANIAK_AI_MODEL_GRAMMAR
   AGENT_DAILY_LIMIT
   AGENT_BURST_LIMIT
-  INFOMANIAK_AI_BASE_URL
   ECHO_VOICE_PROVIDER
   AUTH_HOOK_SECRET
 )
@@ -148,7 +145,7 @@ check_var() {
       printf "    ${YELLOW}!${NC} not in %s (only in container runtime)\n" "$ENV_FILE"
       ((warn++)) || true
     elif [[ -n "${c_val:-}" && -n "${f_val:-}" && "$c_val" != "$f_val" ]]; then
-      printf "    ${YELLOW}!${NC} .env value differs from container — restart needed after .env edits\n"
+      printf "    ${YELLOW}!${NC} .env value differs from container — recreate the container after .env edits\n"
       ((warn++)) || true
     fi
   else
@@ -159,7 +156,7 @@ check_var() {
       printf "  ${YELLOW}○${NC} %-32s missing (optional / has code default)\n" "$key"
     fi
     if [[ "$in_file" == true ]]; then
-      printf "    ${YELLOW}!${NC} present in .env but not in container — run: docker restart %s\n" "$CONTAINER"
+      printf "    ${YELLOW}!${NC} present in .env but not in container — recreate it (see the end)\n"
       ((warn++)) || true
     fi
   fi
@@ -196,6 +193,12 @@ echo "--- Required ---"
 for v in "${REQUIRED_VARS[@]}"; do
   check_var required "$v"
 done
+# Indirizzo dell'IA: ne basta uno dei due.
+if container_has_key INFOMANIAK_AI_ENDPOINT || ! container_has_key INFOMANIAK_AI_BASE_URL; then
+  check_var required INFOMANIAK_AI_ENDPOINT
+else
+  check_var required INFOMANIAK_AI_BASE_URL
+fi
 echo
 
 echo "--- Recommended ---"
@@ -242,6 +245,15 @@ else
   echo "  curl not installed, skipping HTTP probe"
 fi
 
+# `docker restart` non rilegge --env-file: il contenitore va ricreato.
+print_recreate() {
+  echo "After editing $ENV_FILE, recreate the container:"
+  echo "  cd $APP_DIR"
+  echo "  docker rm -f $CONTAINER"
+  echo "  docker run -d --name $CONTAINER --restart unless-stopped -p 80:3000 --env-file .env biography-library"
+  echo "NEXT_PUBLIC_* values are fixed at build time: they need a new deploy instead."
+}
+
 echo
 echo "=== Summary ==="
 if [[ "$fail" -eq 0 && "$warn" -eq 0 ]]; then
@@ -250,13 +262,9 @@ if [[ "$fail" -eq 0 && "$warn" -eq 0 ]]; then
 fi
 if [[ "$fail" -eq 0 ]]; then
   echo -e "${YELLOW}Required OK, but $warn warning(s). Review messages above.${NC}"
-  echo "After editing $ENV_FILE:"
-  echo "  cd $APP_DIR && docker restart $CONTAINER"
+  print_recreate
   exit 0
 fi
 echo -e "${RED}$fail required variable(s) missing in container.${NC}"
-echo "Fix $ENV_FILE then recreate/restart:"
-echo "  cd $APP_DIR"
-echo "  docker stop $CONTAINER && docker rm $CONTAINER"
-echo "  docker run -d --name $CONTAINER --restart unless-stopped -p 80:80 --env-file .env biography-library"
+print_recreate
 exit 1

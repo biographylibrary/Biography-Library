@@ -83,6 +83,8 @@ describe('edizione in correzione', () => {
       status: 'revision_requested',
       ai_screening_status: null,
     });
+    expect(db.tables.user_notifications).toEqual([expect.objectContaining({ user_id: 'author-1', link: '/biography/b1/edit' })]);
+    expect(db.tables.moderation_messages[0]).toMatchObject({ report_id: 'r1', is_internal: false });
   });
 });
 

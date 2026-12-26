@@ -10,7 +10,7 @@ export function SupportPlaceholder() {
   const s = t.supportPage;
 
   return (
-    <main className="max-w-2xl mx-auto px-4 py-12 sm:py-16 space-y-8">
+    <div className="max-w-2xl mx-auto px-4 py-12 sm:py-16 space-y-8">
       <header className="space-y-3">
         <h1 className="text-3xl font-serif tracking-tight">{s.title}</h1>
         <p className="text-lg leading-relaxed">{s.lead}</p>
@@ -36,6 +36,6 @@ export function SupportPlaceholder() {
           {ASSOCIATION_EMAIL}
         </a>
       </p>
-    </main>
+    </div>
   );
 }

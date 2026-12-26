@@ -46,7 +46,7 @@ async function turn(
 ): Promise<{ events: EchoEvent[]; reply: string }> {
   const { runStreamingAgentTurn } = await import('@/lib/agents/run-agent-turn');
   const { buildEchoSystemPrompt } = await import('@/lib/agents/prompts/echo');
-  const { getEchoToolsForContext } = await import('@/lib/agents/tools/echo-tools');
+  const { ECHO_TOOL_DEFINITIONS } = await import('@/lib/agents/tools/echo-tools');
   const events: EchoEvent[] = [];
   let reply = '';
   await runStreamingAgentTurn(
@@ -55,16 +55,13 @@ async function turn(
       history,
       userMessage,
       systemPrompt:
-        buildEchoSystemPrompt('it', { page: 'editor_freeflow', biographyMode: 'freeflow', publicationStatus: 'draft' } as never) +
+        buildEchoSystemPrompt('it', { publicationStatus: 'draft' }) +
         `\n\n=== ACTIVE DOCUMENT (freeflow) ===\n${DOC}\n=== END ACTIVE DOCUMENT ===`,
       role: 'coach',
-      agentType: 'echo',
-      tools: getEchoToolsForContext({ echoPage: 'editor_freeflow', biographyId: 'bio' }),
+      tools: ECHO_TOOL_DEFINITIONS,
       biographyId: 'bio',
       userId: 'u',
       locale: 'it',
-      echoPage: 'editor_freeflow',
-      biographyMode: 'freeflow',
     },
     fakeClient,
     (event, data) => {

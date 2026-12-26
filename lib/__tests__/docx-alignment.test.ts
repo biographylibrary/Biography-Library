@@ -1,14 +1,12 @@
 // @vitest-environment node
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { buildBiographyDocxBuffer } from '@/lib/export-utils';
+import { wordOf } from './helpers/word-export';
 
 /** Il corpo del file Word deve essere a bandiera sinistra: solo la copertina è centrata. */
 describe('Word: allineamento', () => {
   it('scrive «sinistra» come predefinito e tiene al centro solo titolo, autore e data', async () => {
-    const buffer = await buildBiographyDocxBuffer('Titolo', 'Autore', '2026-01-01', [
-      { title: 'Capitolo', content: 'Primo paragrafo.\n\nSecondo paragrafo.' },
-    ]);
+    const buffer = await wordOf('Primo paragrafo.\n\nSecondo paragrafo.');
     const zip = await JSZip.loadAsync(buffer);
     const styles = await zip.file('word/styles.xml')!.async('string');
     const body = await zip.file('word/document.xml')!.async('string');

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
-import { Loader } from 'lucide-react';
+import { PageLoader } from '@/components/page-loader';
 
 export default function WorkspacePage() {
   const { user, loading: authLoading } = useAuth();
@@ -37,9 +37,5 @@ export default function WorkspacePage() {
     redirect();
   }, [user, authLoading, router]);
 
-  return (
-    <div className="flex items-center justify-center h-full">
-      <Loader className="h-6 w-6 animate-spin text-muted-foreground" />
-    </div>
-  );
+  return <PageLoader className="h-full" />;
 }

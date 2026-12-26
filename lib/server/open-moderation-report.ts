@@ -1,14 +1,12 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { laneEffect, laneRegisterMessage, type LaneEffect } from '@/lib/moderation/report-lane-effect';
+import { LANE_REGISTER_MESSAGE, laneEffect, type LaneEffect } from '@/lib/moderation/report-lane-effect';
 import type { ReportOrigin, ReportType } from '@/lib/moderation/types';
-import { notifyAuthorPublicationEmail } from '@/lib/server/email/publication-helpers';
+import { fetchProfileEmailContext, notifyAuthorPublicationEmail } from '@/lib/server/email/publication-helpers';
 import { sendTemplateEmail } from '@/lib/server/email';
+import { AUTHOR_NOTICES, REPORT_NOTICES, notifyStaff } from '@/lib/server/moderation-notices';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
 import { NOTICES, insertNotification, reportLink, textFor } from '@/lib/server/notifications';
-import { PLATFORM_STAFF_ROLES } from '@/lib/server/staff-roles';
+import type { AnyClient } from '@/lib/server/service-client';
 import { normalizeEmailLocale } from '@shared/email/locale';
-
-type AnyClient = SupabaseClient<any, any, any>;
 
 export type OpenReportInput = {
   biographyId: string;
@@ -26,42 +24,34 @@ export type OpenReportResult = {
   effect: LaneEffect;
 };
 
-function recordLanguage(bio: { record_language_tag?: string | null }): string {
-  return ((bio.record_language_tag || 'en').split('-')[0] || 'en').toLowerCase();
-}
+const STAFF_NOTICE = {
+  suspend: NOTICES.urgentReport,
+  remove: REPORT_NOTICES.staffRemoved,
+  none: REPORT_NOTICES.staffNew,
+};
 
-async function notifyImmediateReviewers(
+/** Che cosa sa l'autore: mai chi ha segnalato, né il tipo o il testo della segnalazione. */
+async function notifyReportedAuthor(
   svc: AnyClient,
-  biographyId: string,
-  reportId: string,
+  params: { authorId: string; biographyId: string; effect: LaneEffect['kind'] },
 ): Promise<void> {
-  const { data: staff } = await svc
-    .from('profiles')
-    .select('id, email, language')
-    .in('role', [...PLATFORM_STAFF_ROLES])
-    .eq('account_status', 'active');
-
-  for (const person of staff ?? []) {
-    const row = person as { id: string; email?: string | null; language?: string | null };
-    try {
-      await insertNotification(svc, {
-        userId: row.id,
-        message: textFor(NOTICES.urgentReport, normalizeEmailLocale(row.language)),
-        link: reportLink(reportId),
-      });
-      if (row.email) {
-        await sendTemplateEmail({
-          to: row.email,
-          templateId: 'report_immediate_reviewer',
-          locale: row.language,
-          vars: { biographyId, casePath: reportLink(reportId) },
-          idempotencyKey: `report-immediate-reviewer/${row.id}/${reportId}`,
-        });
-      }
-    } catch (err) {
-      console.error('[open-moderation-report] reviewer notify', err);
-    }
+  const { authorId, biographyId, effect } = params;
+  if (effect !== 'none') {
+    await notifyAuthorPublicationEmail({
+      client: svc,
+      authorId,
+      biographyId,
+      templateId: effect === 'suspend' ? 'report_immediate_author' : 'publication_removed',
+      notificationMessage: effect === 'suspend' ? NOTICES.suspended : AUTHOR_NOTICES.removed.text,
+    });
+    return;
   }
+  const { locale } = await fetchProfileEmailContext(svc, authorId);
+  await insertNotification(svc, {
+    userId: authorId,
+    message: textFor(REPORT_NOTICES.authorReported, normalizeEmailLocale(locale)),
+    link: `/biography/${biographyId}/view`,
+  });
 }
 
 export async function openModerationReport(
@@ -70,7 +60,7 @@ export async function openModerationReport(
 ): Promise<OpenReportResult> {
   const { data: bio, error: bioErr } = await svc
     .from('biographies')
-    .select('id, status, user_id, title, record_language_tag')
+    .select('id, status, user_id, title')
     .eq('id', input.biographyId)
     .maybeSingle();
 
@@ -112,45 +102,28 @@ export async function openModerationReport(
     if (statusErr) throw new Error(statusErr.message);
   }
 
-  const lang = recordLanguage(bio as { record_language_tag?: string | null });
-  const { error: msgErr } = await svc.from('moderation_messages').insert({
-    report_id: reportId,
-    sender_id: input.senderId,
-    recipient_id: (bio as { user_id?: string | null }).user_id ?? null,
-    is_internal: false,
-    message: laneRegisterMessage(lang, effect),
+  const { user_id: authorId, title } = bio as { user_id: string | null; title: string | null };
+  // Il mittente è chi segnala: la riga resta interna, altrimenti l'autore saprebbe chi è.
+  await writeModerationMessage(svc, {
+    reportId,
+    senderId: input.senderId,
+    internal: true,
+    message: LANE_REGISTER_MESSAGE[effect.kind],
   });
-  if (msgErr) throw new Error(msgErr.message);
 
-  const authorId = (bio as { user_id?: string | null }).user_id;
-  if (authorId && effect.kind === 'suspend') {
-    try {
-      await notifyAuthorPublicationEmail({
-        client: svc,
-        authorId,
-        biographyId: input.biographyId,
-        templateId: 'report_immediate_author',
-        notificationMessage: laneRegisterMessage(lang, effect),
-      });
-    } catch (err) {
-      console.error('[open-moderation-report] author email', err);
-    }
-    await notifyImmediateReviewers(svc, input.biographyId, reportId);
+  if (authorId && status === 'published') {
+    await notifyReportedAuthor(svc, { authorId, biographyId: input.biographyId, effect: effect.kind });
   }
-
-  if (authorId && effect.kind === 'remove') {
-    try {
-      await notifyAuthorPublicationEmail({
-        client: svc,
-        authorId,
-        biographyId: input.biographyId,
-        templateId: 'publication_removed',
-        notificationMessage: laneRegisterMessage(lang, effect),
-      });
-    } catch (err) {
-      console.error('[open-moderation-report] removal email', err);
-    }
-  }
+  await notifyStaff(svc, {
+    message: STAFF_NOTICE[effect.kind],
+    link: reportLink(reportId),
+    except: effect.kind === 'none' ? input.senderId : null,
+    email: {
+      templateId: 'report_immediate_reviewer',
+      vars: { biographyTitle: title ?? '', effect: effect.kind, casePath: reportLink(reportId) },
+      key: `report-immediate-reviewer/${reportId}`,
+    },
+  });
 
   let receiptEmail = input.reporterEmail;
   let receiptLocale: string | null = null;
@@ -169,7 +142,7 @@ export async function openModerationReport(
         to: receiptEmail,
         templateId: 'report_receipt',
         locale: receiptLocale,
-        vars: { biographyTitle: (bio as { title?: string | null }).title ?? '' },
+        vars: { biographyTitle: title ?? '' },
         idempotencyKey: `report-receipt/${reportId}`,
       });
       await svc.from('moderation_reports').update({ receipt_sent_at: new Date().toISOString() }).eq('id', reportId);

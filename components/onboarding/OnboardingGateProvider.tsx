@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { PageLoader } from '@/components/page-loader';
 import { isStaffRole } from '@/lib/waitlist';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { isWaitlistStayPath } from '@/lib/waitlist';
@@ -144,9 +145,7 @@ export function OnboardingGateProvider({ children }: { children: ReactNode }) {
   return (
     <OnboardingGateContext.Provider value={value}>
       {blockChildren ? (
-        <div className="min-h-screen flex items-center justify-center bg-[#EDEBE7]">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        </div>
+        <PageLoader className="min-h-screen bg-background" />
       ) : (
         children
       )}

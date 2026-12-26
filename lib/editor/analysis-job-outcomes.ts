@@ -1,7 +1,4 @@
-/**
- * Logica UI sugli esiti dello screening (stessa di prima del blocco async).
- * Estratta per non duplicarla tra invio e approvazione PDF.
- */
+/** Che cosa mostra l'editor per ogni esito del controllo automatico, da qualunque strada sia partito l'invio. */
 
 export type ScreeningDetail =
   | 'flagged'
@@ -13,7 +10,9 @@ export type ScreeningDetail =
 
 export type ScreeningJobOutcome =
   | { result: 'published'; screeningStatus?: string; isRescreen?: boolean }
-  | { result: 'held_for_original'; screeningStatus?: string; isRescreen?: boolean }
+  | { result: 'held_for_original'; returnedTo: 'draft' | 'final_version'; screeningStatus?: string; isRescreen?: boolean }
+  /** Durante il controllo lo staff ha spostato la scheda: l'editor rilegge lo stato vero. */
+  | { result: 'status_changed'; isRescreen?: boolean }
   | { result: 'author_check'; returnedTo: 'draft' | 'final_version'; isRescreen?: boolean }
   | {
       result: 'under_review';
@@ -22,6 +21,9 @@ export type ScreeningJobOutcome =
       screeningDetail?: ScreeningDetail;
       flagCount?: number;
     };
+
+/** Gli esiti di cui l'editor conosce già lo stato d'arrivo. */
+type SettledOutcome = Exclude<ScreeningJobOutcome, { result: 'status_changed' }>;
 
 export type AiScreeningUi =
   | 'passed'
@@ -34,13 +36,18 @@ export type AiScreeningUi =
 export function normalizeScreeningOutcome(raw: unknown): ScreeningJobOutcome | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
-  if (o.result === 'published' || o.result === 'held_for_original') {
+  const screeningStatus = typeof o.screeningStatus === 'string' ? o.screeningStatus : undefined;
+  if (o.result === 'published') return { result: 'published', screeningStatus, isRescreen: o.isRescreen === true };
+  if (o.result === 'held_for_original') {
     return {
-      result: o.result,
-      screeningStatus: typeof o.screeningStatus === 'string' ? o.screeningStatus : undefined,
+      result: 'held_for_original',
+      // I lavori salvati prima di questo campo tornavano sempre alla versione finale.
+      returnedTo: o.returnedTo === 'draft' ? 'draft' : 'final_version',
+      screeningStatus,
       isRescreen: o.isRescreen === true,
     };
   }
+  if (o.result === 'status_changed') return { result: 'status_changed', isRescreen: o.isRescreen === true };
   if (o.result === 'author_check') {
     return {
       result: 'author_check',
@@ -71,20 +78,20 @@ export function normalizeScreeningOutcome(raw: unknown): ScreeningJobOutcome | n
 }
 
 /** Esito di lavoro failed/interrupted → come ai_error. */
-export function outcomeFromFailedJob(): ScreeningJobOutcome {
+export function outcomeFromFailedJob(): SettledOutcome {
   return { result: 'under_review', screeningDetail: 'ai_error', isRescreen: false };
 }
 
-export type SubmitOutcomeEffects = {
+export type ScreeningOutcomeEffects = {
   biographyStatus: 'published' | 'under_review' | 'locked_pending_screening' | 'final_version' | 'draft';
   aiScreeningResult: AiScreeningUi;
   toast?: { type: 'error' | 'info'; key: 'text_changed' | 'incomplete' | 'held_for_original' | 'author_check' };
 };
 
-export function applySubmitOutcome(outcome: ScreeningJobOutcome): SubmitOutcomeEffects {
+export function applyScreeningOutcome(outcome: SettledOutcome): ScreeningOutcomeEffects {
   if (outcome.result === 'held_for_original') {
     return {
-      biographyStatus: 'final_version',
+      biographyStatus: outcome.returnedTo,
       aiScreeningResult: null,
       toast: { type: 'info', key: 'held_for_original' },
     };
@@ -120,69 +127,6 @@ export function applySubmitOutcome(outcome: ScreeningJobOutcome): SubmitOutcomeE
     };
   }
   return { biographyStatus: 'under_review', aiScreeningResult: 'flagged' };
-}
-
-export type ApproveOutcomeEffects = SubmitOutcomeEffects & {
-  ai_screening_status: string | null;
-  loadFlaggedPassages: boolean;
-};
-
-export function applyApproveOutcome(outcome: ScreeningJobOutcome): ApproveOutcomeEffects {
-  if (outcome.result === 'held_for_original') {
-    return {
-      biographyStatus: 'final_version',
-      aiScreeningResult: null,
-      ai_screening_status: null,
-      loadFlaggedPassages: false,
-      toast: { type: 'info', key: 'held_for_original' },
-    };
-  }
-  if (outcome.result === 'author_check') {
-    return { ...applySubmitOutcome(outcome), ai_screening_status: null, loadFlaggedPassages: false };
-  }
-  if (outcome.result === 'published') {
-    return {
-      biographyStatus: 'published',
-      aiScreeningResult: 'passed',
-      ai_screening_status: 'passed',
-      loadFlaggedPassages: false,
-    };
-  }
-  const d = outcome.screeningDetail;
-  if (d === 'ai_error' || d === 'parse_error') {
-    return {
-      biographyStatus: 'under_review',
-      aiScreeningResult: d,
-      ai_screening_status: d,
-      loadFlaggedPassages: false,
-    };
-  }
-  if (d === 'photos_unchecked') {
-    return {
-      biographyStatus: 'under_review',
-      aiScreeningResult: 'ai_error',
-      ai_screening_status: 'ai_error',
-      loadFlaggedPassages: false,
-    };
-  }
-  if (d === 'text_changed' || d === 'incomplete') {
-    return {
-      biographyStatus: 'under_review',
-      aiScreeningResult: 'pending',
-      ai_screening_status: 'pending',
-      loadFlaggedPassages: false,
-      toast:
-        d === 'text_changed'
-          ? { type: 'error', key: 'text_changed' }
-          : { type: 'info', key: 'incomplete' },
-    };
-  }
-  return {
-    biographyStatus: 'under_review',
-    aiScreeningResult: 'flagged',
-    ai_screening_status: 'flagged',
-    loadFlaggedPassages: true,
-  };
 }
 
 /** Campi che la pubblicazione scrive in riga e che l'editor deve riprendere senza ricaricare. */

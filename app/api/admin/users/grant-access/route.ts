@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import { getCallerStaffContext, isAdminOrSuperAdmin } from '@/lib/server/admin-api-auth';
 import { grantWaitlistAccess } from '@/lib/server/waitlist-grant';
 import { GRANT_ACCESS_BATCH_SIZE } from '@/lib/waitlist';

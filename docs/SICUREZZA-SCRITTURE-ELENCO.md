@@ -1,6 +1,16 @@
 # Scritture dal browser che un utente non dovrebbe poter fare: elenco e proposte
 
-*30 settembre 2026. Elenco per il passaggio dedicato dopo il blocco 1; nessuna di queste correzioni è stata fatta. Letto dalla produzione (pg_policies, pg_proc, privilegi), senza scrivere nulla.*
+*30 settembre 2026. Elenco nato dopo il blocco 1, letto dalla produzione (pg_policies, pg_proc, privilegi), senza scrivere nulla.*
+
+**Stato al 26 dicembre 2026.** Le tabelle qui sotto descrivono la situazione di settembre. Da allora sono chiusi:
+
+- Punto 1: `biography_media` con `20261231100000`; `biography_book_structure`, `narrative_structures`, `section_completions` e `conversation_checkpoints` con `20261231140000`.
+- Punto 2: `moderation_messages`, con `20261231140000`.
+- Punto 3: `cleanup_ai_rate_limits_30d`, `get_ai_usage` e le funzioni dei trigger con `20261024100000`; `generate_biography_slug`, `increment_biography_chapters`, `profile_account_is_active`, `regenerate_share_token` e `revoke_share_token` tolte a tutti, `delete_user_account`, `get_my_role` e `get_my_account_status` tolte agli anonimi con `20261231140000`. Quali funzioni restano eseguibili lo controlla `lib/server/__tests__/db/production-schema.test.ts`.
+- Punto 5: `profiles.email`, con `20261231140000`; `help-assistant` è stata eliminata a inizio ottobre 2026.
+- Punto 6: riapertura di una correzione scaduta da parte dello staff (azione `reopen_revision`), percorso di ricerca dei trigger e privilegi di tabella, con `20261231140000`.
+
+Le migrazioni `20261231*` valgono da quando sono applicate in produzione. Restano aperti: un limite per indirizzo su `increment_view_count` (oggi conta solo le schede pubblicate) e la scrittura dello staff nelle bozze altrui.
 
 Il principio di base: a `authenticated` e `anon` Supabase concede per difetto UPDATE/INSERT su tutte le colonne, e le policy RLS controllano quasi sempre solo `user_id = auth.uid()` sulla riga stessa. Dove la riga dipende da un'altra (la biografia), il controllo manca.
 

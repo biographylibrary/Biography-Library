@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import {
   canManageTargetAccount,
   getCallerStaffContext,
   isAdminOrSuperAdmin,
   type StaffRole,
 } from '@/lib/server/admin-api-auth';
-import { sendAccountReinstatedEmail } from '@/lib/server/account-emails';
+import { sendAccountReinstatedEmail } from '@/lib/server/email';
 
 export async function POST(_req: NextRequest, props: { params: Promise<{ userId: string }> }) {
   const params = await props.params;
@@ -32,8 +32,13 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ userId:
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  if ((target as { account_status?: string }).account_status === 'active') {
+  const status = (target as { account_status?: string }).account_status;
+  if (status === 'active') {
     return NextResponse.json({ ok: true, alreadyActive: true });
+  }
+  // Chi è in lista d'attesa non è sospeso: passa da «concedi l'accesso», che lo avvisa.
+  if (status !== 'suspended') {
+    return NextResponse.json({ error: 'Account is not suspended' }, { status: 409 });
   }
 
   const email = (target as { email?: string | null }).email ?? null;
@@ -70,7 +75,6 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ userId:
     action_type: 'user_reinstate',
     target_type: 'user',
     target_id: targetId,
-    details: { email },
   });
 
   return NextResponse.json({ ok: true });

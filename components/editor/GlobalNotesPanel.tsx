@@ -35,6 +35,7 @@ import { StickyNote, SquareCheck as CheckSquare, Plus, CreditCard as Edit3, Tras
 import { format, isPast, isToday } from 'date-fns';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 import { de, enGB, fr, it } from 'date-fns/locale';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
@@ -77,8 +78,11 @@ export function GlobalNotesPanel({
   onCountsChange,
 }: GlobalNotesPanelProps) {
   const { t, language } = useTranslation();
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [todos, setTodos] = useState<Todo[]>([]);
+  /** `null` finché non sono arrivati dal server: «nessuna nota» si dice solo quando si sa. */
+  const [loadedNotes, setNotes] = useState<Note[] | null>(null);
+  const [loadedTodos, setTodos] = useState<Todo[] | null>(null);
+  const notes = useMemo(() => loadedNotes ?? [], [loadedNotes]);
+  const todos = useMemo(() => loadedTodos ?? [], [loadedTodos]);
 
   const [newNoteContent, setNewNoteContent] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -107,6 +111,7 @@ export function GlobalNotesPanel({
       .eq('section', GLOBAL_SECTION_KEY)
       .order('created_at', { ascending: false });
     if (data) setNotes(data);
+    return Boolean(data);
   }, [biographyId]);
 
   const loadTodos = useCallback(async () => {
@@ -117,38 +122,54 @@ export function GlobalNotesPanel({
       .eq('section', GLOBAL_SECTION_KEY)
       .order('created_at', { ascending: false });
     if (data) setTodos(data);
+    return Boolean(data);
   }, [biographyId]);
 
+  const requestFailed = t.toast.requestFailed;
+  // Anche a finestra chiusa: il numero accanto alla voce di menu viene da qui.
   useEffect(() => {
-    if (open) {
-      loadNotes();
-      loadTodos();
-    }
-  }, [open, loadNotes, loadTodos]);
+    void loadNotes();
+    void loadTodos();
+  }, [loadNotes, loadTodos]);
 
   useEffect(() => {
-    onCountsChange?.(notes.length, todos.filter((td) => !td.is_completed).length);
-  }, [notes.length, todos, onCountsChange]);
+    if (!open) return;
+    void Promise.all([loadNotes(), loadTodos()]).then((loaded) => {
+      if (loaded.includes(false)) toast.error(requestFailed);
+    });
+  }, [open, loadNotes, loadTodos, requestFailed]);
+
+  useEffect(() => {
+    if (!loadedNotes || !loadedTodos) return;
+    onCountsChange?.(loadedNotes.length, loadedTodos.filter((td) => !td.is_completed).length);
+  }, [loadedNotes, loadedTodos, onCountsChange]);
+
+  /** Se la scrittura non riesce lo dice, e chi chiama lascia nei campi ciò che si era scritto. */
+  const written = async (request: PromiseLike<{ error: unknown }>): Promise<boolean> => {
+    const { error } = await request;
+    if (error) toast.error(requestFailed);
+    return !error;
+  };
 
   const handleAddNote = async () => {
     if (!newNoteContent.trim()) return;
-    const { error } = await supabase.from('section_notes').insert({
+    const ok = await written(supabase.from('section_notes').insert({
       biography_id: biographyId,
       section: GLOBAL_SECTION_KEY,
       content: newNoteContent.trim(),
-    });
-    if (!error) {
+    }));
+    if (ok) {
       setNewNoteContent('');
       await loadNotes();
     }
   };
 
   const handleUpdateNote = async (noteId: string, content: string) => {
-    const { error } = await supabase
+    const ok = await written(supabase
       .from('section_notes')
       .update({ content, updated_at: new Date().toISOString() })
-      .eq('id', noteId);
-    if (!error) {
+      .eq('id', noteId));
+    if (ok) {
       setEditingNoteId(null);
       setEditingNoteContent('');
       await loadNotes();
@@ -157,21 +178,21 @@ export function GlobalNotesPanel({
 
   const handleDeleteNote = async () => {
     if (!deleteNoteId) return;
-    const { error } = await supabase.from('section_notes').delete().eq('id', deleteNoteId);
-    if (!error) await loadNotes();
+    const ok = await written(supabase.from('section_notes').delete().eq('id', deleteNoteId));
+    if (ok) await loadNotes();
     setDeleteNoteId(null);
   };
 
   const handleAddTodo = async () => {
     if (!newTodoDescription.trim()) return;
-    const { error } = await supabase.from('section_todos').insert({
+    const ok = await written(supabase.from('section_todos').insert({
       biography_id: biographyId,
       section: GLOBAL_SECTION_KEY,
       description: newTodoDescription.trim(),
       priority: newTodoPriority,
       due_date: newTodoDueDate ? format(newTodoDueDate, 'yyyy-MM-dd') : null,
-    });
-    if (!error) {
+    }));
+    if (ok) {
       setNewTodoDescription('');
       setNewTodoPriority('medium');
       setNewTodoDueDate(undefined);
@@ -180,11 +201,11 @@ export function GlobalNotesPanel({
   };
 
   const handleToggleTodo = async (todoId: string, isCompleted: boolean) => {
-    const { error } = await supabase
+    const ok = await written(supabase
       .from('section_todos')
       .update({ is_completed: !isCompleted })
-      .eq('id', todoId);
-    if (!error) await loadTodos();
+      .eq('id', todoId));
+    if (ok) await loadTodos();
   };
 
   const startEditingTodo = (todo: Todo) => {
@@ -196,15 +217,15 @@ export function GlobalNotesPanel({
 
   const handleUpdateTodo = async () => {
     if (!editingTodoId || !editingTodoDescription.trim()) return;
-    const { error } = await supabase
+    const ok = await written(supabase
       .from('section_todos')
       .update({
         description: editingTodoDescription.trim(),
         priority: editingTodoPriority,
         due_date: editingTodoDueDate ? format(editingTodoDueDate, 'yyyy-MM-dd') : null,
       })
-      .eq('id', editingTodoId);
-    if (!error) {
+      .eq('id', editingTodoId));
+    if (ok) {
       setEditingTodoId(null);
       await loadTodos();
     }
@@ -212,8 +233,8 @@ export function GlobalNotesPanel({
 
   const handleDeleteTodo = async () => {
     if (!deleteTodoId) return;
-    const { error } = await supabase.from('section_todos').delete().eq('id', deleteTodoId);
-    if (!error) await loadTodos();
+    const ok = await written(supabase.from('section_todos').delete().eq('id', deleteTodoId));
+    if (ok) await loadTodos();
     setDeleteTodoId(null);
   };
 
@@ -321,7 +342,7 @@ export function GlobalNotesPanel({
 
                 <div className="flex-1 min-h-0 overflow-y-auto pr-1">
                   <div className="space-y-3 pb-1">
-                    {notes.length === 0 ? (
+                    {loadedNotes?.length === 0 ? (
                       <div className="text-center py-10 text-muted-foreground">
                         <StickyNote className="h-10 w-10 mx-auto mb-3 opacity-30" />
                         <p className="text-sm">{t.notesAndTodos.noNotes}</p>
@@ -459,7 +480,7 @@ export function GlobalNotesPanel({
 
                 <div className="flex-1 min-h-0 overflow-y-auto pr-1">
                   <div className="space-y-2 pb-1">
-                    {filteredAndSortedTodos.length === 0 ? (
+                    {loadedTodos && filteredAndSortedTodos.length === 0 ? (
                       <div className="text-center py-10 text-muted-foreground">
                         <CheckSquare className="h-10 w-10 mx-auto mb-3 opacity-30" />
                         <p className="text-sm">

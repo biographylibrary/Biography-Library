@@ -296,6 +296,7 @@ describe('POST /api/biography/[id]/grammar: modelli, parametri, limiti', () => {
     isOverMinuteLimit.mockResolvedValue(true);
     const res = await call(validBody);
     expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ error: 'rate_limit_burst' });
     expect(chat).not.toHaveBeenCalled();
     expect(checkAndIncrementUsage).not.toHaveBeenCalled();
   });
@@ -345,13 +346,21 @@ describe('POST /api/biography/[id]/grammar: modelli, parametri, limiti', () => {
     chat.mockRejectedValue(new Error('AI HTTP 500: secret details'));
     const res = await call(validBody);
     expect(res.status).toBe(502);
-    expect(JSON.stringify(await res.json())).not.toContain('secret');
+    expect(await res.json()).toEqual({ error: 'ai_failed' });
+  });
+
+  it('senza chiave del fornitore lo dice con un codice suo e restituisce l\'uso', async () => {
+    chat.mockRejectedValue(new Error('INFOMANIAK_AI_TOKEN is not set'));
+    const res = await call(validBody);
+    expect(await res.json()).toEqual({ error: 'ai_not_configured' });
+    expect(releaseUsage).toHaveBeenCalledTimes(1);
   });
 
   it('risposta del modello non valida: 502', async () => {
     chat.mockResolvedValue({ content: 'non è json', modelUsed: 'm' });
     const res = await call(validBody);
     expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'ai_invalid_response' });
   });
 });
 

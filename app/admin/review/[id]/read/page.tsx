@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { EmergencyTranslation, type ReviewTranslation } from '@/components/admin/EmergencyTranslation';
+import { blockLabel } from '@/components/admin/block-label';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-context';
 import { fetchWithAgentAuth } from '@/lib/auth-token';
@@ -163,10 +164,6 @@ export default function AdminReviewReadPage() {
     );
   }
 
-  const blockTitle = (key: string) =>
-    (t.admin.reviewBlocks as Record<string, string>)[key] ??
-    (t.sectionTitles as Record<string, string>)[key] ??
-    key;
   const located = new Set(
     data.blocks.flatMap((b) => findPassages(b.text, data.passages).map((r) => r.passage))
   );
@@ -191,7 +188,7 @@ export default function AdminReviewReadPage() {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         <div className="mb-8 pb-6 border-b border-border">
           <h1 className="text-3xl sm:text-4xl font-serif mb-2">{data.title}</h1>
           <p className="text-lg text-muted-foreground">
@@ -234,7 +231,7 @@ export default function AdminReviewReadPage() {
         <article>
           {data.blocks.map((b, i) => (
             <section key={i} className="mb-10">
-              <h2 className="text-2xl font-serif mb-4">{blockTitle(b.key)}</h2>
+              <h2 className="text-2xl font-serif mb-4">{blockLabel(b.key, t)}</h2>
               <MarkedText
                 text={b.text}
                 passages={data.passages}
@@ -273,7 +270,7 @@ export default function AdminReviewReadPage() {
             </div>
           </section>
         )}
-      </main>
+      </div>
     </div>
   );
 }

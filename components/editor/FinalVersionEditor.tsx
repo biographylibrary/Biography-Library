@@ -16,15 +16,13 @@ interface FinalVersionEditorProps {
   content: string;
   onContentChange: (content: string) => void;
   biographyId: string;
-  isLocked: boolean;
-  onPublish: () => void;
+  /** Perché il testo non si può scrivere; `null` se si può. */
+  lockedNotice: string | null;
+  /** Il passo successivo; assente quando lo guida la pagina (bozza PDF). */
+  onStartPdf?: () => void;
   editorFontSize?: number;
   onRevertToDraft?: () => void;
-  /** Hide the primary / publish row (e.g. PDF phase uses a banner in the parent). */
-  hidePrimaryActions?: boolean;
-  /** Override the primary button label (e.g. “Start PDF review”). */
-  primaryButtonLabel?: string;
-  primaryActionPending?: boolean;
+  startPdfPending?: boolean;
   aiEnabled?: boolean;
   aiUsageRefresh?: number;
 }
@@ -33,52 +31,16 @@ export function FinalVersionEditor({
   content,
   onContentChange,
   biographyId,
-  isLocked,
-  onPublish,
+  lockedNotice,
+  onStartPdf,
   editorFontSize = 16,
   onRevertToDraft,
-  hidePrimaryActions = false,
-  primaryButtonLabel,
-  primaryActionPending = false,
+  startPdfPending = false,
   aiEnabled,
   aiUsageRefresh,
 }: FinalVersionEditorProps) {
-  const { language } = useTranslation();
-
-  const finalVersionTitle = {
-    en: 'Final Complete Version',
-    it: 'Versione Finale Completa',
-    fr: 'Version Finale Complète',
-    de: 'Endgültige Vollversion',
-  }[language] || 'Final Complete Version';
-
-  const publishButtonText = {
-    en: 'Publish Definitively',
-    it: 'Pubblica Definitivamente',
-    fr: 'Publier Définitivement',
-    de: 'Endgültig Veröffentlichen',
-  }[language] || 'Publish Definitively';
-
-  const lockedMessage = {
-    en: 'This biography has been published and is now locked. No further edits are allowed.',
-    it: 'Questa biografia è stata pubblicata ed è ora bloccata. Non sono consentite ulteriori modifiche.',
-    fr: 'Cette biographie a été publiée et est maintenant verrouillée. Aucune autre modification n\'est autorisée.',
-    de: 'Diese Biografie wurde veröffentlicht und ist jetzt gesperrt. Weitere Bearbeitungen sind nicht erlaubt.',
-  }[language] || 'This biography has been published and is now locked.';
-
-  const editInstructionsText = {
-    en: 'This is your final combined biography. You can continue editing and refining this version with AI assistance until you\'re completely satisfied.',
-    it: 'Questa è la tua biografia finale combinata. Puoi continuare a modificare e perfezionare questa versione con l\'assistenza dell\'IA fino a quando non sei completamente soddisfatto.',
-    fr: 'Ceci est votre biographie finale combinée. Vous pouvez continuer à modifier et affiner cette version avec l\'assistance de l\'IA jusqu\'à ce que vous soyez complètement satisfait.',
-    de: 'Dies ist Ihre endgültige kombinierte Biografie. Sie können diese Version weiterhin mit KI-Unterstützung bearbeiten und verfeinern, bis Sie vollständig zufrieden sind.',
-  }[language] || 'This is your final combined biography.';
-
-  const revertLabel = {
-    en: 'Back to Editing',
-    it: 'Torna alla Modifica',
-    fr: 'Retour à l\'Édition',
-    de: 'Zurück zur Bearbeitung',
-  }[language] || 'Back to Editing';
+  const { t } = useTranslation();
+  const isLocked = lockedNotice !== null;
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -87,14 +49,14 @@ export function FinalVersionEditor({
           <div className="min-w-0">
             <h2 className="text-2xl text-foreground flex items-center gap-2">
               {isLocked && <Lock className="h-5 w-5 text-primary" />}
-              {finalVersionTitle}
+              {t.editor.finalVersionTitle}
             </h2>
             <p className="text-sm text-muted-foreground mt-1">
-              {isLocked ? lockedMessage : editInstructionsText}
+              {lockedNotice ?? t.editor.finalVersionHint}
             </p>
           </div>
 
-          {!isLocked && !hidePrimaryActions && (
+          {!isLocked && onStartPdf && (
             <div className="flex items-center gap-2 flex-wrap shrink-0">
               {onRevertToDraft && (
                 <Button
@@ -104,21 +66,21 @@ export function FinalVersionEditor({
                   className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  {revertLabel}
+                  {t.editor.finalVersionBack}
                 </Button>
               )}
               <Button
-                onClick={onPublish}
+                onClick={onStartPdf}
                 size="sm"
                 className="gap-2"
-                disabled={primaryActionPending || !content || content.trim().length < 100}
+                disabled={startPdfPending || !content || content.trim().length < 100}
               >
-                {primaryActionPending ? (
+                {startPdfPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <FileCheck className="h-4 w-4" />
                 )}
-                {primaryButtonLabel ?? publishButtonText}
+                {t.editor.publicationStartPdfButton}
               </Button>
             </div>
           )}
@@ -134,12 +96,7 @@ export function FinalVersionEditor({
               content={content}
               onChange={onContentChange}
               biographyId={biographyId}
-              placeholder={
-                language === 'it' ? 'La tua versione finale apparirà qui...' :
-                language === 'fr' ? 'Votre version finale apparaîtra ici...' :
-                language === 'de' ? 'Ihre endgültige Version erscheint hier...' :
-                'Your final version will appear here...'
-              }
+              placeholder={t.editor.finalVersionPlaceholder}
               editorFontSize={editorFontSize}
               aiEnabled={aiEnabled}
               aiUsageRefresh={aiUsageRefresh}

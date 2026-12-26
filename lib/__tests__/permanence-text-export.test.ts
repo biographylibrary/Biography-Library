@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  buildPermanencePlainText,
-  formatPlaceExportValue,
-} from '@/lib/permanence-text-export';
+import { buildPermanencePlainText } from '@/lib/permanence-text-export';
+import { formatPlaceExportValue } from '@/lib/place-export-line';
 
 describe('buildPermanencePlainText', () => {
   it('emits fixed header with UNKNOWN for missing fields', () => {
@@ -226,7 +224,6 @@ describe('indirizzo di risoluzione (spec §9)', () => {
       { ...PUBLISHED_BIO },
       [],
       [],
-      undefined,
       'https://id.biographylibrary.org'
     );
 
@@ -244,7 +241,6 @@ describe('indirizzo di risoluzione (spec §9)', () => {
       { ...PUBLISHED_BIO },
       [],
       [],
-      undefined,
       'https://id.biographylibrary.org/'
     );
     expect(text).toContain('https://id.biographylibrary.org/UM-0000-K3NQ-7FX2-MVP4');
@@ -264,7 +260,6 @@ describe('indirizzo di risoluzione (spec §9)', () => {
       { ...PUBLISHED_BIO, published_at_iso: null, published_um_year: null },
       [],
       [],
-      undefined,
       'https://id.biographylibrary.org'
     );
     expect(text).toContain('RESOLUTION ADDRESS');

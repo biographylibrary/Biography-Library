@@ -10,18 +10,16 @@ Configurazione per lavorare con Cursor secondo la guida vibe coding del progetto
 | `commands/` | Comandi slash: `/commit-push-pr`, `/review-code`, `/fix-issue`, `/verify-build`, `/pre-release` |
 | `agents/` | Agenti delegati: `code-simplifier`, `security-reviewer`, `verify-app` |
 | `skills/` | Conoscenza di dominio: `supabase-migrations`, `pdf-export` |
-| `plans/` | Piani salvati (es. lavoro WIP corrente) |
 
 ## Documenti correlati
 
 - [`PRD.md`](../PRD.md) — requisiti prodotto
-- [`SPEC.md`](../SPEC.md) — stato funzionale e WIP
+- [`CLAUDE.md`](../CLAUDE.md) — regole comuni a tutti gli agenti
+- [`PROGETTO.md`](../PROGETTO.md) — stato, decisioni, debiti
 - [`docs/DESIGN.md`](../docs/DESIGN.md) — design system
 
 ## Note
 
 - Env locale: **`.env.local`** (da `.env.example`), mai committare
-- Branch deploy: **`main`** · lavoro quotidiano spesso su **`main-sync`**
-- Verifica: `npm run typecheck` + `lint` + `build` (no `npm test`)
-
-I vecchi file memory bank (`.cursor:rules/mcp.json/...`) sono stati sostituiti da questa struttura e da `PRD.md` / `SPEC.md`.
+- Ogni modifica passa da un ramo e da una richiesta verso **`main`**
+- Verifica: `npm run check`, poi `npm run build`

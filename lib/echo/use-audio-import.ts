@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ImportAudioError, importAudioFile, type ImportStep } from '@/lib/echo/import-audio';
-import { deleteRecording, saveRecordingText, setRecordingBusy } from '@/lib/echo/recording-store';
+import { deliverRecording, type Delivery } from '@/lib/echo/deliver-recording';
 import { keepScreenAwake } from '@/lib/echo/screen-wake-lock';
-import { transcribeParts } from '@/lib/echo/transcribe-parts';
 import { transcriptionErrorText } from '@/lib/echo/voice-notice';
-import { EchoTranscriptionError } from '@/lib/echo/whisper-stt';
+import { EchoTranscriptionError, LEFT_PAGE } from '@/lib/echo/whisper-stt';
+import type { StoryContext } from '@/lib/story/draft';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useWorkInProgress } from '@/lib/work-in-progress';
 
@@ -16,12 +16,9 @@ interface AudioImportOptions {
   /** Lingua del testo della biografia (BCP 47); assente = la riconosce Whisper. */
   speechLanguage?: string | null;
   accessToken?: string;
-  onText: (text: string, fileName: string) => void;
+  onText: (text: string, fileName: string, context?: StoryContext) => Delivery;
   onError: (text: string) => void;
 }
-
-/** Chi lascia la pagina non ha annullato: le parti già arrivate si ritrovano al ritorno. */
-const LEFT = 'left';
 
 type Step = ImportStep | { step: 'writing'; done: number; total: number };
 
@@ -47,9 +44,10 @@ export function useAudioImport({
     controllerRef.current = null;
     setStep(null);
   }, []);
-  useEffect(() => () => controllerRef.current?.abort(LEFT), []);
+  // Chi lascia la pagina non ha annullato: le parti già arrivate si ritrovano al ritorno.
+  useEffect(() => () => controllerRef.current?.abort(LEFT_PAGE), []);
 
-  const start = async (file: File) => {
+  const start = async (file: File, context?: StoryContext) => {
     if (controllerRef.current || !userId) return;
     const controller = new AbortController();
     controllerRef.current = controller;
@@ -62,42 +60,36 @@ export function useAudioImport({
     let savedId: string | null = null;
     show({ step: 'sending', percent: 0 });
     try {
-      const imported = await importAudioFile(file, { userId, biographyId, getAccessToken, onStep: show, signal });
+      const imported = await importAudioFile(file, {
+        userId,
+        biographyId,
+        context,
+        getAccessToken,
+        onStep: show,
+        signal,
+      });
       savedId = imported.savedId;
-      const id = savedId;
-      const { parts } = imported;
-      const text = await transcribeParts(parts, {
+      await deliverRecording({
+        parts: imported.parts,
+        savedId,
         speechLanguage,
         paragraphs: true,
-        // Senza accesso la trascrizione si ferma: è così che un annullamento non consuma altre parti.
-        getAccessToken: () => (signal.aborted ? undefined : getAccessToken()),
-        beforePart: async () => {
-          show({ step: 'writing', done: parts.filter((p) => p.text !== undefined).length, total: parts.length });
-          if (id) await setRecordingBusy(id, true).catch(() => {});
-        },
-        onPartText: async (part) => {
-          if (id) await saveRecordingText(id, part.index, part.text ?? '');
-        },
-      });
-      if (signal.aborted) throw new ImportAudioError('cancelled');
-      onText(text, file.name);
-      if (id) void deleteRecording(id).catch(() => {});
-    } catch (err) {
-      const cancelled = signal.aborted;
-      const empty = err instanceof EchoTranscriptionError && err.code === 'empty';
-      if (savedId) {
+        getAccessToken,
+        signal,
+        onProgress: (done, total) => show({ step: 'writing', done, total }),
+        onText: (text) => onText(text, file.name, context),
         // Chi annulla ha ancora il suo file; se invece manca la rete, le parti pronte restano qui.
-        void ((cancelled && signal.reason !== LEFT) || empty ? deleteRecording(savedId) : setRecordingBusy(savedId, false)).catch(() => {});
-      }
-      if (!cancelled) {
-        onError(
-          err instanceof ImportAudioError
-            ? t.audioImport.errors[err.code === 'cancelled' ? 'failed' : err.code]
-            : savedId || empty
-              ? transcriptionErrorText(err, t.echo)
-              : t.audioImport.errors.failed
-        );
-      }
+        discardOn: () => true,
+      });
+    } catch (err) {
+      if (signal.aborted) return;
+      const empty = err instanceof EchoTranscriptionError && err.code === 'empty';
+      onError(
+        (err instanceof ImportAudioError
+          ? err.code !== 'cancelled' && t.audioImport.errors[err.code]
+          : // «Conservata, premi riprova» vale solo se la copia c'è.
+            (savedId || empty) && transcriptionErrorText(err, t)) || t.audioImport.errors.failed
+      );
     } finally {
       release();
       if (controllerRef.current === controller) controllerRef.current = null;

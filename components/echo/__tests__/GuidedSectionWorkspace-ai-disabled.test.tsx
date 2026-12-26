@@ -28,10 +28,8 @@ vi.mock('@/lib/auth-context', () => ({
 
 const baseProps = {
   biographyId: 'bio-1',
-  activeSection: 'freeflow',
   sectionText: '<p>Ciao</p>',
   onSectionTextChange: () => {},
-  documentMode: true as const,
   showEcho: true,
 };
 

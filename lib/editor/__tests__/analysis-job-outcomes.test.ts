@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyApproveOutcome,
-  applySubmitOutcome,
+  applyScreeningOutcome,
   mergePublishedBiographyFields,
   normalizeScreeningOutcome,
   outcomeFromFailedJob,
@@ -9,60 +8,59 @@ import {
 import { getChapterCooldownState } from '@/lib/biography-chapter-cooldown';
 
 describe('analysis-job-outcomes', () => {
-  it('dubbi lievi: la biografia torna modificabile, qualunque sia la strada dell’invio', () => {
+  it('dubbi lievi: la biografia torna modificabile', () => {
     const outcome = normalizeScreeningOutcome({ result: 'author_check', returnedTo: 'final_version', isRescreen: false });
     const expected = { biographyStatus: 'final_version', aiScreeningResult: null, toast: { key: 'author_check' } };
-    expect(applySubmitOutcome(outcome!)).toMatchObject(expected);
-    expect(applyApproveOutcome(outcome!)).toMatchObject({ ...expected, ai_screening_status: null });
+    if (!outcome || outcome.result === 'status_changed') throw new Error('esito inatteso');
+    expect(applyScreeningOutcome(outcome)).toMatchObject(expected);
     expect(normalizeScreeningOutcome({ result: 'author_check', returnedTo: 'altro' })).toMatchObject({ returnedTo: 'draft' });
   });
 
   it('foto non controllate: l’autore può riprovare', () => {
     const outcome = normalizeScreeningOutcome({ result: 'under_review', screeningDetail: 'photos_unchecked' });
-    expect(applySubmitOutcome(outcome!).aiScreeningResult).toBe('ai_error');
-    expect(applyApproveOutcome(outcome!)).toMatchObject({ aiScreeningResult: 'ai_error', ai_screening_status: 'ai_error' });
+    if (!outcome || outcome.result === 'status_changed') throw new Error('esito inatteso');
+    expect(applyScreeningOutcome(outcome).aiScreeningResult).toBe('ai_error');
   });
 
-  it('normalize + applySubmit per ogni esito', () => {
-    expect(applySubmitOutcome({ result: 'held_for_original', screeningStatus: 'passed' })).toMatchObject({
+  it('che cosa si mostra per ogni esito', () => {
+    expect(applyScreeningOutcome({ result: 'held_for_original', returnedTo: 'final_version', screeningStatus: 'passed' })).toMatchObject({
       biographyStatus: 'final_version',
       aiScreeningResult: null,
       toast: { key: 'held_for_original' },
     });
-    expect(applyApproveOutcome({ result: 'held_for_original', screeningStatus: 'passed' })).toMatchObject({
-      biographyStatus: 'final_version',
-      ai_screening_status: null,
-    });
-    expect(applySubmitOutcome({ result: 'published', screeningStatus: 'passed' })).toMatchObject({
+    expect(applyScreeningOutcome({ result: 'published', screeningStatus: 'passed' })).toMatchObject({
       biographyStatus: 'published',
       aiScreeningResult: 'passed',
     });
     expect(
-      applySubmitOutcome({ result: 'under_review', screeningDetail: 'flagged', isRescreen: false })
+      applyScreeningOutcome({ result: 'under_review', screeningDetail: 'flagged', isRescreen: false })
     ).toMatchObject({ aiScreeningResult: 'flagged' });
     expect(
-      applySubmitOutcome({ result: 'under_review', screeningDetail: 'ai_error', isRescreen: false })
+      applyScreeningOutcome({ result: 'under_review', screeningDetail: 'ai_error', isRescreen: false })
     ).toMatchObject({ aiScreeningResult: 'ai_error' });
     expect(
-      applySubmitOutcome({ result: 'under_review', screeningDetail: 'incomplete', isRescreen: false })
+      applyScreeningOutcome({ result: 'under_review', screeningDetail: 'incomplete', isRescreen: false })
     ).toMatchObject({ aiScreeningResult: 'pending', toast: { key: 'incomplete' } });
+  });
+
+  it('in attesa dell’originale: torna da dove era partita', () => {
+    const held = { result: 'held_for_original', screeningStatus: 'passed' };
+    expect(normalizeScreeningOutcome({ ...held, returnedTo: 'draft' })).toMatchObject({ returnedTo: 'draft' });
+    // Lavori registrati prima di questo campo.
+    expect(normalizeScreeningOutcome(held)).toMatchObject({ returnedTo: 'final_version' });
+  });
+
+  it('spostata dallo staff durante il controllo: l’esito arriva alla pagina', () => {
+    expect(normalizeScreeningOutcome({ result: 'status_changed', isRescreen: true })).toEqual({
+      result: 'status_changed',
+      isRescreen: true,
+    });
   });
 
   it('failed/interrupted → ai_error', () => {
     const o = outcomeFromFailedJob();
     expect(o.result).toBe('under_review');
     if (o.result === 'under_review') expect(o.screeningDetail).toBe('ai_error');
-  });
-
-  it('approve carica passaggi solo se flagged', () => {
-    expect(
-      applyApproveOutcome({ result: 'under_review', screeningDetail: 'flagged', isRescreen: false })
-        .loadFlaggedPassages
-    ).toBe(true);
-    expect(
-      applyApproveOutcome({ result: 'under_review', screeningDetail: 'ai_error', isRescreen: false })
-        .loadFlaggedPassages
-    ).toBe(false);
   });
 
   it('normalize rifiuta too_long e forme sconosciute', () => {

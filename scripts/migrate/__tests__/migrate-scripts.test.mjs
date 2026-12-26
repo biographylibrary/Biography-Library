@@ -17,7 +17,6 @@ import {
   sanitizePublicSchema,
 } from '../build-baseline.mjs';
 import { buildRestoreSqlFile } from '../restore-dest.mjs';
-import { buildResetDestSql } from '../reset-dest.mjs';
 import {
   CATALOG_SQL,
   CONTENT_CHECKSUM_SQL,
@@ -262,19 +261,6 @@ describe('rewrite-storage-urls', () => {
       assertNoHostRemaining({ 'media.file_url': 2 }, IRELAND_HOST, 'test')
     ).toThrow(/still contain/);
     expect(() => assertNoHostRemaining({ 'media.file_url': 0 }, IRELAND_HOST, 'test')).not.toThrow();
-  });
-});
-
-describe('buildResetDestSql', () => {
-  it('includes public recreate, auth truncate, storage cleanup, vector drop', () => {
-    const sql = buildResetDestSql();
-    expect(sql).toMatch(/DROP SCHEMA IF EXISTS public CASCADE/i);
-    expect(sql).toMatch(/CREATE SCHEMA public/i);
-    expect(sql).toMatch(/GRANT ALL ON SCHEMA public TO postgres, anon, authenticated, service_role/i);
-    expect(sql).toMatch(/TRUNCATE TABLE auth\.users CASCADE/i);
-    expect(sql).toMatch(/DROP EXTENSION IF EXISTS vector CASCADE/i);
-    expect(sql).toContain('biography-photos');
-    expect(sql).toContain('TRUNCATE TABLE supabase_migrations.schema_migrations');
   });
 });
 

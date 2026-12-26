@@ -7,6 +7,7 @@ const writePdf = vi.fn(async (..._a: unknown[]) => ({
   finalPdfUrl: 'https://x/biography-exports/final.pdf' as string,
   listingCoverUrl: 'https://x/biography-exports/listing-cover.jpg' as string | null,
 }));
+const restoreCover = vi.fn(async (..._a: unknown[]) => undefined);
 const running: Promise<void>[] = [];
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -27,6 +28,7 @@ vi.mock('@/lib/server/permanence-stored-exports', () => ({
   generateAndStorePermanenceTextExports: (...a: unknown[]) => writeTextFiles(...a),
 }));
 vi.mock('@/lib/server/final-pdf-artifacts', () => ({
+  restoreListingCover: (...a: unknown[]) => restoreCover(...a),
   generateUploadFinalPdf: (...a: unknown[]) => writePdf(...a),
 }));
 vi.mock('@/lib/server/run-after-response', () => ({
@@ -161,18 +163,21 @@ describe('retryMissingFiles', () => {
     const ready = { status: 'published', export_txt_url: 'x', export_docx_url: 'x' };
     db = createFakeDb({
       biographies: [
-        row({ id: 'intera', ...ready, final_pdf_url: 'x' }),
+        row({ id: 'intera', ...ready, final_pdf_url: 'x', listing_cover_url: 'x' }),
+        row({ id: 'copertina-persa', ...ready, final_pdf_url: 'x' }),
         row({ id: 'senza-pdf', ...ready }),
         row({ id: 'senza-copertina', ...ready }),
         row({ id: 'bozza', status: 'draft' }),
-        row({ id: 'guasta', status: 'published', final_pdf_url: 'x' }),
+        row({ id: 'guasta', status: 'published', final_pdf_url: 'x', listing_cover_url: 'x' }),
       ],
       biography_media: [{ id: 'c', biography_id: 'senza-pdf', layout: 'cover' }],
     });
     writeTextFiles.mockImplementation(async (_svc, id) => {
       if (id === 'guasta') throw new Error('storage');
     });
-    expect(await retryMissingFiles(db.client)).toEqual({ refreshed: 1, failed: ['guasta'] });
+    expect(await retryMissingFiles(db.client)).toEqual({ refreshed: 2, failed: ['guasta'] });
+    // Il PDF c'è già: si rifà solo la copertina dell'elenco.
+    expect(restoreCover.mock.calls.map((c) => c[1])).toEqual(['copertina-persa']);
     expect(bio('senza-pdf').final_pdf_url).toContain('final.pdf');
   });
 });

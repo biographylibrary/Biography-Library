@@ -25,18 +25,24 @@ function reloadedRecently(): boolean {
   }
 }
 
+/** Accesso con la spiegazione e il ritorno a dove si era; da una pagina senza sessione non serve tornare. */
+export function sessionExpiredUrl({ pathname, search }: { pathname: string; search: string }): string {
+  const params = new URLSearchParams({ session_expired: '1' });
+  if (!['/', '/login', '/register'].includes(pathname)) params.set('returnTo', `${pathname}${search}`);
+  return `/login?${params}`;
+}
+
 /** Clears broken local auth and sends the user to the login screen. */
-export function invalidateLocalAuthSession(reason: 'signed_out' | 'session_expired' = 'session_expired'): void {
+export function invalidateLocalAuthSession(): void {
   if (typeof window === 'undefined') return;
   clearSupabaseAuthStorage();
   void supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   // Con l'accesso lungo si ricarica la stessa pagina: AuthProvider riapre la sessione.
-  if (reason === 'session_expired' && canRestoreSession() && !reloadedRecently()) {
+  if (canRestoreSession() && !reloadedRecently()) {
     window.location.reload();
     return;
   }
-  const param = reason === 'signed_out' ? 'signedOut=1' : 'session_expired=1';
-  window.location.assign(`/?${param}`);
+  window.location.assign(sessionExpiredUrl(window.location));
 }
 
 /** Fresh JWT from Supabase storage, validated with getUser and refreshed when needed. */
@@ -95,7 +101,7 @@ export async function fetchWithAgentAuth(
 ): Promise<Response> {
   let token = await getValidAccessToken();
   if (!token) {
-    invalidateLocalAuthSession('session_expired');
+    invalidateLocalAuthSession();
     throw new Error('Authentication required');
   }
 
@@ -116,13 +122,13 @@ export async function fetchWithAgentAuth(
   }
 
   if (!token) {
-    invalidateLocalAuthSession('session_expired');
+    invalidateLocalAuthSession();
     throw new Error('Authentication required');
   }
 
   res = await withAuth(token);
   if (res.status === 401) {
-    invalidateLocalAuthSession('session_expired');
+    invalidateLocalAuthSession();
     throw new Error('Authentication required');
   }
 

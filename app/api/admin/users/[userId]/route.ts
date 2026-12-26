@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import {
   canManageTargetAccount,
   getCallerStaffContext,
   isAdminOrSuperAdmin,
   type StaffRole,
 } from '@/lib/server/admin-api-auth';
-import { removeUserExports, removeUserPhotos } from '@/lib/server/user-files';
-import { revokeVoiceConsent } from '@/lib/server/voice-clips';
-import { sendAccountDeletedEmail } from '@/lib/server/account-emails';
+import { deleteAccount } from '@/lib/server/delete-account';
+import { sendAccountDeletedEmail } from '@/lib/server/email';
 
 export async function DELETE(_req: NextRequest, props: { params: Promise<{ userId: string }> }) {
   const params = await props.params;
@@ -36,6 +35,14 @@ export async function DELETE(_req: NextRequest, props: { params: Promise<{ userI
 
   const email = (target as { email?: string | null }).email ?? null;
 
+  try {
+    await deleteAccount(service, targetId);
+  } catch (e) {
+    console.error('[admin/delete user]', e);
+    return NextResponse.json({ error: 'Failed to delete user' }, { status: 500 });
+  }
+
+  // Solo adesso: una conferma di eliminazione non può partire prima dell'eliminazione.
   if (email) {
     try {
       await sendAccountDeletedEmail(email, (target as { language?: string }).language);
@@ -44,28 +51,11 @@ export async function DELETE(_req: NextRequest, props: { params: Promise<{ userI
     }
   }
 
-  // I file non spariscono con le righe: foto, brani di voce e PDF si tolgono prima.
-  try {
-    await revokeVoiceConsent(service, targetId);
-    await removeUserPhotos(service, targetId);
-    await removeUserExports(service, targetId);
-  } catch (e) {
-    console.error('[admin/delete user] files', e);
-    return NextResponse.json({ error: 'Failed to delete files' }, { status: 500 });
-  }
-
-  const { error: delErr } = await service.auth.admin.deleteUser(targetId);
-  if (delErr) {
-    console.error('[admin/delete user] auth delete', delErr);
-    return NextResponse.json({ error: 'Failed to delete user' }, { status: 500 });
-  }
-
   await service.from('admin_action_log').insert({
     performed_by: ctx.userId,
     action_type: 'user_delete',
     target_type: 'user',
     target_id: targetId,
-    details: { email },
   });
 
   return NextResponse.json({ ok: true });

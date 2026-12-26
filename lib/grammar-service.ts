@@ -1,4 +1,4 @@
-import type { AiSuggestion } from '@/lib/ai-constants';
+import { aiErrorCode, type AiSuggestion } from '@/lib/ai-constants';
 import { fetchWithAgentAuth } from '@/lib/auth-token';
 
 /** Tetto giornaliero o settimanale del controllo grammaticale superato (429 con limitType). */
@@ -59,12 +59,12 @@ async function postGrammar(biographyId: string, body: Record<string, unknown>): 
         data.weeklyLimit ?? 200
       );
     }
-    throw new Error(data.message || data.error || 'Rate limit exceeded. Please wait a moment before trying again.');
+    const code = aiErrorCode(data);
+    throw new Error(code === 'reply_failed' ? 'rate_limit_burst' : code);
   }
 
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.message || data.error || `AI request failed with status ${res.status}`);
+    throw new Error(aiErrorCode(await res.json().catch(() => null)));
   }
 
   return res.json();

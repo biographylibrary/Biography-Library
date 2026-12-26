@@ -15,7 +15,7 @@ Aggiornato: 21 settembre 2026 (Anno 0 UM).
 |---|---|---|
 | Prereq | Selettore licenza + trigger public | fatto |
 | Prereq | Backfill licenza BY-NC-SA sulle 8 public demo | fatto (migrazione `20260904160000`) |
-| Prereq | Backfill `um_id` sulle 15 schede senza ID | fatto (`scripts/backfill-um-ids.mjs`) |
+| Prereq | Backfill `um_id` sulle 15 schede senza ID | fatto |
 | 1 | Editor eventi/luoghi/provenienza/relazioni | fatto |
 | 2 | Scelta licenza (testi ufficiali, upgrade 1→2) | fatto |
 | 3 | Export testo UTF-8 invariante | fatto |

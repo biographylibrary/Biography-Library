@@ -118,6 +118,7 @@ describe('registrazione del consumo: ogni chiamata a un modello lascia una riga'
       ['fallback-model', true],
     ]);
     expect(rows[0].totalTokens).toBeUndefined();
+    expect(rows[0].errorDetail).toBe('HTTP 500');
     expect(rows[1].totalTokens).toBe(6);
   });
 
@@ -237,5 +238,76 @@ describe('registrazione del consumo: ogni chiamata a un modello lascia una riga'
     await expect(embed(['testo'], { purpose: 'embedding' })).rejects.toThrow();
     expect(rows).toHaveLength(1);
     expect(rows[0].ok).toBe(false);
+  });
+
+  describe('ordine dei modelli', () => {
+    const ask = async (catalog: string[]) => {
+      vi.resetModules();
+      const client = await import('@/lib/agents/infomaniak-client');
+      (await import('@/lib/ai/usage-recorder')).setUsageSink(async (r) => void rows.push(r));
+      delete process.env.AGENT_SKIP_MODEL_CATALOG;
+      const tried: string[] = [];
+      fetchMock.mockImplementation(async (url: string, init?: { body?: string }) => {
+        if (String(url).endsWith('/models')) return jsonResponse({ data: catalog.map((id) => ({ id })) });
+        tried.push(JSON.parse(String(init?.body)).model);
+        return jsonResponse({ error: { code: 'model_not_found', message: 'testo dell\'autore' } }, 404);
+      });
+      await client
+        .chat({ model: 'primo', fallbackModel: 'riserva', messages: [{ role: 'user', content: 'hi' }], usage: ctx })
+        .catch(() => {});
+      return tried;
+    };
+
+    it('la riserva non passa mai davanti, qualunque cosa dica il catalogo', async () => {
+      expect(await ask([])).toEqual(['primo', 'riserva']);
+      expect(await ask(['riserva'])).toEqual(['primo', 'riserva']);
+      expect(await ask(['primo', 'riserva'])).toEqual(['primo', 'riserva']);
+    });
+
+    it('una riserva che di sicuro non esiste si salta, e del rifiuto resta il codice', async () => {
+      expect(await ask(['primo'])).toEqual(['primo']);
+      expect(rows[0].errorDetail).toBe('HTTP 404 model_not_found');
+    });
+  });
+
+  describe('risposta che si ferma a metà', () => {
+    const silent = () => {
+      const encoder = new TextEncoder();
+      return {
+        ok: true,
+        status: 200,
+        body: new ReadableStream({
+          start(c) {
+            c.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Ciao"}}]}\n'));
+          },
+        }),
+      };
+    };
+
+    it('dopo un minuto di silenzio si chiude, senza ripetere il testo con un altro modello', async () => {
+      vi.useFakeTimers();
+      try {
+        fetchMock.mockResolvedValue(silent());
+        const tokens: string[] = [];
+        const run = (async () => {
+          for await (const c of chatStream({
+            model: 'a',
+            fallbackModel: 'b',
+            messages: [{ role: 'user', content: 'hi' }],
+            usage: ctx,
+          })) {
+            if (c.type === 'token') tokens.push(c.content!);
+          }
+        })();
+        const failed = expect(run).rejects.toThrow('No data');
+        await vi.advanceTimersByTimeAsync(61_000);
+        await failed;
+        expect(tokens).toEqual(['Ciao']);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(rows).toEqual([expect.objectContaining({ ok: false, errorDetail: 'timeout' })]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

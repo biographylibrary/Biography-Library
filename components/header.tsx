@@ -8,6 +8,7 @@ import { useTheme } from 'next-themes';
 import { Logo } from '@/components/logo';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -99,7 +100,6 @@ export function Header() {
   };
 
   const isEditorPage = pathname?.includes('/biography/') && pathname?.includes('/edit');
-  const isDashboardPage = pathname === '/dashboard';
   const isAuthPage =
     pathname === '/' ||
     pathname === '/register' ||
@@ -122,7 +122,7 @@ export function Header() {
 
   return (
     <>
-    <header className="border-b border-border bg-[#ECE9E4] dark:bg-[#1F2121] sticky top-0 z-50">
+    <header className="border-b border-border bg-background sticky top-0 z-50">
       <div className="h-16 flex items-center relative px-4 sm:px-6 lg:px-8">
         <div className="flex-1 flex items-center">
           {isEditorPage && (
@@ -178,6 +178,11 @@ export function Header() {
                   variant="ghost"
                   size="icon"
                   className="h-9 w-9 rounded-full p-0 hover:opacity-80 relative"
+                  aria-label={
+                    unreadCount > 0
+                      ? `${t.nav.accountMenu}, ${t.notifications.unreadCount.replace('{count}', String(unreadCount))}`
+                      : t.nav.accountMenu
+                  }
                 >
                   <span className="flex items-center justify-center h-9 w-9 rounded-full bg-foreground text-background text-xs select-none">
                     {initials}
@@ -201,19 +206,18 @@ export function Header() {
 
                 <DropdownMenuSeparator />
 
-                <div
-                  className="flex items-center justify-between px-3 py-2 cursor-pointer select-none hover:bg-accent rounded-sm mx-1"
-                  onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                <DropdownMenuCheckboxItem
+                  checked={isDark}
+                  onSelect={(e) => {
+                    // Il menu resta aperto: si vede subito l'effetto.
+                    e.preventDefault();
+                    setTheme(isDark ? 'light' : 'dark');
+                  }}
+                  className="justify-between pl-2 cursor-pointer [&>span:first-child]:hidden"
                 >
-                  <span className="text-sm">{t.nav.darkMode}</span>
-                  <Switch
-                    checked={isDark}
-                    onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
-                    onClick={(e) => e.stopPropagation()}
-                    aria-label={t.nav.darkMode}
-                    className="pointer-events-none"
-                  />
-                </div>
+                  {t.nav.darkMode}
+                  <Switch checked={isDark} aria-hidden tabIndex={-1} className="pointer-events-none" />
+                </DropdownMenuCheckboxItem>
 
                 <DropdownMenuSeparator />
 
@@ -273,7 +277,7 @@ export function Header() {
                   onClick={() => {
                     void handleSignOut();
                   }}
-                  className="text-[#121212] dark:text-[#FDFBF7] focus:text-[#121212] dark:focus:text-[#FDFBF7] focus:bg-destructive/10 cursor-pointer"
+                  className="text-foreground focus:text-foreground focus:bg-destructive/10 cursor-pointer"
                 >
                   <LogOut className="h-4 w-4 mr-2" />
                   {t.nav.signOut}

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import type { AnalysisJobKind } from '@/lib/analysis-job-constants';
 import { getLatestJob } from '@/lib/server/analysis-jobs';
-import { buildServiceClient, STAFF_ROLES } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
+import { STAFF_ROLES } from '@/lib/server/staff-roles';
 
 type AnyClient = SupabaseClient<any, any, any>;
 

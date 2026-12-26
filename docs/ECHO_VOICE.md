@@ -1,70 +1,38 @@
-# Echo Voice — architecture decision
+# Voice in Biography Library
 
-**Status:** v3 (June 2026)  
-**Goal:** Natural bidirectional voice for Echo — user speaks, Echo answers with voice + text, data stays in Europe.
+How speech becomes text, how text is read aloud, and what is stored where. Updated December 2026.
 
----
+Transcription and the language model run on Infomaniak (Switzerland). Mistral (EU) is used **only** to read text aloud, never to transcribe or write. Everything is turn-based: there is no duplex or streaming audio.
 
-## Executive summary
+## From voice to text
 
-| Question | Answer |
-|----------|--------|
-| Does Infomaniak offer Realtime (duplex WebSocket)? | **No** |
-| Does Infomaniak offer TTS? | **No** (only Whisper STT on catalog) |
-| Do we leave Infomaniak entirely? | **No** — keep Infomaniak for **LLM brain** + **Whisper STT** (already in CH) |
-| TTS | **Mistral Voxtral TTS** via La Plateforme API (France/EU) |
-| Is this “realtime” like OpenAI Realtime? | **No** — turn-based (~3–6 s/turn). Good enough for biography coaching. |
+1. **Recording** (`lib/echo/use-voice-recorder.ts`). `MediaRecorder` at 32 kbit/s, up to 60 minutes. A new part starts at a pause after 4 minutes, or at 5 minutes. Finished parts are transcribed while the person is still talking.
+2. **Local copy** (`lib/echo/recording-store.ts`). Audio goes to IndexedDB (`bl-recordings`) every second, together with the text of the parts already transcribed and the purpose of the recording: file name for an import, `StoryContext` for «Racconta» (question, draft or block being corrected). Copies saved before these fields existed have neither, and still work. Kept 30 days at most.
+3. **Transcription** (`transcribe-parts.ts` → `whisper-stt.ts` → Edge Function `audio-transcription` → Infomaniak Whisper). 180 s timeout per part. With several parts, the per-minute limit is waited out; the daily limit is not. The language sent is that of the biography text, never that of the interface.
+4. **Delivery** (`lib/echo/deliver-recording.ts`). The single place that transcribes, delivers and deletes, used by recording, import and resuming. The local copy is deleted only after the receiver accepted the text; if it answers `false`, the copy stays and can be retried.
 
----
+Leaving the page lets the part in flight finish and stores its text; nothing is delivered. «Lo faccio dopo» stops at once and keeps the copy. `EchoSavedRecordings` lists the copies: the Echo chat shows neither imports nor corrections, the import dialog shows only imports, «Racconta» shows everything and puts it back where it belongs. When the network returns the oldest copy resumes by itself, except corrections and silent recordings.
 
-## Chosen stack: “Echo Voice Europe”
+## Imported audio files
 
-```
-┌─────────────┐   hold mic    ┌──────────────────┐   text    ┌─────────────────┐
-│   Browser   │ ────────────► │ Whisper V3 (CH)  │ ────────► │ Echo LLM (CH)   │
-│ MediaRecorder│  webm blob   │ Infomaniak via   │           │ Infomaniak SSE  │
-│             │               │ audio-transcription│         │ agentType=echo  │
-└─────────────┘               └──────────────────┘           └────────┬────────┘
-       ▲                                                              │ text
-       │ mp3 playback                                                ▼
-       │                    ┌──────────────────┐              ┌──────────────┐
-       └────────────────────│ Voxtral TTS (FR) │ ◄────────────│ POST /api/   │
-                            │ Mistral API      │              │ agents/echo/tts│
-                            └──────────────────┘              └──────────────┘
-```
+`use-audio-import.ts` → `import-audio.ts` → `/api/audio-import/[id]` → `lib/server/audio-import.ts`. Up to 300 MB and 2 hours, sent in chunks. The server converts one file at a time with ffmpeg, splits it at pauses and keeps it only in a temporary folder: the original goes after conversion, the rest when the phone has the parts, or after one hour. Cancelling stops the conversion too. From there on it is a recording like any other.
 
-### Layer 1 — Ears (STT): Infomaniak Whisper ✅
+## Reading aloud
 
-- **Model:** Whisper V3 (open source)
-- **Region:** Switzerland (Infomaniak Euria)
-- **Path:** Browser `MediaRecorder` → Supabase Edge `audio-transcription` → Infomaniak async API
-- **Latency:** ~2–4 s per utterance (batch, not streaming)
-- **Languages:** IT, EN, FR, DE (app UI languages)
+Echo's replies (`lib/echo/echo-playback.ts`, off until the person turns it on) and the texts of «Racconta» (`lib/story/read-aloud.ts`) use Mistral Voxtral through `POST /api/agents/echo/tts`. If it is unavailable, only a voice **installed on the device** is used (`lib/story/local-voice.ts`): some browser voices send the text to their maker. Without one, nothing is read.
 
-Web Speech API is emergency fallback only (Chrome sends audio to Google).
+## Voice clips
 
-### Layer 2 — Brain: Infomaniak LLM ✅ (unchanged)
+With a signed consent, the first 36 seconds of up to 5 recordings are kept in the private bucket `voice-clips` (`lib/server/voice-clips.ts`). Settings plays them through `GET /api/voice?clip=<id>`, because the Content Security Policy allows only audio from our own origin or `blob:`. Withdrawing the consent deletes everything.
 
-- `POST /api/agents/chat/stream` with `agentType: 'echo'`
-- Text streaming via SSE; tool calls for onboarding, drafts, path change, etc.
+## Limits that must agree
 
-### Layer 3 — Mouth (TTS): Mistral Voxtral 🇪🇺
+| Limit | App | Edge Function |
+|-------|-----|---------------|
+| 12 MB per part | `ECHO_MAX_AUDIO_BYTES` in `lib/echo/recording-limits.ts` | `MAX_AUDIO_BYTES` in `index.ts` |
+| 10 per minute, 60 successful per day | messages and waiting in `transcribe-parts.ts` | `rules.ts` |
 
-- **Model:** `voxtral-mini-tts-2603` (configurable via `ECHO_TTS_MODEL`)
-- **Region:** France — Mistral La Plateforme (EU)
-- **API:** `@mistralai/mistralai` → `client.audio.speech.complete()`
-- **Voices:** Mistral voice **slug** or UUID (`ECHO_TTS_VOICE_*`). Default: `en_paul_neutral` for all UI languages. List presets: `client.audio.voices.list()` or La Plateforme dashboard.
-- **Latency:** ~1–2 s for typical Echo reply
-- **Proxy:** `POST /api/agents/echo/tts` (authenticated; returns `audio/mpeg`)
-- **Cost:** ~$0.016 per 1,000 characters (~$0.011/min of Echo speech at ~700 chars/min)
-
-**Invalid voice slugs** (e.g. `it_paul_neutral`) are retried automatically with `en_paul_neutral`.
-
-### Layer 4 — Fallback: browser `speechSynthesis`
-
-Used when `MISTRAL_API_KEY` is unset or server synthesis fails. Quality varies by OS; no server cost.
-
----
+A test (`lib/__tests__/audio-transcription-rules.test.ts`) compares the sizes. The Edge Function is deployed separately from the app: change it so that the published app keeps working.
 
 ## Environment variables
 
@@ -72,47 +40,12 @@ Used when `MISTRAL_API_KEY` is unset or server synthesis fails. Quality varies b
 MISTRAL_API_KEY=
 ECHO_TTS_MODEL=voxtral-mini-tts-2603
 
-# Optional — defaults to en_paul_neutral
-ECHO_TTS_VOICE=en_paul_neutral
-ECHO_TTS_VOICE_IT=en_paul_neutral
-ECHO_TTS_VOICE_EN=en_paul_neutral
-ECHO_TTS_VOICE_FR=en_paul_neutral
-ECHO_TTS_VOICE_DE=en_paul_neutral
-
-# STT uses existing Supabase secrets (no new vars):
-# INFOMANIAK_AI_TOKEN, INFOMANIAK_AI_ENDPOINT → audio-transcription
+# Optional: voice slug or UUID, default en_paul_neutral. ECHO_TTS_VOICE overrides the others.
+ECHO_TTS_VOICE=
+ECHO_TTS_VOICE_IT=
+ECHO_TTS_VOICE_EN=
+ECHO_TTS_VOICE_FR=
+ECHO_TTS_VOICE_DE=
 ```
 
-Health check: `GET /api/agents/echo/tts` → `{ "configured": true, "provider": "voxtral", "region": "eu-mistral" }`
-
----
-
-## Implementation map
-
-| File | Role |
-|------|------|
-| `components/echo/EchoVoiceSession.tsx` | Push-to-talk mic → Whisper |
-| `lib/echo/whisper-stt.ts` | Client → `audio-transcription` |
-| `lib/echo/echo-playback.ts` | Voxtral playback + browser fallback |
-| `lib/echo/voxtral-tts.ts` | Server → Mistral Voxtral API |
-| `lib/echo/voice-config.ts` | Voice slugs, config checks |
-| `app/api/agents/echo/tts/route.ts` | Authenticated TTS proxy |
-| `app/api/agents/echo/voice/route.ts` | Reserved for future WebSocket (501) |
-
----
-
-## User experience
-
-1. User **taps mic** → orb `listening`
-2. User **taps again** → orb `thinking`, Whisper transcribes
-3. Text sent to Echo → LLM streams reply
-4. Reply complete → text only by default. Voice output is **off until the user turns it on** with the speaker button (`ECHO_VOICE_OUTPUT_DEFAULT = false`; the choice is remembered in the browser). When on: orb `speaking`, Voxtral plays MP3 (or browser TTS on failure)
-5. Transcript always visible in chat
-
----
-
-## Future (optional)
-
-- Sentence-chunked TTS while LLM still streams
-- Full-duplex realtime when a sovereign stack exists
-- Streaming STT if EU-hosted streaming Whisper becomes available
+Transcription uses the Supabase secrets `INFOMANIAK_AI_TOKEN` and `INFOMANIAK_AI_ENDPOINT`. Health check: `GET /api/agents/echo/tts`.

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { APP_VERSION } from '@/lib/app-version';
 import { logger } from '@/lib/logger';
 
 /** Qui i testi dell'app non ci sono più: poche parole, nella lingua del browser. */
@@ -26,6 +27,7 @@ export default function GlobalError({
       name: error?.name,
       message: error?.message,
       digest: error?.digest,
+      version: APP_VERSION,
       stack: error?.stack,
       pathname: typeof window !== 'undefined' ? window.location.pathname : null,
     });

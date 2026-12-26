@@ -9,8 +9,6 @@ supabase/migrations/
   YYYYMMDDHHMMSS_descrizione_snake_case.sql
 ```
 
-Esempio recente: `20260508120000_biography_media_cover_a5_layout.sql`
-
 ## Regole
 
 1. **Un file per modifica logica** — mai editare migrazioni già applicate in prod
@@ -22,13 +20,7 @@ Esempio recente: `20260508120000_biography_media_cover_a5_layout.sql`
 
 ## Applicazione
 
-**Locale / dev:**
-```bash
-supabase db push
-# oppure SQL Editor nel dashboard Supabase
-```
-
-**Produzione:** solo dopo review e checklist `docs/BETA_RELEASE_CHECKLIST.md`. Ordine strettamente per timestamp.
+Mai `supabase db push`: i file storici non si possono rigiocare. Solo dopo revisione e conferma, un file alla volta con `apply_migration` e subito l'allineamento della versione: la regola è in `DEPLOYMENT.md`, «Applying a migration».
 
 ## Verifica post-migrazione
 

@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import { chat } from '@/lib/agents/infomaniak-client';
+import { isInfomaniakConfigured } from '@/lib/agents/models';
 import {
   SCREENING_CRITERIA,
   buildScreeningSystemPrompt,
@@ -246,7 +247,7 @@ export async function runPublicationScreening(
     return errorResult({ emptyText: true });
   }
 
-  if (!process.env.INFOMANIAK_AI_TOKEN || !process.env.INFOMANIAK_AI_ENDPOINT) {
+  if (!isInfomaniakConfigured()) {
     console.warn('[publication-screening] Infomaniak not configured');
     return errorResult();
   }

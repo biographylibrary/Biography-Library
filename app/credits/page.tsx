@@ -25,7 +25,7 @@ export default function CreditsPage() {
   const um = formatUmYear(umYearFromDate(new Date()), 'short');
 
   return (
-    <main className="max-w-2xl mx-auto px-4 py-12 sm:py-16 space-y-10">
+    <div className="max-w-2xl mx-auto px-4 py-12 sm:py-16 space-y-10">
       <header className="space-y-2">
         <h1 className="text-3xl font-serif tracking-tight">{t.footer.credits}</h1>
         <p className="text-lg text-muted-foreground leading-relaxed">{c.orgHeading}</p>
@@ -93,6 +93,6 @@ export default function CreditsPage() {
           Biography Library
         </Link>
       </p>
-    </main>
+    </div>
   );
 }

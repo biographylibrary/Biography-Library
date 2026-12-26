@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   fetchDiscoverBiographies,
   fetchFeaturedBiographies,
@@ -14,15 +14,9 @@ import { languageOptions } from '@/lib/work-languages';
 
 /**
  * Caricamento iniziale del catalogo pubblico.
- * Non dipende dalla lingua dell'interfaccia: il messaggio di errore sta in un ref.
+ * Non dipende dalla lingua dell'interfaccia: chi lo usa sa solo se è fallito.
  */
-export function usePublicCatalogInitialLoad(opts: {
-  errorLoadingMessage: string;
-  language: string;
-}) {
-  const errorLoadingRef = useRef(opts.errorLoadingMessage);
-  errorLoadingRef.current = opts.errorLoadingMessage;
-
+export function usePublicCatalogInitialLoad(opts: { language: string }) {
   const [featured, setFeatured] = useState<PublishedBiography[]>([]);
   const [mostRead, setMostRead] = useState<PublishedBiography[]>([]);
   const [discover, setDiscover] = useState<PublishedBiography[]>([]);
@@ -31,7 +25,7 @@ export function usePublicCatalogInitialLoad(opts: {
   >({});
   const [languageTags, setLanguageTags] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   const languageMenu = useMemo(
     () => languageOptions(languageTags, opts.language),
@@ -49,9 +43,8 @@ export function usePublicCatalogInitialLoad(opts: {
       ]);
 
       if (featuredRes.error || mostReadRes.error) {
-        setError(
-          featuredRes.error ?? mostReadRes.error ?? errorLoadingRef.current
-        );
+        console.error('[catalogo] caricamento:', featuredRes.error ?? mostReadRes.error);
+        setError(true);
         setIsLoading(false);
         return;
       }

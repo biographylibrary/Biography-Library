@@ -91,6 +91,7 @@ function varsWithDefaults(
     echoUrl: `${siteUrl}/dashboard`,
     loginUrl: `${siteUrl}/login`,
     contactsUrl: 'https://biographylibrary.org/contacts',
+    supportEmail: 'support@biographylibrary.org',
     moderationUrl: `${siteUrl}/admin/moderation`,
     caseUrl: `${siteUrl}${String(vars.casePath ?? '/admin/moderation')}`,
     reviewUrl: `${siteUrl}${String(vars.reviewPath ?? '/admin/review')}`,
@@ -101,7 +102,7 @@ function varsWithDefaults(
     editorUrl: String(vars.editorUrl ?? `${siteUrl}/dashboard`),
     confirmUrl: String(vars.confirmUrl ?? siteUrl),
     ...Object.fromEntries(
-      Object.entries(vars).map(([k, v]) => [k, v == null ? '' : String(v)]),
+      Object.entries(vars).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]),
     ),
   };
 }
@@ -455,10 +456,10 @@ function getTemplateInner(
       });
     case 'account_suspended':
       return inner(locale, {
-        en: { subject: '{siteName} — Account suspended', paragraphs: ['Hello,', 'Your account has been <strong>suspended</strong>. You cannot access the platform at this time.', 'Reply to this email if you need more information.'] },
-        it: { subject: '{siteName} — Account sospeso', paragraphs: ['Gentile utente,', 'Il tuo account è stato <strong>sospeso</strong>. Non è al momento possibile accedere alla piattaforma.', 'Per informazioni puoi rispondere a questa email.'] },
-        fr: { subject: '{siteName} — Compte suspendu', paragraphs: ['Bonjour,', 'Votre compte a été <strong>suspendu</strong>. Vous ne pouvez pas accéder à la plateforme pour le moment.', 'Répondez à cet email pour plus d\'informations.'] },
-        de: { subject: '{siteName} — Konto gesperrt', paragraphs: ['Hallo,', 'Ihr Konto wurde <strong>gesperrt</strong>. Sie können derzeit nicht auf die Plattform zugreifen.', 'Antworten Sie auf diese E-Mail für weitere Informationen.'] },
+        en: { subject: '{siteName} — Account suspended', paragraphs: ['Hello,', 'Your account has been <strong>suspended</strong>. You cannot access the platform at this time.', 'If you need more information, write to {supportEmail}.'] },
+        it: { subject: '{siteName} — Account sospeso', paragraphs: ['Gentile utente,', 'Il tuo account è stato <strong>sospeso</strong>. Non è al momento possibile accedere alla piattaforma.', 'Per informazioni scrivi a {supportEmail}.'] },
+        fr: { subject: '{siteName} — Compte suspendu', paragraphs: ['Bonjour,', 'Votre compte a été <strong>suspendu</strong>. Vous ne pouvez pas accéder à la plateforme pour le moment.', 'Pour plus d’informations, écrivez à {supportEmail}.'] },
+        de: { subject: '{siteName} — Konto gesperrt', paragraphs: ['Hallo,', 'Ihr Konto wurde <strong>gesperrt</strong>. Sie können derzeit nicht auf die Plattform zugreifen.', 'Für weitere Informationen schreiben Sie an {supportEmail}.'] },
       });
     case 'account_reinstated':
       return inner(locale, {
@@ -525,18 +526,22 @@ function getTemplateInner(
       });
     case 'completion_paused':
       return inner(locale, {
-        en: { subject: '{siteName} — Your biography is paused: what would you like to do?', paragraphs: ['Hello,', 'The time to finish "{biographyTitle}" is over, so it is now paused. Nothing has been lost or shared: you can still read and download it.', 'To continue, choose on the Home page: publish it for everyone, share it with people who have the link, or take six more months if you have not already done so.', 'If illness or bereavement stopped you, write to us: we will find the time you need.', `LINK:${v.dashboardUrl}|Choose on the Home page`] },
-        it: { subject: '{siteName} — La tua biografia è in pausa: che cosa vuoi fare?', paragraphs: ['Ciao,', 'Il tempo per concludere "{biographyTitle}" è finito, quindi ora è in pausa. Nulla è andato perso e nulla è stato condiviso: puoi ancora leggerla e scaricarla.', 'Per continuare scegli nella Home: pubblicarla per tutti, condividerla con chi ha il link oppure prendere altri sei mesi, se non l’hai già fatto.', 'Se ti ha fermato una malattia o un lutto, scrivici: troveremo il tempo che ti serve.', `LINK:${v.dashboardUrl}|Scegli nella Home`] },
-        fr: { subject: '{siteName} — Votre biographie est en pause : que souhaitez-vous faire ?', paragraphs: ['Bonjour,', 'Le temps pour terminer « {biographyTitle} » est écoulé : elle est donc en pause. Rien n’a été perdu ni partagé : vous pouvez toujours la lire et la télécharger.', 'Pour continuer, choisissez sur la page d’accueil : la publier pour tout le monde, la partager avec les personnes qui ont le lien, ou prendre six mois de plus si vous ne l’avez pas encore fait.', 'Si une maladie ou un deuil vous a arrêté dans votre récit, écrivez-nous : nous trouverons le temps qu’il vous faut.', `LINK:${v.dashboardUrl}|Choisir sur la page d’accueil`] },
-        de: { subject: '{siteName} — Ihre Biografie ist pausiert: Was möchten Sie tun?', paragraphs: ['Guten Tag,', 'Die Zeit, um „{biographyTitle}“ abzuschliessen, ist abgelaufen. Die Biografie ist deshalb pausiert. Nichts ging verloren und nichts wurde geteilt: Sie können sie weiterhin lesen und herunterladen.', 'Um fortzufahren, wählen Sie auf der Startseite: für alle veröffentlichen, mit Personen teilen, die den Link haben, oder sechs weitere Monate nehmen, falls Sie das noch nicht getan haben.', 'Wenn Krankheit oder Trauer Sie aufgehalten haben, schreiben Sie uns: Wir finden die Zeit, die Sie brauchen.', `LINK:${v.dashboardUrl}|Auf der Startseite wählen`] },
+        en: { subject: '{siteName} — Your biography is paused: what would you like to do?', paragraphs: ['Hello,', 'The time to finish "{biographyTitle}" is over, so it is now paused. Nothing has been lost or shared: you can still read and download it.', 'To continue, choose on the Home page: publish it for everyone, share it with people who have the link, or take six more months if you have not already done so.', 'If illness or bereavement stopped you, write to {supportEmail}: we will find the time you need.', `LINK:${v.dashboardUrl}|Choose on the Home page`] },
+        it: { subject: '{siteName} — La tua biografia è in pausa: che cosa vuoi fare?', paragraphs: ['Ciao,', 'Il tempo per concludere "{biographyTitle}" è finito, quindi ora è in pausa. Nulla è andato perso e nulla è stato condiviso: puoi ancora leggerla e scaricarla.', 'Per continuare scegli nella Home: pubblicarla per tutti, condividerla con chi ha il link oppure prendere altri sei mesi, se non l’hai già fatto.', 'Se ti ha fermato una malattia o un lutto, scrivi a {supportEmail}: troveremo il tempo che ti serve.', `LINK:${v.dashboardUrl}|Scegli nella Home`] },
+        fr: { subject: '{siteName} — Votre biographie est en pause : que souhaitez-vous faire ?', paragraphs: ['Bonjour,', 'Le temps pour terminer « {biographyTitle} » est écoulé : elle est donc en pause. Rien n’a été perdu ni partagé : vous pouvez toujours la lire et la télécharger.', 'Pour continuer, choisissez sur la page d’accueil : la publier pour tout le monde, la partager avec les personnes qui ont le lien, ou prendre six mois de plus si vous ne l’avez pas encore fait.', 'Si une maladie ou un deuil vous a arrêté dans votre récit, écrivez à {supportEmail} : nous trouverons le temps qu’il vous faut.', `LINK:${v.dashboardUrl}|Choisir sur la page d’accueil`] },
+        de: { subject: '{siteName} — Ihre Biografie ist pausiert: Was möchten Sie tun?', paragraphs: ['Guten Tag,', 'Die Zeit, um „{biographyTitle}“ abzuschliessen, ist abgelaufen. Die Biografie ist deshalb pausiert. Nichts ging verloren und nichts wurde geteilt: Sie können sie weiterhin lesen und herunterladen.', 'Um fortzufahren, wählen Sie auf der Startseite: für alle veröffentlichen, mit Personen teilen, die den Link haben, oder sechs weitere Monate nehmen, falls Sie das noch nicht getan haben.', 'Wenn Krankheit oder Trauer Sie aufgehalten haben, schreiben Sie an {supportEmail}: Wir finden die Zeit, die Sie brauchen.', `LINK:${v.dashboardUrl}|Auf der Startseite wählen`] },
       });
-    case 'publication_removed':
+    case 'publication_removed': {
+      // Il ricorso c'è solo contro la decisione di una persona: chi invia lo dice con canAppeal.
+      const appeal = (text: string, label: string) =>
+        v.canAppeal === 'yes' ? [text, `LINK:${v.editorUrl}|${label}`] : [];
       return inner(locale, {
-        en: { subject: '{siteName} — Biography removed', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" has been removed and is no longer publicly visible.', `LINK:${v.contactsUrl}|Contact support`] },
-        it: { subject: '{siteName} — Biografia rimossa', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" è stata rimossa e non è più visibile pubblicamente.', `LINK:${v.contactsUrl}|Contatta il supporto`] },
-        fr: { subject: '{siteName} — Biographie supprimée', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » a été supprimée et n\'est plus visible publiquement.', `LINK:${v.contactsUrl}|Contacter le support`] },
-        de: { subject: '{siteName} — Biografie entfernt', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" wurde entfernt und ist nicht mehr öffentlich sichtbar.', `LINK:${v.contactsUrl}|Support kontaktieren`] },
+        en: { subject: '{siteName} — Biography removed', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" has been removed and is no longer publicly visible.', ...appeal('You can appeal once, within 14 days of the decision, from the page of the biography.', 'File an appeal'), `LINK:${v.contactsUrl}|Contact support`] },
+        it: { subject: '{siteName} — Biografia rimossa', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" è stata rimossa e non è più visibile pubblicamente.', ...appeal('Puoi fare ricorso una sola volta, entro 14 giorni dalla decisione, dalla pagina della biografia.', 'Presenta ricorso'), `LINK:${v.contactsUrl}|Contatta il supporto`] },
+        fr: { subject: '{siteName} — Biographie supprimée', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » a été supprimée et n\'est plus visible publiquement.', ...appeal('Vous pouvez former un recours une seule fois, dans les 14 jours suivant la décision, depuis la page de la biographie.', 'Former un recours'), `LINK:${v.contactsUrl}|Contacter le support`] },
+        de: { subject: '{siteName} — Biografie entfernt', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" wurde entfernt und ist nicht mehr öffentlich sichtbar.', ...appeal('Sie können einmal Einspruch einlegen, innerhalb von 14 Tagen nach der Entscheidung, auf der Seite der Biografie.', 'Einspruch einlegen'), `LINK:${v.contactsUrl}|Support kontaktieren`] },
       });
+    }
     case 'reviewer_assigned': {
       const cause = REVIEW_CAUSE_TEXT[v.reviewCause]?.[locale] ?? '';
       const language = languageName(v.contentLanguage, locale);
@@ -599,12 +604,28 @@ function getTemplateInner(
       });
     case 'report_immediate_author':
       return inner(locale, {
-        en: { subject: '{siteName} — Biography suspended: document needed in 14 days', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" is no longer public.', 'Within 14 days, send a death certificate or an equivalent document. If we do not receive it, the biography stays out of the public catalog and a reviewer will decide.'] },
-        it: { subject: '{siteName} — Scheda sospesa: documento entro 14 giorni', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" non è più pubblica.', 'Entro 14 giorni invia un certificato di morte o un documento equivalente. Se non arriva, la scheda resta fuori dal catalogo e decide un revisore.'] },
-        fr: { subject: '{siteName} — Fiche suspendue : document sous 14 jours', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » n’est plus publique.', 'Sous 14 jours, envoyez un certificat de décès ou un document équivalent. Sans réponse, la fiche reste hors du catalogue et un réviseur décidera.'] },
-        de: { subject: '{siteName} — Biografie ausgesetzt: Dokument binnen 14 Tagen', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" ist nicht mehr öffentlich.', 'Senden Sie binnen 14 Tagen eine Sterbeurkunde oder ein gleichwertiges Dokument. Ohne Antwort bleibt die Biografie außerhalb des Katalogs und eine Prüferin oder ein Prüfer entscheidet.'] },
+        en: { subject: '{siteName} — Biography suspended: document needed in 14 days', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" is no longer public.', 'Within 14 days, send a death certificate or an equivalent document to {supportEmail} and include the title of the biography. If we do not receive it, the biography stays out of the public catalog and a reviewer will decide.', `LINK:${v.contactsUrl}|Contact support`] },
+        it: { subject: '{siteName} — Scheda sospesa: documento entro 14 giorni', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" non è più pubblica.', 'Entro 14 giorni invia un certificato di morte o un documento equivalente a {supportEmail}, indicando il titolo della biografia. Se non arriva, la scheda resta fuori dal catalogo e decide un revisore.', `LINK:${v.contactsUrl}|Contatta il supporto`] },
+        fr: { subject: '{siteName} — Fiche suspendue : document sous 14 jours', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » n’est plus publique.', 'Sous 14 jours, envoyez un certificat de décès ou un document équivalent à {supportEmail}, en indiquant le titre de la biographie. Sans réponse, la fiche reste hors du catalogue et un réviseur décidera.', `LINK:${v.contactsUrl}|Contacter le support`] },
+        de: { subject: '{siteName} — Biografie ausgesetzt: Dokument binnen 14 Tagen', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" ist nicht mehr öffentlich.', 'Senden Sie binnen 14 Tagen eine Sterbeurkunde oder ein gleichwertiges Dokument an {supportEmail} und geben Sie den Titel der Biografie an. Ohne Antwort bleibt die Biografie außerhalb des Katalogs und eine Prüferin oder ein Prüfer entscheidet.', `LINK:${v.contactsUrl}|Support kontaktieren`] },
       });
     case 'report_immediate_reviewer':
+      if (v.effect === 'remove') {
+        return inner(locale, {
+          en: { subject: '{siteName} — Level 1 report: biography removed', paragraphs: ['Hello,', 'A level 1 report arrived about "{biographyTitle}". The biography was removed and is no longer public.', 'It is waiting for the decision of a reviewer.', `LINK:${v.caseUrl}|Open the case`] },
+          it: { subject: '{siteName} — Segnalazione di livello 1: scheda rimossa', paragraphs: ['Ciao,', 'È arrivata una segnalazione di livello 1 su "{biographyTitle}". La scheda è stata rimossa e non è più pubblica.', 'Aspetta la decisione di un revisore.', `LINK:${v.caseUrl}|Apri il caso`] },
+          fr: { subject: '{siteName} — Signalement de niveau 1 : fiche retirée', paragraphs: ['Bonjour,', 'Un signalement de niveau 1 est arrivé sur « {biographyTitle} ». La fiche a été retirée et n’est plus publique.', 'Elle attend la décision d’un réviseur.', `LINK:${v.caseUrl}|Ouvrir le cas`] },
+          de: { subject: '{siteName} — Meldung der Stufe 1: Biografie entfernt', paragraphs: ['Hallo,', 'Zu „{biographyTitle}“ ist eine Meldung der Stufe 1 eingegangen. Die Biografie wurde entfernt und ist nicht mehr öffentlich.', 'Sie wartet auf die Entscheidung einer Prüferin oder eines Prüfers.', `LINK:${v.caseUrl}|Fall öffnen`] },
+        });
+      }
+      if (v.effect === 'none') {
+        return inner(locale, {
+          en: { subject: '{siteName} — New report to examine', paragraphs: ['Hello,', 'A report arrived about "{biographyTitle}". The biography stays public until a reviewer decides.', 'The time limit for a decision is 30 days.', `LINK:${v.caseUrl}|Open the case`] },
+          it: { subject: '{siteName} — Nuova segnalazione da esaminare', paragraphs: ['Ciao,', 'È arrivata una segnalazione su "{biographyTitle}". La scheda resta pubblica finché non decide un revisore.', 'Il termine per decidere è di 30 giorni.', `LINK:${v.caseUrl}|Apri il caso`] },
+          fr: { subject: '{siteName} — Nouveau signalement à examiner', paragraphs: ['Bonjour,', 'Un signalement est arrivé sur « {biographyTitle} ». La fiche reste publique jusqu’à la décision d’un réviseur.', 'Le délai pour décider est de 30 jours.', `LINK:${v.caseUrl}|Ouvrir le cas`] },
+          de: { subject: '{siteName} — Neue Meldung zu prüfen', paragraphs: ['Hallo,', 'Zu „{biographyTitle}“ ist eine Meldung eingegangen. Die Biografie bleibt öffentlich, bis eine Prüferin oder ein Prüfer entscheidet.', 'Die Frist für eine Entscheidung beträgt 30 Tage.', `LINK:${v.caseUrl}|Fall öffnen`] },
+        });
+      }
       return inner(locale, {
         en: { subject: '{siteName} — High-priority report', paragraphs: ['Hello,', 'A report about a living person or illegal content arrived. The biography was suspended and is no longer public.', 'The author has 14 days to send a death certificate or an equivalent document.', `LINK:${v.caseUrl}|Open the case`] },
         it: { subject: '{siteName} — Segnalazione ad alta priorità', paragraphs: ['Ciao,', 'È arrivata una segnalazione per persona in vita o contenuto illegale. La scheda è stata sospesa e non è più pubblica.', 'L’autore ha 14 giorni per inviare un certificato di morte o un documento equivalente.', `LINK:${v.caseUrl}|Apri il caso`] },
@@ -636,24 +657,24 @@ function getTemplateInner(
       });
     case 'report_revision_requested':
       return inner(locale, {
-        en: { subject: '{siteName} — Revision requested', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" is no longer public.', 'You have 30 days to send a revision. It stays out of the catalog until a reviewer accepts it.', v.reviewerMessage ? `HTML:<strong>Note:</strong> ${esc(v.reviewerMessage)}` : ''] },
-        it: { subject: '{siteName} — Revisione richiesta', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" non è più pubblica.', 'Hai 30 giorni per rimandare il testo. Resta fuori dal catalogo finché un revisore non la accetta.', v.reviewerMessage ? `HTML:<strong>Nota:</strong> ${esc(v.reviewerMessage)}` : ''] },
-        fr: { subject: '{siteName} — Révision demandée', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » n’est plus publique.', 'Vous avez 30 jours pour renvoyer le texte. Elle reste hors du catalogue jusqu’à l’acceptation d’un réviseur.', v.reviewerMessage ? `HTML:<strong>Note :</strong> ${esc(v.reviewerMessage)}` : ''] },
-        de: { subject: '{siteName} — Überarbeitung angefordert', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" ist nicht mehr öffentlich.', 'Sie haben 30 Tage, um den Text erneut zu senden. Sie bleibt außerhalb des Katalogs, bis eine Prüferin oder ein Prüfer sie annimmt.', v.reviewerMessage ? `HTML:<strong>Hinweis:</strong> ${esc(v.reviewerMessage)}` : ''] },
+        en: { subject: '{siteName} — Revision requested', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" is no longer public.', 'You have 30 days to send a revision. It stays out of the catalog until a reviewer accepts it.', v.reviewerMessage ? `HTML:<strong>Note:</strong> ${esc(v.reviewerMessage)}` : '', `LINK:${v.editorUrl}|Open the biography`] },
+        it: { subject: '{siteName} — Revisione richiesta', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" non è più pubblica.', 'Hai 30 giorni per rimandare il testo. Resta fuori dal catalogo finché un revisore non la accetta.', v.reviewerMessage ? `HTML:<strong>Nota:</strong> ${esc(v.reviewerMessage)}` : '', `LINK:${v.editorUrl}|Apri la biografia`] },
+        fr: { subject: '{siteName} — Révision demandée', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » n’est plus publique.', 'Vous avez 30 jours pour renvoyer le texte. Elle reste hors du catalogue jusqu’à l’acceptation d’un réviseur.', v.reviewerMessage ? `HTML:<strong>Note :</strong> ${esc(v.reviewerMessage)}` : '', `LINK:${v.editorUrl}|Ouvrir la biographie`] },
+        de: { subject: '{siteName} — Überarbeitung angefordert', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" ist nicht mehr öffentlich.', 'Sie haben 30 Tage, um den Text erneut zu senden. Sie bleibt außerhalb des Katalogs, bis eine Prüferin oder ein Prüfer sie annimmt.', v.reviewerMessage ? `HTML:<strong>Hinweis:</strong> ${esc(v.reviewerMessage)}` : '', `LINK:${v.editorUrl}|Biografie öffnen`] },
       });
     case 'report_author_revision_reminder':
       return inner(locale, {
-        en: { subject: '{siteName} — {day} of 30 days to send the revision', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" is still waiting for your revision.', 'Day {day} of 30. After that it stays out of the catalog.'] },
-        it: { subject: '{siteName} — Giorno {day} di 30 per la revisione', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" aspetta ancora la revisione.', 'Giorno {day} di 30. Dopo resta fuori dal catalogo.'] },
-        fr: { subject: '{siteName} — Jour {day} sur 30 pour la révision', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » attend encore votre révision.', 'Jour {day} sur 30. Ensuite elle reste hors du catalogue.'] },
-        de: { subject: '{siteName} — Tag {day} von 30 für die Überarbeitung', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" wartet noch auf die Überarbeitung.', 'Tag {day} von 30. Danach bleibt sie außerhalb des Katalogs.'] },
+        en: { subject: '{siteName} — {day} of 30 days to send the revision', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" is still waiting for your revision.', 'Day {day} of 30. After that it stays out of the catalog.', `LINK:${v.editorUrl}|Open the biography`] },
+        it: { subject: '{siteName} — Giorno {day} di 30 per la revisione', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" aspetta ancora la revisione.', 'Giorno {day} di 30. Dopo resta fuori dal catalogo.', `LINK:${v.editorUrl}|Apri la biografia`] },
+        fr: { subject: '{siteName} — Jour {day} sur 30 pour la révision', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » attend encore votre révision.', 'Jour {day} sur 30. Ensuite elle reste hors du catalogue.', `LINK:${v.editorUrl}|Ouvrir la biographie`] },
+        de: { subject: '{siteName} — Tag {day} von 30 für die Überarbeitung', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" wartet noch auf die Überarbeitung.', 'Tag {day} von 30. Danach bleibt sie außerhalb des Katalogs.', `LINK:${v.editorUrl}|Biografie öffnen`] },
       });
     case 'report_revision_overdue':
       return inner(locale, {
-        en: { subject: '{siteName} — Revision deadline passed', paragraphs: ['Hello,', 'The 30 days to revise "{biographyTitle}" have passed.', 'The biography stays out of the public catalog.'] },
-        it: { subject: '{siteName} — Tempo per la revisione scaduto', paragraphs: ['Ciao,', 'I 30 giorni per rivedere "{biographyTitle}" sono passati.', 'La scheda resta fuori dal catalogo pubblico.'] },
-        fr: { subject: '{siteName} — Délai de révision dépassé', paragraphs: ['Bonjour,', 'Les 30 jours pour réviser « {biographyTitle} » sont passés.', 'La fiche reste hors du catalogue public.'] },
-        de: { subject: '{siteName} — Frist für die Überarbeitung abgelaufen', paragraphs: ['Hallo,', 'Die 30 Tage zur Überarbeitung von „{biographyTitle}" sind vorbei.', 'Die Biografie bleibt außerhalb des öffentlichen Katalogs.'] },
+        en: { subject: '{siteName} — Revision deadline passed', paragraphs: ['Hello,', 'The 30 days to revise "{biographyTitle}" have passed.', 'The biography stays out of the public catalog. To know what you can do, write to {supportEmail}.', `LINK:${v.editorUrl}|Open the biography`] },
+        it: { subject: '{siteName} — Tempo per la revisione scaduto', paragraphs: ['Ciao,', 'I 30 giorni per rivedere "{biographyTitle}" sono passati.', 'La scheda resta fuori dal catalogo pubblico. Per sapere che cosa puoi fare, scrivi a {supportEmail}.', `LINK:${v.editorUrl}|Apri la biografia`] },
+        fr: { subject: '{siteName} — Délai de révision dépassé', paragraphs: ['Bonjour,', 'Les 30 jours pour réviser « {biographyTitle} » sont passés.', 'La fiche reste hors du catalogue public. Pour savoir ce que vous pouvez faire, écrivez à {supportEmail}.', `LINK:${v.editorUrl}|Ouvrir la biographie`] },
+        de: { subject: '{siteName} — Frist für die Überarbeitung abgelaufen', paragraphs: ['Hallo,', 'Die 30 Tage zur Überarbeitung von „{biographyTitle}" sind vorbei.', 'Die Biografie bleibt außerhalb des öffentlichen Katalogs. Um zu erfahren, was Sie tun können, schreiben Sie an {supportEmail}.', `LINK:${v.editorUrl}|Biografie öffnen`] },
       });
     case 'report_appeal_opened':
       return inner(locale, {
@@ -664,10 +685,10 @@ function getTemplateInner(
       });
     case 'report_appeal_result':
       return inner(locale, {
-        en: { subject: '{siteName} — Appeal decided', paragraphs: ['Hello,', 'The appeal on "{biographyTitle}" was {outcome}.', 'While the appeal was open, the biography stayed in the state of the earlier decision.'] },
-        it: { subject: '{siteName} — Ricorso deciso', paragraphs: ['Ciao,', 'Il ricorso su "{biographyTitle}" è stato {outcome}.', 'Finché il ricorso era aperto, la scheda è restata nello stato della decisione precedente.'] },
-        fr: { subject: '{siteName} — Recours tranché', paragraphs: ['Bonjour,', 'Le recours sur « {biographyTitle} » a été {outcome}.', 'Pendant le recours, la fiche est restée dans l’état de la décision précédente.'] },
-        de: { subject: '{siteName} — Einspruch entschieden', paragraphs: ['Hallo,', 'Der Einspruch zu „{biographyTitle}" wurde {outcome}.', 'Solange der Einspruch offen war, blieb die Biografie im Zustand der früheren Entscheidung.'] },
+        en: { subject: '{siteName} — Appeal decided', paragraphs: ['Hello,', 'The appeal on "{biographyTitle}" was {outcome}.', 'While the appeal was open, the biography stayed in the state of the earlier decision.', `LINK:${v.editorUrl}|Open the biography`] },
+        it: { subject: '{siteName} — Ricorso deciso', paragraphs: ['Ciao,', 'Il ricorso su "{biographyTitle}" è stato {outcome}.', 'Finché il ricorso era aperto, la scheda è restata nello stato della decisione precedente.', `LINK:${v.editorUrl}|Apri la biografia`] },
+        fr: { subject: '{siteName} — Recours tranché', paragraphs: ['Bonjour,', 'Le recours sur « {biographyTitle} » a été {outcome}.', 'Pendant le recours, la fiche est restée dans l’état de la décision précédente.', `LINK:${v.editorUrl}|Ouvrir la biographie`] },
+        de: { subject: '{siteName} — Einspruch entschieden', paragraphs: ['Hallo,', 'Der Einspruch zu „{biographyTitle}" wurde {outcome}.', 'Solange der Einspruch offen war, blieb die Biografie im Zustand der früheren Entscheidung.', `LINK:${v.editorUrl}|Biografie öffnen`] },
       });
     case 'engagement_pdf_draft_reminder':
       return inner(locale, {
@@ -681,19 +702,24 @@ function getTemplateInner(
   }
 }
 
-export function getNotificationMessage(
-  templateId: EmailTemplateId,
-  locale: EmailLocale,
-  vars?: EmailTemplateVars,
-): string {
-  const rendered = renderEmailTemplate({ templateId, locale, vars });
-  const innerText = rendered.html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, '&')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return innerText.slice(0, 500);
+const ENGAGEMENT_NOTICES = {
+  engagement_chapter_available: {
+    en: 'You can now write the next chapter of your biography.',
+    it: 'Ora puoi scrivere il prossimo capitolo della tua biografia.',
+    fr: 'Vous pouvez maintenant écrire le prochain chapitre de votre biographie.',
+    de: 'Sie können jetzt das nächste Kapitel Ihrer Biografie schreiben.',
+  },
+  engagement_pdf_draft_reminder: {
+    en: 'The PDF draft of your biography is still waiting to be completed.',
+    it: 'La bozza PDF della tua biografia è ancora da completare.',
+    fr: 'Le brouillon PDF de votre biographie est encore à terminer.',
+    de: 'Der PDF-Entwurf Ihrer Biografie ist noch nicht abgeschlossen.',
+  },
+} satisfies Partial<Record<EmailTemplateId, Record<EmailLocale, string>>>;
+
+export type EngagementTemplateId = keyof typeof ENGAGEMENT_NOTICES;
+
+/** Avviso nell'app dei promemoria. Sta qui perché lo scrive una Edge Function, che di `lib/` non vede nulla. */
+export function engagementNotice(templateId: EngagementTemplateId, locale: EmailLocale): string {
+  return ENGAGEMENT_NOTICES[templateId][locale];
 }

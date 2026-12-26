@@ -12,26 +12,26 @@ app/                        Next.js App Router pages
   biography/[id]/view/      Public/shared reader
   admin/                    Moderation, review, users, AI stats
   api/review/submit/        API route — AI screening entry point
-  autobiography/            Declaration wizard (autobiography path)
-  deceased-biography/       Declaration wizard (third-party path)
+  autobiography/            Redirect to /onboarding (old links)
+  deceased-biography/       Redirect to /onboarding (old links)
 components/
   editor/                   All editor UI (sidebar, AI panels, export dialogs)
   admin/                    Moderation table, detail panels, badges
   dashboard/                Dashboard cards
   ui/                       shadcn/ui primitives (untouched)
 lib/
-  ai/                       AI client, provider facade, narrative services
+  ai/                       Grammar check, usage recorder, token caps
   i18n/                     Translation strings + context (en, it, fr, de)
   moderation/               Moderation action helpers and types
   supabase.ts               Singleton Supabase client
   auth-context.tsx          Auth provider + useAuth hook
   pdf-export.ts             jsPDF B5 document builder
-  checkpoint-service.ts     Conversation state persistence (legacy; knip-ignored if unused)
-  section-completion-service Mark sections done/undone
+  section-completion-service.ts Mark sections done/undone
   biographies.ts            Biography CRUD helpers
   work-languages.ts         Pure helpers: work versions, language/search match, display pick
   edition-alternates.ts     Pure canonical + hreflang URL builder
   edition-view-metadata.ts  Anon-client resolution for view alternates
+  server/                   Server-only logic (publication, archive, photos, cron)
   server/staff-roles.ts     Single source for staff roles (middleware + APIs)
 supabase/
   functions/                Edge Functions (Deno)
@@ -57,7 +57,7 @@ The project uses **Next.js 15 App Router** (React 19). Pages are React Server Co
 | `/admin/review` | Human moderation queue (reviewer role+) |
 | `/admin/moderation` | Report management |
 | `/admin/users` | User management (admin role+) |
-| `/admin/ai-stats` | AI usage dashboard |
+| `/admin/ai-stats` | AI usage dashboard: `ai_token_usage` summed in the database by `admin_ai_usage()` |
 | `/api/review/submit` | POST endpoint — starts AI screening pipeline |
 | `/auth/callback` | Supabase OAuth callback handler |
 
@@ -71,7 +71,7 @@ Most pages are statically rendered shells that fetch data client-side via Supaba
 
 ### Client setup (`lib/supabase.ts`)
 
-A singleton `createClient()` is shared across the entire app. The anon key is the only key exposed to the browser. The service role key is used exclusively inside Edge Functions and the `/api/review/submit` route.
+A singleton `createClient()` is shared across the entire app. The anon key is the only key exposed to the browser. The service role key lives only on the server: Next.js routes (`lib/server/`) and Edge Functions. Those routes bypass RLS, so each one checks the caller itself.
 
 ### Authentication (`lib/auth-context.tsx`)
 
@@ -87,17 +87,17 @@ Roles stored in `profiles.role`: `user` → `reviewer` → `admin` → `super_ad
 |---|---|
 | `profiles` | Extends `auth.users`; stores role, ui_font_size, ai_features preference |
 | `biographies` | One row per edition. Originals have `translation_of` null; a translation points at its original (no chains). Text language is `record_language_tag` (BCP 47). `content_language` è stata eliminata da `20261009150000`. On editions only, `original_version_at` holds the original's version timestamp (`COALESCE(revised_at, published_at)`) at last alignment; server-owned, not exposed by `biography_flat` (still 78 columns). |
-| `biography_sections` | One row per (biography, section_key). Stores content, draft version, status, revision history array |
+| `biography_sections` | One row per (biography, section_key). Stores content, draft version, status |
 | `biography_book_structure` | Front/back matter (dedication, epigraph, preface, epilogue, acknowledgements, specific_credits as JSONB) |
 | `biography_media` | Photos of the original: file_url, layout, display_order, caption. Editions do not copy the files. |
-| `conversation_checkpoints` | AI conversation state per (user, biography, section): conversation_log, answers, questions_completed |
+| `conversation_checkpoints` | Left from the old guided conversation; the app no longer reads or writes it |
 | `section_completions` | Lightweight completion flags per (biography, section_key) |
 | `biography_edition_captions` | Caption of an edition for a photo that stays on the original (`biography_id` + `media_id`). Public read only when that edition and its original are both published and public. |
 | `moderation_reports` | Content review records: reporter_id, report_type, ai_analysis JSONB, flagged passages, status, decision |
 | `ai_rate_limits` | Per-user request tracking for daily/weekly quota enforcement |
 | `user_notifications` | In-app alerts sent to users after moderation decisions |
-| `admin_action_log` | Audit trail for all admin actions |
-| `error_logs` | Client-side errors sent via the `log-error` Edge Function |
+| `admin_action_log` | Trail of staff actions |
+| `error_logs` | Client-side errors sent via the `log-error` Edge Function, without query string; deleted after 90 days |
 
 ### Photos: upload, processing, storage (changed 2026-10-06)
 
@@ -150,7 +150,7 @@ AI works on an author's text in four cases only: **Echo** (suggests structure an
 
 ### One client, one ledger
 
-Every call to a model goes through **`lib/agents/infomaniak-client.ts`** (chat, streaming, embeddings; Infomaniak AI Services, OpenAI-compatible, Switzerland). Each call, including failed attempts and fallback-model attempts, writes one row to **`ai_token_usage`** via `lib/ai/usage-recorder.ts` (service role only): user, biography, purpose (`echo`, `grammar`, `preprint_check`, `screening`, `embedding`, `memory_compression`, `transcription`, `tts`), model, `prompt_tokens`, `completion_tokens`, `total_tokens`, an `estimated` flag and the outcome. `usage` is read from the provider response; for streams the client asks for it with `stream_options.include_usage` and, if the provider omits or rejects it, estimates characters / 4 and marks the row as estimated. A `usage` context is a required option of `chat`, `chatStream` and `embed`, so an unrecorded call does not compile.
+Every call to a model goes through **`lib/agents/infomaniak-client.ts`** (chat, streaming, embeddings; Infomaniak AI Services, OpenAI-compatible, Switzerland). Each call, including failed attempts and fallback-model attempts, writes one row to **`ai_token_usage`** via `lib/ai/usage-recorder.ts` (service role only): user, biography, purpose (`echo`, `grammar`, `preprint_check`, `screening`, `review_translation`, `embedding`, `memory_compression`, `transcription`, `tts`), model, `prompt_tokens`, `completion_tokens`, `total_tokens`, an `estimated` flag and the outcome. `usage` is read from the provider response; for streams the client asks for it with `stream_options.include_usage` and, if the provider omits or rejects it, estimates characters / 4 and marks the row as estimated. A `usage` context is a required option of `chat`, `chatStream` and `embed`, so an unrecorded call does not compile.
 
 Two documented exceptions: **transcription** (Whisper) still runs in the Deno Edge Function `audio-transcription` and writes its own row (provider seconds, when returned); **text-to-speech** runs on Mistral Voxtral, not Infomaniak, and records the characters sent.
 
@@ -162,7 +162,7 @@ The search for the passage (`placeDraftInDocument`, used by both the check and t
 
 If a proposal failed and none succeeded afterwards in the same turn, the app itself appends a plain notice that the text has not been changed (`draftNotApplied` in `lib/agents/run-agent-turn.ts`, four languages). The model's own wording is left as written, because it often narrates a change as done when the tool answered with an error; the last word is the app's.
 
-Models are chosen with `AGENT_MODEL_*` (see `lib/agents/models.ts`); the grammar chain uses `INFOMANIAK_AI_MODEL_GRAMMAR`, then `_PRIMARY`, then `_FALLBACK`. Credentials are never in the client bundle.
+Models are decided only in `lib/agents/models.ts` (`AGENT_MODEL_*` overrides them); biographies are no longer indexed, only the help knowledge base is. The grammar chain uses `INFOMANIAK_AI_MODEL_GRAMMAR`, then `_PRIMARY`, then `_FALLBACK`. Credentials are never in the client bundle.
 
 ### Author translations (editions)
 
@@ -170,7 +170,7 @@ Models are chosen with `AGENT_MODEL_*` (see `lib/agents/models.ts`); the grammar
 - `POST /api/biography/edition-aligned` — owner only on a row with `translation_of`; sets `original_version_at` to the current `COALESCE(revised_at, published_at)` of the original.
 - Submit paths (`approve-final-pdf`, `approve-text`, `review/submit`) refuse an edition whose plain text still matches the original (`409 translation_identical_to_original`) and still require the original to be `published`.
 - AI writing tools never run on an edition (`translation_of` set): grammar answers `403 grammar_not_available_for_edition`; Echo (threads/active, chat/stream via `prepareAgentTurn`, apply-draft) answers `403 echo_not_available_for_edition`. Publication screening still applies to editions.
-- **Cover and photos:** every show/print/check path resolves media with `resolveMediaOwnerId` (`lib/edition-media-owner.ts`) so an edition reads `biography_media` of the original. Captions for an edition come only from `biography_edition_captions` (never the original's `caption`). Non-owners get the cover via `GET /api/biography/[id]/cover-photo` (same `verifyBiographyViewAccess` as `gallery-photos`); owners still use `getCoverPhotoDisplayUrl` under existing RLS. Cover checks on submit/PDF routes use `biographyHasCoverPhoto` (`lib/server/edition-cover-check.ts`).
+- **Cover and photos:** every show/print/check path resolves media with `resolveMediaOwnerId` (`lib/edition-media-owner.ts`) so an edition reads `biography_media` of the original. Captions for an edition come only from `biography_edition_captions` (never the original's `caption`). Non-owners get the cover via `GET /api/biography/[id]/cover-photo` (same `verifyBiographyViewAccess` as `gallery-photos`); owners read theirs under existing RLS. Cover checks on submit/PDF routes use `biographyHasCoverPhoto` (`lib/server/edition-cover-check.ts`).
 - **UM identity in outputs:** `resolveEditionIdentity` supplies the original's `um_id` for permanence headers, colophon and stored exports of an edition; the edition row keeps `um_id` null.
 - **Life facts on an edition's record card:** `loadLifeFactsForExport` (`lib/edition-life-facts.ts`) reads `person_events` / `person_relations` of the original and adapts only standard labels to the edition's UI language; author-written labels stay unchanged. Used by permanence bundle, PDF fetch and the export dialog.
 - **Archive package with editions:** `syncArchivePackage` always runs on the original's id. Published editions become `biography.<tag>.md` beside `biography.md`; `metadata.json` gains an `editions` array (language_tag, file, published_at, captions from `biography_edition_captions` or empty string—never the original caption) only when at least one edition exists. `record.txt` / `record.json` stay the original's. Deposit reason `edition_published` whenever an edition is published or republished, on every path.
@@ -219,11 +219,7 @@ Limits kept from the old Edge Function, unchanged: 5 per minute, 40 per UTC day,
 
 ### States on `biographies.status`
 
-```
-draft → submitted → ai_screening → pending_review → published
-                                                   ↘ returned (back to draft)
-                                                   ↘ removed
-```
+The full list is in §6a. In short: the author works (`draft` … `pdf_draft`), the text locks (`locked_pending_screening`), then `published` or a person (`under_review`).
 
 `ai_screening_status` is a parallel field: `pending` → `passed` / `flagged` / `ai_error`.
 
@@ -235,7 +231,7 @@ draft → submitted → ai_screening → pending_review → published
 4. An answer without a readable verdict is never treated as clean. Infomaniak AI returns flagged passages: `{text, section_key, reason, severity (1–3)}`.
 5. **No flags** → biography status set to `published`, notification sent to user.
 6. **Only minor doubts** (every passage severity 1, no earlier human case, at most two returns) → nothing published; back to the author in `final_version` or `draft`, passages in `publication_author_checks` (service role only), shown by `AuthorCheckNotice`. The author edits and resubmits, or asks for a person (`POST /api/review/author-check`: text locked first, then text fingerprint and photo files compared).
-   **Any other flag** → `moderation_reports` row created with AI analysis JSONB; biography set to `pending_review`; assigned by `pickReviewer` (`lib/server/reviewer-assignment.ts`): active staff who read the text's language, never the author, then the fewest open reports. `ai_analysis.language_match = false` when nobody reads it.
+   **Any other flag** → `moderation_reports` row created with AI analysis JSONB; biography set to `under_review`; assigned by `pickReviewer` (`lib/server/reviewer-assignment.ts`): active staff who read the text's language, never the author, then the fewest open reports. `ai_analysis.language_match = false` when nobody reads it.
    **Emergency translation**: `POST /api/admin/review/[id]/translate`, staff who do not read the language only; confirmation if an active reviewer reads it; trace as internal message; nothing stored.
 7. **AI error** → manual review path; report created with `ai_screening_status = 'ai_error'`.
 8. **Fallen / interrupted / unstartable screening job** (block 3c) → same manual review path via `routeScreeningFailureToManualReview` (atomic claim on `pending`); cron `POST /api/cron/analysis-jobs` runs the stale sweep without requiring the editor. Revision-correction jobs (`reportId` in context) and `preprint_check` do not open new reports.
@@ -249,25 +245,21 @@ Reviewers see a queue of assigned reports. The `ModerationDetailPanel` shows the
 |---|---|
 | `publish` | Biography published, user notified |
 | `publish_warning` | Published with a warning note to the author |
-| `returned` | Status back to `draft`; author receives feedback |
-| `request_edit` | Author must revise specific sections |
-| `removed` | Biography removed from platform |
-| `no_action` | Report closed without change |
-| `hide` | Biography hidden pending further review |
+| `request_edit` | The author corrects the passages: a text never published goes back to `draft`, one already public to `revision_requested` (30 days) |
+| `removed` | Biography removed from public view |
+| `no_action` | Report closed, status unchanged |
 
 All decisions are written to `admin_action_log`. The user receives a `user_notifications` row with the decision and any moderator note.
 
 ### Re-submission
 
-On re-submission after `returned` a person always confirms (cause `after_request`), even when the AI finds nothing. The AI screens the **whole text** again (since 30 September 2026 there are no targeted re-screenings: a guarantee about the published text cannot rest on part of it). The old report is closed by the new screening.
+On re-submission after `request_edit` a person always confirms (cause `after_request`), even when the AI finds nothing. The AI screens the **whole text** again (since 30 September 2026 there are no targeted re-screenings: a guarantee about the published text cannot rest on part of it). The old report is closed by the new screening.
 
 ### Frozen biographies
 
 Admins can freeze a biography (`is_frozen = true`). A `RESTRICTIVE` RLS policy blocks all UPDATE operations on a frozen biography regardless of other policies. The routes that submit or approve (`review/submit`, `approve-text`, `start-pdf-draft`, `approve-final-pdf`, `cancel-pdf-draft`, `moderation/resubmit`) answer the owner with **409** `frozen`. This is used when a moderation hold requires no further edits.
 
 ### 6a. Target publication flow (approved product spec)
-
-This subsection records **agreed behaviour** for the PDF-first workflow and legacy submit. Legacy §6 behaviour still applies where not superseded below.
 
 **States on `biographies.status` (target schema — see migration `20260403140000_publication_flow_phase_statuses.sql`)**
 
@@ -288,7 +280,7 @@ This subsection records **agreed behaviour** for the PDF-first workflow and lega
 
 Helpers: `lib/publication-state.ts` (`AUTHOR_TEXT_WRITABLE_STATUSES`, `canAuthorWriteText`, `isAuthorTextEditableStatus`, `isReviewOrScreeningLockStatus`, etc.).
 
-**Where the author may write text (closed list).** Text is writable only in `draft`, `sections_complete`, `final_version`, `pdf_draft` (correction rounds after the pre-print check) and `revision_requested`. In every other state, including `under_review` and `locked_pending_screening`, text is locked. The rule lives in two places that a test keeps equal: the SQL function `author_text_writable_statuses()` (triggers `a01_*` on `biographies` and on `biography_sections`, `biography_book_structure`, `person_events`, `person_relations`, `biography_media`, which follow the parent biography's status; migration `20260930120150_author_text_whitelist.sql`) and the TypeScript constant `AUTHOR_TEXT_WRITABLE_STATUSES`. The triggers stop sessions running as `authenticated` or `anon`; server routes that write text with the service role (Echo `apply-draft`, `convert-mode`) check the status in code. A new status is locked until it is added deliberately to both lists.
+**Where the author may write text (closed list).** Text is writable only in `draft`, `sections_complete`, `final_version`, `pdf_draft` (correction rounds after the pre-print check) and `revision_requested`. In every other state, including `under_review` and `locked_pending_screening`, text is locked. The rule lives in two places that a test keeps equal: the SQL function `author_text_writable_statuses()` (triggers `a01_*` on `biographies` and on `biography_sections`, `biography_book_structure`, `person_events`, `person_relations`, `biography_media`, which follow the parent biography's status; migration `20260930120150_author_text_whitelist.sql`) and the TypeScript constant `AUTHOR_TEXT_WRITABLE_STATUSES`. The triggers stop sessions running as `authenticated` or `anon`; server routes that write text with the service role (Echo `apply-draft`) check the status in code. A new status is locked until it is added deliberately to both lists.
 
 **API (phase 2 — implemented)**
 
@@ -298,12 +290,14 @@ Helpers: `lib/publication-state.ts` (`AUTHOR_TEXT_WRITABLE_STATUSES`, `canAuthor
 | `POST /api/publication/record-pdf-draft` | After each watermarked draft download: increments `pdf_draft_iteration` only (no model call). |
 | `POST /api/publication/cancel-pdf-draft` | Owner: `pdf_draft` → `draft`, for any script; clears the draft rounds. |
 | `POST /api/cron/archive-packages` | Cron (`CRON_SECRET`): `syncDueArchivePackages`, then `retryMissingFiles` (final files missing on published biographies, at most 10 per run); **500** with full body if either `failed` is non-empty. |
-| `POST /api/cron/ai-rate-limits-cleanup` | Cron (`CRON_SECRET`): RPC `cleanup_ai_rate_limits_30d` (never touches `ai_token_usage`). |
+| `POST /api/cron/ai-rate-limits-cleanup` | Cron (`CRON_SECRET`): RPC `cleanup_ai_rate_limits_30d` (never touches `ai_token_usage`) and `error_logs` older than 90 days. |
 | `POST /api/publication/preprint-check` | Starts a background quality check (`analysis_jobs`, kind `preprint_check`); responds **202** with `jobId`. On success writes `draft_ai_feedback` and `preprint_check_runs`. Does not block approval. |
 | `GET /api/analysis-jobs` | Owner or staff: latest job status/outcome for `biographyId` + `kind` (also interrupts stale `running` jobs). |
 | `POST /api/cron/analysis-jobs` | Cron (`CRON_SECRET`): `sweepStaleAnalysisJobs` — interrupt all stale `running` jobs; publication screening → human queue via `routeScreeningFailureToManualReview`. |
 | `POST /api/publication/approve-final-pdf` | Requires `pdf_draft` + at least one draft iteration; renders the PDF to be sure it can be printed (`photo_unavailable`, `book_parts_unavailable`, `final_pdf_failed`); locks → `locked_pending_screening`; if the text fingerprint changed meanwhile, goes back to `pdf_draft` with **409** `text_changed`; starts screening job (**202** `{ jobId }`). Preprint suggestions never force `under_review`. |
 | `POST /api/review/submit` | Sync status → `under_review` + pending; starts screening job; **202** `{ jobId }` |
+
+Every `/api/cron/*` route is built with `cronRoute` (`lib/server/cron-route.ts`): secret, maintenance, errors. Times and scripts: `DEPLOYMENT.md`, Scheduled jobs.
 
 Watermarked PDF downloads are blocked while `status === 'final_version'` until the author starts the PDF phase (export dialog shows `draftPhaseRequiredBeforeDraft`). Draft downloads call `record-pdf-draft`. The author may run `preprint-check` once finished; it is advisory only.
 
@@ -315,7 +309,7 @@ Watermarked PDF downloads are blocked while `status === 'final_version'` until t
 **Final PDF + catalogue cover (phase 3)**
 
 - Final files are written **after** the biography is `published`, on every path (automatic, reviewer, admin, appeal, editions): `afterPublication` (`lib/server/after-publication.ts`) writes TXT and DOCX and, if the script is covered and there is a cover, the full book PDF and the catalogue cover, then the archive package. A failure is logged and never undoes the publication; the daily archive cron retries.
-- The PDF comes from `generateBiographyPDF(…, returnArrayBuffer: true)` with the service-role client (`lib/server/final-pdf-artifacts.ts`). The engine holds one client per process, so PDFs are produced one at a time.
+- The PDF comes from `generateBiographyPDF(bio, { client, language, output: 'buffer', umIdBaseUrl })` with the service-role client (`lib/server/final-pdf-artifacts.ts`). PDFs are produced one at a time to keep memory low.
 - **One text:** at every submission the server aligns `content_freeflow` and `final_version` (`prepareSubmittedText`, `lib/server/publication-text.ts`) and clears the four file columns; reopening clears them too. In `final_version` and `pdf_draft` the author's `final_version` wins, elsewhere the sheet does. Old section-based biographies are left alone.
 - **Dates:** `publicationDates` (`lib/server/publication-dates.ts`) sets `published_at` the first time and `revised_at` when changed content is published again (a memorial also gets a new provisional window).
 - **`listing_cover_url`** is a **JPEG raster of PDF page 1** produced server-side with **`pdfjs-dist`** + **`@napi-rs/canvas`** (`lib/server/render-pdf-first-page-jpeg.ts`), uploaded as `biography-exports/{id}/listing-cover.jpg`. The public catalogue and the **reader view** prefer it when set; otherwise they fall back to the **`biography_media` cover photo** (`app/biographies/page.tsx`, `app/biography/[id]/view/page.tsx`). Link-only share links receive `listing_cover_url` via **`get_biography_by_share_token`** (migration `20260403210000_share_token_rpc_listing_cover.sql`).
@@ -405,13 +399,13 @@ Before generating, the function validates: cover photo exists, title and author 
 
 ## 8. Key Patterns
 
-**Service layer** — All Supabase queries are wrapped in service functions (`lib/*.ts`). Components never build raw Supabase queries; they call typed service functions and handle the returned data or errors.
+**Data access** — Components read their own rows through the shared Supabase client, under RLS; shared queries live in `lib/*.ts`. Writes that change state, visibility or files go through server routes.
 
-**Upsert everywhere** — Checkpoints, section statuses, book structure, and section completions all use `upsert` with conflict targets. This avoids "row already exists" errors during concurrent auto-saves.
+**Upsert everywhere** — Section statuses, book structure, and section completions all use `upsert` with conflict targets. This avoids "row already exists" errors during concurrent auto-saves.
 
 **Auto-save** — The editor debounces content changes and upserts the section row. Save status (`saved | saving | unsaved | error`) is tracked in component state and shown in the top bar.
 
-**Graceful AI degradation** — Every AI feature has a non-blocking fallback. Conversation mode shows a pre-written acknowledgement; recommendations fall back to the first incomplete section; grammar suggestions simply do not appear on failure. The user can always continue writing without AI.
+**Graceful AI degradation** — Every AI feature has a non-blocking fallback. The user can always continue writing without AI.
 
 **i18n** — `I18nProvider` wraps the app and provides a `t()` translation function. Supported locales: `en`, `it`, `fr`, `de`. Biography content language is tracked separately from UI language — a French UI user can write an Italian biography.
 

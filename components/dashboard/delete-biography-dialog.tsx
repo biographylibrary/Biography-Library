@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -91,7 +92,7 @@ export function DeleteBiographyDialog({
                   e.preventDefault();
                   handleContinue();
                 }}
-                className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+                className={buttonVariants({ variant: 'destructive' })}
               >
                 {t.deleteDialog.buttonContinue}
               </AlertDialogAction>
@@ -156,7 +157,7 @@ export function DeleteBiographyDialog({
                   handleConfirm();
                 }}
                 disabled={!isConfirmValid || isDeleting}
-                className="bg-destructive hover:bg-destructive/90 text-destructive-foreground disabled:opacity-50"
+                className={buttonVariants({ variant: 'destructive' })}
               >
                 {isDeleting ? (
                   <>

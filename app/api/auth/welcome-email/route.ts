@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
-import { sendTemplateEmail } from '@/lib/server/email';
+import { buildServiceClient } from '@/lib/server/service-client';
 import { resolveUserEmailLocale } from '@shared/email/locale';
+import { sendTransactionalEmail } from '@shared/email/send';
 
 export async function POST(req: NextRequest) {
   let body: { userId?: string } = {};
@@ -71,12 +71,14 @@ export async function POST(req: NextRequest) {
       : 'welcome';
 
   try {
-    await sendTemplateEmail({
+    const result = await sendTransactionalEmail({
       to: email,
       templateId,
       locale,
       idempotencyKey: `${templateId}/${userId}`,
     });
+    // Senza le chiavi di Resend non è partito nulla: segnarla la perderebbe per sempre.
+    if (!result.sent) return NextResponse.json({ ok: true, skipped: true, reason: 'not_configured' });
     await service
       .from('profiles')
       .update({ welcome_email_sent_at: new Date().toISOString() })

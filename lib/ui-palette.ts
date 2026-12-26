@@ -29,19 +29,3 @@ export const brandHex = {
   wine: '#944454',
   wineDark: '#6D323E',
 } as const;
-
-/** Classi per riquadri di avviso (fondo + bordo neutro + testo). */
-export const uiCallout = {
-  warning: 'notice tone-warning',
-  info: 'notice tone-info',
-  success: 'notice tone-success',
-  danger: 'notice tone-danger',
-} as const;
-
-/** Classi tone senza raggio notice — per chip / badge. */
-export const uiTone = {
-  warning: 'tone-warning',
-  info: 'tone-info',
-  success: 'tone-success',
-  danger: 'tone-danger',
-} as const;

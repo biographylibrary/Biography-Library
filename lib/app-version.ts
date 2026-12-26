@@ -18,7 +18,7 @@ export function isNewerVersion(candidate: string | null, current: string = APP_V
   return Boolean(candidate && FORMAT.test(candidate) && FORMAT.test(current) && candidate > current);
 }
 
-/** Versione sul server, o `null` se non si riesce a saperla (rete assente, manutenzione). */
+/** Versione sul server, o `null` se non si riesce a saperla (rete assente). */
 export async function fetchServerVersion(): Promise<string | null> {
   try {
     // Il parametro evita che il service worker risponda con una copia salvata.

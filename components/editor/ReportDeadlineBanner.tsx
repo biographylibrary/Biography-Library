@@ -1,65 +1,30 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { fetchAuthorModerationStatus } from '@/lib/client/moderation-status';
-
-const COPY = {
-  it: {
-    hidden: 'La scheda non è nel catalogo pubblico.',
-    resubmit: 'Ho finito, rimandala in revisione',
-    appeal: 'Presenta ricorso',
-    sent: 'Inviato.',
-    failed: 'Non è riuscito. Riprova.',
-    reason: 'Perché chiedi un ricorso',
-    pending: 'Il ricorso è in esame.',
-  },
-  en: {
-    hidden: 'This biography is not in the public catalog.',
-    resubmit: 'I am done, send it back for review',
-    appeal: 'File an appeal',
-    sent: 'Sent.',
-    failed: 'That did not work. Try again.',
-    reason: 'Why you are appealing',
-    pending: 'Your appeal is being reviewed.',
-  },
-  fr: {
-    hidden: 'Cette fiche n’est pas dans le catalogue public.',
-    resubmit: 'J’ai terminé, renvoyez-la en révision',
-    appeal: 'Former un recours',
-    sent: 'Envoyé.',
-    failed: 'Cela n’a pas fonctionné. Réessayez.',
-    reason: 'Motif de votre recours',
-    pending: 'Votre recours est en cours d’examen.',
-  },
-  de: {
-    hidden: 'Diese Biografie ist nicht im öffentlichen Katalog.',
-    resubmit: 'Ich bin fertig, zur Prüfung zurücksenden',
-    appeal: 'Einspruch einlegen',
-    sent: 'Gesendet.',
-    failed: 'Das hat nicht geklappt. Bitte erneut versuchen.',
-    reason: 'Grund für den Einspruch',
-    pending: 'Ihr Einspruch wird geprüft.',
-  },
-} as const;
+import { postBiographyAction, type BiographyActionResponse } from '@/lib/editor/biography-api';
+import { useTranslation } from '@/lib/i18n/i18n-context';
+import { publicationErrorMessage } from '@/lib/publication-errors';
 
 export function ReportDeadlineBanner({
   biographyId,
   status,
-  language,
+  frozenNotice,
   onBeforeResubmit,
   onResubmitted,
 }: {
   biographyId: string;
   status: string;
-  language: string;
+  /** Perché è bloccata: per una pausa dei 6 mesi non è una scelta dello staff. */
+  frozenNotice?: string;
   /** Salva il testo aperto: si rimanda in revisione quello che si vede. */
   onBeforeResubmit?: () => Promise<unknown>;
   onResubmitted?: () => void;
 }) {
-  const copy = COPY[(language.split('-')[0] as keyof typeof COPY)] ?? COPY.en;
+  const { t } = useTranslation();
+  const copy = t.editor.moderation;
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -79,39 +44,65 @@ export function ReportDeadlineBanner({
 
   if (!show) return null;
 
-  async function post(path: string, body: Record<string, string>, onDone?: () => void) {
+  const refusal = (response: BiographyActionResponse) =>
+    publicationErrorMessage(response, t, {
+      cover: t.toast.requestFailed,
+      frozen: frozenNotice ?? t.admin.frozenBannerMessage,
+    });
+
+  async function send(action: () => Promise<BiographyActionResponse>, onAnswer: (response: BiographyActionResponse) => string) {
     setBusy(true);
     setNote('');
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error('no_session');
-      const res = await fetch(path, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) throw new Error('failed');
-      setNote(copy.sent);
-      onDone?.();
+      setNote(onAnswer(await action()));
     } catch {
-      setNote(copy.failed);
+      setNote(t.toast.requestFailed);
     } finally {
       setBusy(false);
     }
   }
 
+  const resubmit = () =>
+    send(
+      async () => {
+        await onBeforeResubmit?.();
+        return postBiographyAction('/api/moderation/resubmit', { biographyId });
+      },
+      (response) => {
+        if (!response.ok) return refusal(response);
+        onResubmitted?.();
+        return copy.sent;
+      }
+    );
+
+  const fileAppeal = () =>
+    send(
+      () => postBiographyAction('/api/moderation/appeal', { biographyId, reason: reason.trim() }),
+      (response) => {
+        // 409: il ricorso c'è già, magari inviato da un'altra finestra.
+        if (response.ok || response.status === 409) {
+          setAppeal('pending');
+          return response.ok ? copy.sent : '';
+        }
+        if (response.error === 'appeal_window_closed') {
+          setAppeal('closed');
+          return copy.appealClosed;
+        }
+        return refusal(response);
+      }
+    );
+
   return (
     <div className="shrink-0 notice-bar tone-warning px-4 py-3">
       <div className="max-w-5xl mx-auto space-y-2">
         <p className="text-sm">{copy.hidden}</p>
+        {status === 'suspended_pending_verification' && <p className="text-sm">{copy.sendDocument}</p>}
         {status === 'revision_requested' && (
-          <Button size="sm" disabled={busy} onClick={async () => {
-            await onBeforeResubmit?.();
-            await post('/api/moderation/resubmit', { biographyId }, onResubmitted);
-          }}>
+          <Button
+            size="sm"
+            disabled={busy}
+            onClick={() => void resubmit()}
+          >
             {copy.resubmit}
           </Button>
         )}
@@ -129,9 +120,7 @@ export function ReportDeadlineBanner({
               size="sm"
               variant="outline"
               disabled={busy || !reason.trim()}
-              onClick={() =>
-                post('/api/moderation/appeal', { biographyId, reason: reason.trim() }, () => setAppeal('pending'))
-              }
+              onClick={() => void fileAppeal()}
             >
               {copy.appeal}
             </Button>

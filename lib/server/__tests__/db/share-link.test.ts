@@ -1,9 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { as, BIO, createTestDb, U } from './harness';
-
-// Ogni prova crea un database da zero: su un computer carico 5 secondi non bastano.
-vi.setConfig({ testTimeout: 30_000 });
 
 const TOKEN = 'gettone-di-prova';
 

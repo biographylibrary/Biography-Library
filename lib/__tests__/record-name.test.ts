@@ -24,8 +24,6 @@ describe('nome nella scheda d’archivio', () => {
     const saved = buildEditorSavePayload({
       fields: { title: 'La mia storia', author_name: 'Elena Rossi', content_freeflow: 'x' },
       isMemorial: false,
-      visibility: 'private',
-      biographyMode: 'freeflow',
     });
     expect('name_as_written' in saved).toBe(false);
   });

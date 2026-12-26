@@ -1,10 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { MANUAL_META } from '@/lib/help/manual-meta.generated';
 import { KB_RETRIEVAL_VERSION } from '@/lib/agents/rag/kb-ranking';
-import type { KbLocale } from '@/lib/agents/kb/help-kb-sections';
+import { KB_LOCALES, type KbLocale } from '@/lib/agents/kb/help-kb-sections';
 
 /** Lock TTL: un processo morto non tiene Echo bloccato. */
 export const KB_RESEED_LOCK_TTL_MS = 10 * 60 * 1000;
+
+/** Il blocco è uno solo per tutte le lingue: sta sulla riga di questa. */
+const LOCK_LOCALE: KbLocale = 'en';
 
 export type KbIndexRow = {
   locale: string;
@@ -45,57 +48,65 @@ export function isKbIndexCurrent(row: KbIndexRow | null): boolean {
 }
 
 /**
- * Acquisisce il lock di reseed se libero o scaduto.
- * Ritorna true se questo processo può procedere.
+ * Acquisisce il blocco dell'aggiornamento se è libero o scaduto. La scrittura vale solo se il
+ * blocco è ancora com'era alla lettura: di due processi insieme ne passa uno.
+ * Se l'aggiornamento fallisce il blocco non si rilascia: si riprova alla scadenza, non a ogni messaggio.
  */
 export async function tryAcquireKbReseedLock(
   serviceClient: SupabaseClient,
-  locale: KbLocale,
   now = new Date()
 ): Promise<boolean> {
   const until = new Date(now.getTime() + KB_RESEED_LOCK_TTL_MS).toISOString();
-  const existing = await readKbIndexState(serviceClient, locale);
+  const existing = await readKbIndexState(serviceClient, LOCK_LOCALE);
 
-  if (existing?.reseed_locked_until) {
-    const lockedUntil = new Date(existing.reseed_locked_until).getTime();
-    if (lockedUntil > now.getTime()) {
-      return false;
-    }
+  if (!existing) {
+    const { error } = await serviceClient.from('kb_index_state').insert({
+      locale: LOCK_LOCALE,
+      version: buildKbVersion(),
+      content_hash: '',
+      updated_at: now.toISOString(),
+      reseed_locked_until: until,
+    });
+    if (error) console.warn('[kb-index-state] lock failed:', error.message);
+    return !error;
   }
 
-  const row = {
-    locale,
-    version: existing?.version ?? buildKbVersion(),
-    content_hash: existing?.content_hash ?? '',
-    updated_at: existing?.updated_at ?? now.toISOString(),
-    reseed_locked_until: until,
-  };
+  const previous = existing.reseed_locked_until;
+  if (previous && new Date(previous).getTime() > now.getTime()) return false;
 
-  const { error } = await serviceClient.from('kb_index_state').upsert(row, { onConflict: 'locale' });
-  if (error) {
-    console.warn('[kb-index-state] lock failed:', error.message);
-    return false;
-  }
-  return true;
+  const update = serviceClient
+    .from('kb_index_state')
+    .update({ reseed_locked_until: until })
+    .eq('locale', LOCK_LOCALE);
+  const { data, error } = await (previous
+    ? update.eq('reseed_locked_until', previous)
+    : update.is('reseed_locked_until', null)
+  ).select('locale');
+  if (error) console.warn('[kb-index-state] lock failed:', error.message);
+  return !error && (data?.length ?? 0) > 0;
 }
 
-export async function releaseKbReseedLock(
-  serviceClient: SupabaseClient,
-  locale: KbLocale,
-  meta: { version: string; content_hash: string }
-): Promise<void> {
-  const { error } = await serviceClient.from('kb_index_state').upsert(
-    {
-      locale,
-      version: meta.version,
-      content_hash: meta.content_hash,
-      updated_at: new Date().toISOString(),
-      reseed_locked_until: null,
-    },
-    { onConflict: 'locale' }
-  );
-  if (error) {
-    console.warn('[kb-index-state] release failed:', error.message);
+export async function releaseKbReseedLock(serviceClient: SupabaseClient): Promise<void> {
+  const { error } = await serviceClient
+    .from('kb_index_state')
+    .update({ reseed_locked_until: null })
+    .eq('locale', LOCK_LOCALE);
+  if (error) console.warn('[kb-index-state] release failed:', error.message);
+}
+
+/** Registra che queste lingue sono allineate alla guida di questa versione dell'app. */
+export async function markKbIndexed(serviceClient: SupabaseClient, locales: readonly KbLocale[]): Promise<void> {
+  for (const locale of locales) {
+    const { error } = await serviceClient.from('kb_index_state').upsert(
+      {
+        locale,
+        version: buildKbVersion(),
+        content_hash: buildKbContentHash(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'locale' }
+    );
+    if (error) throw error;
   }
 }
 
@@ -107,18 +118,16 @@ export type KbDriftInfo = {
   drifted: boolean;
 };
 
-export async function getKbIndexDrift(
-  serviceClient: SupabaseClient,
-  locale: KbLocale = 'en'
-): Promise<KbDriftInfo> {
-  const row = await readKbIndexState(serviceClient, locale);
-  const buildVersion = buildKbVersion();
-  const buildHash = buildKbContentHash();
+/** Confronta tutte le lingue: basta una non aggiornata. I valori «indexed» sono i suoi. */
+export async function getKbIndexDrift(serviceClient: SupabaseClient): Promise<KbDriftInfo> {
+  const rows = await Promise.all(KB_LOCALES.map((locale) => readKbIndexState(serviceClient, locale)));
+  const behind = rows.findIndex((row) => !isKbIndexCurrent(row));
+  const shown = rows[behind === -1 ? 0 : behind];
   return {
-    buildVersion,
-    buildHash,
-    indexedVersion: row?.version ?? null,
-    indexedHash: row?.content_hash ?? null,
-    drifted: !isKbIndexCurrent(row),
+    buildVersion: buildKbVersion(),
+    buildHash: buildKbContentHash(),
+    indexedVersion: shown?.version ?? null,
+    indexedHash: shown?.content_hash ?? null,
+    drifted: behind !== -1,
   };
 }

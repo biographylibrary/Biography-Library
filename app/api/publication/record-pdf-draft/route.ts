@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import {
-  buildServiceClient,
-  checkPerUserThrottle,
-} from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
+import { checkPerUserThrottle } from '@/lib/server/submit-throttle';
 import { PDF_DRAFT_MAX_ITERATION } from '@/lib/pdf-draft-constants';
 
 type AnyClient = SupabaseClient<any, any, any>;
@@ -76,15 +74,25 @@ export async function POST(req: NextRequest) {
     }
     const nextIteration = (currentIteration ?? 0) + 1;
 
-    const { error: updErr } = await serviceClient
+    // Il valore letto fa da condizione: di due scarichi insieme, il secondo riceve un errore invece di credersi contato.
+    const pending = serviceClient
       .from('biographies')
       .update({ pdf_draft_iteration: nextIteration })
-      .eq('id', biographyId);
+      .eq('id', biographyId)
+      .eq('status', 'pdf_draft');
+    const { data: counted, error: updErr } = await (currentIteration === null
+      ? pending.is('pdf_draft_iteration', null)
+      : pending.eq('pdf_draft_iteration', currentIteration)
+    )
+      .select('id')
+      .maybeSingle();
 
     if (updErr) {
       console.error('[record-pdf-draft] update error:', updErr);
       return NextResponse.json({ error: 'Update failed' }, { status: 500 });
     }
+
+    if (!counted) return NextResponse.json({ error: 'conflict' }, { status: 409 });
 
     return NextResponse.json({ iteration: nextIteration });
   } catch (err) {

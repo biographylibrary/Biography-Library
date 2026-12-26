@@ -1,15 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ModerationReport, FlaggedPassage, ModerationDecision } from '@/lib/moderation/types';
+import { isReaderReport, type FlaggedPassage, type ModerationReport, type StaffDecision } from '@/lib/moderation/types';
 import { takeOwnership, claimReportReview, submitDecision, saveModeratorNotes } from '@/lib/moderation/moderation-actions';
-import type { BiographyDecisionPatch } from '@/lib/moderation/moderation-actions';
-import { sendAuthorEmailFromClient } from '@/lib/client/send-author-email';
-import type { EmailTemplateId } from '@/lib/server/email';
+import { blockedReason } from '@/lib/admin/blocked-reason';
+import { fetchWithAgentAuth } from '@/lib/auth-token';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useAuth } from '@/lib/auth-context';
-import { supabase } from '@/lib/supabase';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import {
   Sheet,
   SheetContent,
@@ -28,6 +26,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { BiographyStatusBadge } from './BiographyStatusBadge';
+import { blockLabel } from './block-label';
 import { ReportTypeBadge } from './ReportTypeBadge';
 import { ReportStatusBadge } from './ReportStatusBadge';
 import { ExternalLink, TriangleAlert as AlertTriangle, FileText, MessageSquare, BookOpen, CircleAlert as AlertCircle } from 'lucide-react';
@@ -40,25 +40,23 @@ interface ModerationDetailPanelProps {
 
 type DialogType = 'approve' | 'publishWarning' | 'return' | 'remove' | null;
 
-const BIOGRAPHY_STATUS_LABELS: Record<string, string> = {
-  draft: 'Draft',
-  sections_complete: 'Sections Complete',
-  final_version: 'Final Version',
-  pdf_draft: 'PDF draft',
-  locked_pending_screening: 'Pending screening',
-  under_review: 'Under Review',
-  published: 'Published',
-  removed: 'Removed',
-  suspended_pending_verification: 'Suspended pending verification',
-  revision_requested: 'Revision requested',
-  revision_pending_review: 'Revision pending review',
-  revision_overdue: 'Revision overdue',
-};
+/** Che cosa significa ciascun pulsante. Il nuovo stato della scheda lo ricava il server. */
+function decisionFor(type: NonNullable<DialogType>, readerReportOnPublished: boolean): StaffDecision {
+  switch (type) {
+    case 'approve':
+      return readerReportOnPublished ? 'no_action' : 'publish';
+    case 'publishWarning':
+      return 'publish_warning';
+    case 'return':
+      return 'request_edit';
+    case 'remove':
+      return 'removed';
+  }
+}
 
 export function ModerationDetailPanel({ report, onClose, onRefresh }: ModerationDetailPanelProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { toast } = useToast();
 
   const [submitting, setSubmitting] = useState(false);
   const [dialog, setDialog] = useState<DialogType>(null);
@@ -84,18 +82,12 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
     const assignedId = report.assigned_moderator_id ?? report.assigned_to;
     if (assignedId && assignedId !== user.id) return;
 
-    claimReportReview(report.id, user.id).then((result) => {
+    claimReportReview(report.id).then((result) => {
       if (!result.claimed && result.error === null) {
         const name = result.claimedByName ?? t.admin.reportLockedByOtherFallback;
         setLockWarning(t.admin.reportLockedByOther.replace('{name}', name));
       }
     });
-    if (report) {
-      setNotes(report.moderator_notes?.text ?? '');
-      setNotesSaved(false);
-      setDialog(null);
-      setReturnMessage('');
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-run only when report id changes (avoid duplicate claimReview on unrelated reference updates)
   }, [report?.id]);
 
@@ -118,11 +110,7 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
     : [];
   const hasUserReportContent =
     report.reporter_id != null || Boolean(report.description?.trim());
-  // Anche una segnalazione arrivata per email viene da un lettore, pur senza account.
-  const isReaderReport =
-    report.reporter_id != null || report.origin === 'in_app' || report.origin === 'email_channel';
-  const wasPublished = report.biography_status === 'published';
-  const readerReportOnPublished = isReaderReport && wasPublished;
+  const readerReportOnPublished = isReaderReport(report) && report.biography_status === 'published';
 
   function formatReportDate(iso: string) {
     return new Date(iso).toLocaleString(undefined, {
@@ -137,11 +125,10 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
   async function handleTakeOwnership() {
     if (!user) return;
     setSubmitting(true);
-    const { error } = await takeOwnership(report!.id, user.id);
+    const { error, conflict } = await takeOwnership(report!.id);
     setSubmitting(false);
     if (error) {
-      toast({ title: t.admin.moderationActionError, description: error, variant: 'destructive' });
-      return;
+      toast.error(conflict ? t.admin.assignedToOther : t.admin.moderationActionError);
     }
     onRefresh();
   }
@@ -150,21 +137,22 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
     if (!report) return;
     setSubmitting(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error('no_session');
-      const res = await fetch('/api/admin/moderation/appeal', {
+      const res = await fetchWithAgentAuth('/api/admin/moderation/appeal', {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reportId: report.id, outcome }),
       });
-      if (!res.ok) throw new Error('failed');
-      toast({ title: t.admin.bioActionSuccess });
+      if (!res.ok) {
+        const { error } = await res.json().catch(() => ({ error: null }));
+        toast.error(blockedReason(t, error) ?? t.admin.moderationActionError);
+        // Già deciso o cambiato da altri: qui serve la situazione di adesso.
+        if (res.status === 409) onRefresh();
+        return;
+      }
+      toast.success(t.admin.bioActionSuccess);
       onRefresh();
     } catch {
-      toast({ title: t.admin.moderationActionError, variant: 'destructive' });
+      toast.error(t.admin.moderationActionError);
     } finally {
       setSubmitting(false);
     }
@@ -175,102 +163,32 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
     setSubmitting(true);
     setConflictError(false);
 
-    let decision: ModerationDecision;
-    let bioPatch: BiographyDecisionPatch | null = null;
-    let notificationMessage: string;
-    const now = new Date().toISOString();
-
-    switch (type) {
-      case 'approve':
-        if (readerReportOnPublished) {
-          decision = 'no_action';
-          bioPatch = null;
-          notificationMessage = '';
-        } else {
-          decision = 'publish';
-          bioPatch = { status: 'published', published_at: now };
-          notificationMessage = t.admin.notifyPublished;
-        }
-        break;
-      case 'publishWarning':
-        decision = 'publish_warning';
-        if (readerReportOnPublished) {
-          bioPatch = null;
-        } else {
-          bioPatch = { status: 'published', published_at: now };
-        }
-        notificationMessage = t.admin.notifyPublishedWarning;
-        break;
-      case 'return':
-        decision = 'request_edit';
-        if (
-          readerReportOnPublished ||
-          report.biography_status === 'suspended_pending_verification' ||
-          report.biography_status?.startsWith('revision_')
-        ) {
-          bioPatch = { status: 'revision_requested' };
-          notificationMessage = returnMessage.trim() || t.admin.notifyReturned;
-        } else {
-          bioPatch = { status: 'draft' };
-          notificationMessage = returnMessage.trim() || t.admin.notifyReturned;
-        }
-        break;
-      case 'remove':
-        decision = 'removed';
-        bioPatch = { status: 'removed' };
-        notificationMessage = t.admin.notifyRemoved;
-        break;
-      default:
-        setSubmitting(false);
-        return;
-    }
-
-    const result = await submitDecision(
-      report.id,
-      report.biography_id,
-      report.biography_author_id!,
-      decision,
-      bioPatch,
-      notificationMessage,
-      user.id,
-    );
+    const result = await submitDecision({
+      reportId: report.id,
+      decision: decisionFor(type, readerReportOnPublished),
+      expectedStatus: report.biography_status,
+      note: type === 'return' ? returnMessage.trim() : undefined,
+    });
 
     setSubmitting(false);
 
     if (result.conflict) {
       setConflictError(true);
-      toast({ title: t.admin.moderationConflictError, variant: 'destructive' });
+      setDialog(null);
+      toast.error(t.admin.moderationConflictError);
+      onRefresh();
       return;
     }
 
     if (result.error) {
-      toast({ title: t.admin.moderationActionError, description: result.error, variant: 'destructive' });
+      const reason = blockedReason(t, result.blocked);
+      toast.error(reason ?? t.admin.moderationActionError, { description: reason ? undefined : result.error });
       return;
     }
 
     setDialog(null);
 
-    const templateByType: Partial<Record<NonNullable<DialogType>, EmailTemplateId>> = {
-      approve: readerReportOnPublished ? undefined : 'publication_published',
-      publishWarning: 'publication_published_warning',
-      // Per una revisione l'email parte già dal server.
-      return: bioPatch?.status === 'draft' ? 'publication_returned' : undefined,
-      remove: 'publication_removed',
-    };
-
-    const templateId = templateByType[type];
-    if (templateId) {
-      void sendAuthorEmailFromClient({
-        userId: report.biography_author_id!,
-        templateId,
-        biographyId: report.biography_id,
-        vars:
-          type === 'return' && returnMessage.trim()
-            ? { reviewerMessage: returnMessage.trim() }
-            : undefined,
-      });
-    }
-
+    if (!result.notified) toast.error(t.admin.reviewNotifyError);
     onRefresh();
     onClose();
   }
@@ -281,7 +199,7 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
     const { error } = await saveModeratorNotes(report.id, notes);
     setSavingNotes(false);
     if (error) {
-      toast({ title: t.toast.requestFailed, variant: 'destructive' });
+      toast.error(t.toast.requestFailed);
       return;
     }
     setNotesSaved(true);
@@ -368,9 +286,7 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
               {report.biography_status && (
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">{t.admin.biographyStatus}:</span>
-                  <span className="text-xs text-foreground">
-                    {BIOGRAPHY_STATUS_LABELS[report.biography_status] ?? report.biography_status}
-                  </span>
+                  <BiographyStatusBadge status={report.biography_status} />
                 </div>
               )}
 
@@ -443,8 +359,7 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
                       >
                         {fp.section_key && (
                           <p className="text-xs text-foreground">
-                            {t.sectionTitles[fp.section_key as keyof typeof t.sectionTitles] ||
-                              fp.section_key}
+                            {blockLabel(fp.section_key, t)}
                           </p>
                         )}
                         <p className="text-xs text-foreground italic leading-relaxed">
@@ -477,7 +392,10 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
 
               {isDecided && (
                 <p className="text-xs text-muted-foreground italic">
-                  Decision: <span className="text-foreground">{report.decision}</span>
+                  {t.admin.moderationDecision}:{' '}
+                  <span className="text-foreground">
+                    {t.admin.moderationDecisions[report.decision ?? ''] ?? report.decision}
+                  </span>
                 </p>
               )}
 
@@ -525,6 +443,7 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
                     <Textarea
                       value={returnMessage}
                       onChange={(e) => setReturnMessage(e.target.value)}
+                      aria-label={t.admin.messageToAuthorPlaceholder}
                       placeholder={t.admin.messageToAuthorPlaceholder}
                       rows={3}
                       className="text-sm resize-none"
@@ -563,6 +482,7 @@ export function ModerationDetailPanel({ report, onClose, onRefresh }: Moderation
               <Textarea
                 value={notes}
                 onChange={(e) => { setNotes(e.target.value); setNotesSaved(false); }}
+                aria-label={t.admin.internalNotesPlaceholder}
                 placeholder={t.admin.internalNotesPlaceholder}
                 rows={4}
                 className="text-sm resize-none"

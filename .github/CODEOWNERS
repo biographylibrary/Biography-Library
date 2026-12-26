@@ -6,22 +6,15 @@
 * @BiographyLibrary
 
 # Database and migrations — Claudio only, always
-supabase/migrations/ @BiographyLibrary
-supabase/schema.sql @BiographyLibrary
-supabase/seed.sql @BiographyLibrary
+supabase/ @BiographyLibrary
 
 # Security and Auth — Claudio only
-lib/auth/ @BiographyLibrary
 middleware.ts @BiographyLibrary
 app/api/auth/ @BiographyLibrary
 
 # AI integration — Claudio only (ethical provider choice)
 lib/ai/ @BiographyLibrary
-app/api/ai/ @BiographyLibrary
+lib/agents/ @BiographyLibrary
 
 # CI/CD workflows — Claudio only
 .github/workflows/ @BiographyLibrary
-
-# Translations — can be approved by a future maintainer
-# (add @future-maintainer when the time comes)
-# messages/ @BiographyLibrary

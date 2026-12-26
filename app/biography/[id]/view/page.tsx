@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { type BiographyContent } from '@/lib/editor-constants';
-import { generateBiographyPDF, checkBiographyPdfReadiness, type BiographyData } from '@/lib/pdf-export';
+import type { BiographyData } from '@/lib/pdf-export';
+import { checkBiographyPdfReadiness, getPdfReadinessMessage, pdfErrorMessage } from '@/lib/pdf-readiness';
 import { biographyFileHref, fetchBiographyFileUrl } from '@/lib/biography-files';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
@@ -12,8 +13,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { FileDown, Loader as Loader2, Lock, Archive, Flag } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { ReportBiographyModal } from '@/components/editor/ReportBiographyModal';
-import { useToast } from '@/hooks/use-toast';
-import { Toaster } from '@/components/ui/toaster';
+import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 import { memorialSubjectName } from '@/lib/biography-display';
 import { isWithinProvisionalWindow } from '@/lib/provisional-window';
@@ -137,7 +137,6 @@ export default function BiographyViewPage() {
   const id = params.id as string;
   const token = searchParams.get('token');
 
-  const { toast } = useToast();
   const [biography, setBiography] = useState<BiographyViewData | null>(null);
   const [orderedSections, setOrderedSections] = useState<SectionWithDate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -473,11 +472,12 @@ export default function BiographyViewPage() {
     const { data } = await supabase.auth.getSession();
     const url = data.session ? await fetchBiographyFileUrl(href, data.session.access_token).catch(() => null) : null;
     if (url) window.location.assign(url);
-    else toast({ title: t.toast.requestFailed, variant: 'destructive' });
+    else toast.error(t.toast.requestFailed);
   };
 
   const handleExportPDF = async () => {
     if (!biography || pdfLoading || hasServerPdf) return;
+    const coverWarning = biography.translation_of ? t.translate.coverMissingOnOriginal : t.exportDialog.noCoverPhotoWarning;
     setPdfLoading(true);
     try {
       let readiness = await checkBiographyPdfReadiness(biography.id, true);
@@ -492,38 +492,14 @@ export default function BiographyViewPage() {
       }
       if (!readiness.ok) {
         setPdfReady(false);
-        const hasCoverIssue =
-          readiness.issues.includes('missing-cover') ||
-          readiness.issues.includes('cover-unreachable');
-        const coverMsg = biography.translation_of
-          ? t.translate.coverMissingOnOriginal
-          : t.exportDialog.noCoverPhotoWarning;
-        toast({
-          title: hasCoverIssue ? coverMsg : t.exportDialog.exportError,
-          variant: 'destructive',
-        });
+        toast.error(readiness.issues.map((issue) => getPdfReadinessMessage(issue, t, coverWarning)).join(' '));
         return;
       }
       setPdfReady(true);
-      await generateBiographyPDF(
-        await loadBiographyExportData(),
-        undefined,
-        undefined,
-        null,
-        biography.record_language_tag ?? undefined
-      );
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : '';
-      const coverMsg = biography.translation_of
-        ? t.translate.coverMissingOnOriginal
-        : t.exportDialog.noCoverPhotoWarning;
-      const msg =
-        message === 'MISSING_COVER_PHOTO' || message === 'MISSING_BIOGRAPHY_ID'
-          ? coverMsg
-          : message === 'FONT_LOAD_FAILED'
-            ? t.exportDialog.fontLoadError
-            : t.exportDialog.exportError;
-      toast({ title: msg, variant: 'destructive' });
+      const { generateBiographyPDF } = await import('@/lib/pdf-export');
+      await generateBiographyPDF(await loadBiographyExportData(), { language: biography.record_language_tag });
+    } catch (err) {
+      toast.error(pdfErrorMessage(err, t, coverWarning));
     } finally {
       setPdfLoading(false);
     }
@@ -645,7 +621,7 @@ export default function BiographyViewPage() {
         </div>
       </header>
 
-      <main
+      <div
         className="max-w-4xl mx-auto px-4 sm:px-6 py-8"
         lang={textTag}
         dir={biography.record_direction === 'rtl' ? 'rtl' : 'ltr'}
@@ -806,15 +782,14 @@ export default function BiographyViewPage() {
           {showRightsNotice && <BiographyContentRightsNotice />}
           <p className={showRightsNotice ? 'mt-6' : undefined}>{t.view.preservingStories}</p>
         </footer>
-      </main>
+      </div>
 
       <ReportBiographyModal
         biographyId={biography.id}
         open={reportOpen}
         onOpenChange={handleReportOpenChange}
-        onSuccess={() => toast({ title: t.view.reportSuccess })}
+        onSuccess={() => toast.success(t.view.reportSuccess)}
       />
-      <Toaster />
     </div>
   );
 }

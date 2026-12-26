@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { chat } from '@/lib/agents/infomaniak-client';
 import { getModelForRole } from '@/lib/agents/models';
+import { getLangName } from '@/lib/ai/grammar';
 import { splitParagraphs, type ReviewBlock, type StoredPassage } from '@/lib/review/highlight';
 import type { Language } from '@/lib/i18n/translations';
 
@@ -26,8 +27,6 @@ export interface TranslatedItem {
 /** Caratteri per richiesta: resta sotto il tempo massimo del server. */
 const PART_CHARS = 2_500;
 const TIMEOUT_MS = 50_000;
-
-const LANGUAGE_NAMES: Record<Language, string> = { it: 'Italian', en: 'English', fr: 'French', de: 'German' };
 
 /** Taglia un paragrafo lungo a fine frase, o dove capita se non ce ne sono. */
 function splitLong(text: string): string[] {
@@ -71,7 +70,7 @@ export function buildTranslationParts(blocks: ReviewBlock[]): TranslationItem[][
 
 function prompt(texts: string[], mark: string, target: Language, sourceLanguage: string | null): string {
   return (
-    `Translate into ${LANGUAGE_NAMES[target]} the numbered pieces below${sourceLanguage ? ` (language code of the original: ${sourceLanguage})` : ''}. ` +
+    `Translate into ${getLangName(target)} the numbered pieces below${sourceLanguage ? ` (language code of the original: ${sourceLanguage})` : ''}. ` +
     'The translation is for a reviewer who cannot read the original and must decide whether it can be published. ' +
     'So translate everything and faithfully: never soften, censor, summarise, correct or leave out insults, threats, accusations, sexual or violent words. ' +
     'Keep names, numbers and dates as they are. When a word is offensive, ambiguous or has a double meaning, add the original word in square brackets right after it.\n' +
@@ -107,7 +106,7 @@ async function requestTranslation(
     temperature: 0.1,
     max_tokens: 4_096,
     timeoutMs: TIMEOUT_MS,
-    usage: { purpose: 'screening', ...usage },
+    usage: { purpose: 'review_translation', ...usage },
   });
   const parsed = parseTranslation(result.content, mark, texts.length);
   // Risposta tagliata: l'ultimo pezzo arrivato può essere a metà, quindi non si mostra.

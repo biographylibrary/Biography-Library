@@ -4,7 +4,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { RichTextToolbar } from '@/components/editor/rich-text-toolbar';
 import { SectionSidebar } from '@/components/editor/section-sidebar';
 import { TextLanguageDialog } from '@/components/editor/TextLanguageDialog';
-import { getEmptyContent } from '@/lib/editor-constants';
 import { translations } from '@/lib/i18n/translations';
 
 vi.mock('@/lib/i18n/i18n-context', () => ({
@@ -70,9 +69,6 @@ function mockEditor() {
 }
 
 const sidebarBase = {
-  content: getEmptyContent(),
-  activeSection: 'freeflow',
-  onSectionChange: vi.fn(),
   globalNotesCount: 0,
   globalTodosCount: 0,
   onToggleNotesPanel: vi.fn(),
@@ -90,15 +86,10 @@ const sidebarBase = {
   chapters: [] as { index: number; title: string; offset: number }[],
   onSelectChapter: vi.fn(),
   onAddChapter: vi.fn(),
-  biographyMode: 'freeflow' as const,
-  contentFreeflow: '',
-  onModeChange: vi.fn(),
-  onFreeflowChange: vi.fn(),
   title: 'Titolo',
   onTitleChange: vi.fn(),
   saveStatus: 'saved' as const,
   privacy: 'private' as const,
-  onPrivacyChange: vi.fn(),
 };
 
 beforeEach(() => {

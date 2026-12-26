@@ -1,6 +1,6 @@
 'use client';
 
-import { ModerationFilters as FiltersType, ReportStatus, ReportType, SortOrder } from '@/lib/moderation/types';
+import { ModerationFilters as FiltersType, ReportType, SortOrder } from '@/lib/moderation/types';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -13,7 +13,7 @@ export function ModerationFilters({ filters, onChange }: ModerationFiltersProps)
   const { t } = useTranslation();
 
   function setStatus(value: string) {
-    onChange({ ...filters, status: value as ReportStatus | 'all' });
+    onChange({ ...filters, status: value as FiltersType['status'] });
   }
 
   function setType(value: string) {
@@ -38,6 +38,7 @@ export function ModerationFilters({ filters, onChange }: ModerationFiltersProps)
             <SelectItem value="assigned">{t.admin.statusAssigned}</SelectItem>
             <SelectItem value="in_review">{t.admin.statusInReview}</SelectItem>
             <SelectItem value="decided">{t.admin.statusDecided}</SelectItem>
+            <SelectItem value="appeal_pending">{t.admin.appealPending}</SelectItem>
           </SelectContent>
         </Select>
       </div>

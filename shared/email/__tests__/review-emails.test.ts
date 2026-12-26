@@ -46,6 +46,52 @@ describe('email della revisione', () => {
   });
 });
 
+describe('email che chiedono di fare qualcosa', () => {
+  const editorUrl = 'https://app.example.com/biography/b1/edit';
+  const body = (templateId: EmailTemplateId, locale: (typeof EMAIL_LOCALES)[number], vars = {}) =>
+    renderEmailTemplate({ templateId, locale, vars: { biographyTitle: 'V', day: '7', outcome: 'x', editorUrl, ...vars } }).html;
+
+  it('portano alla biografia, in ogni lingua', () => {
+    for (const templateId of [
+      'report_revision_requested', 'report_author_revision_reminder', 'report_revision_overdue', 'report_appeal_result',
+    ] as EmailTemplateId[]) {
+      for (const locale of EMAIL_LOCALES) expect(body(templateId, locale), `${templateId} ${locale}`).toContain(editorUrl);
+    }
+  });
+
+  it('danno l’indirizzo a cui scrivere, in ogni lingua', () => {
+    for (const templateId of [
+      'report_immediate_author', 'report_revision_overdue', 'account_suspended', 'completion_paused',
+    ] as EmailTemplateId[]) {
+      for (const locale of EMAIL_LOCALES) {
+        expect(body(templateId, locale), `${templateId} ${locale}`).toContain('support@biographylibrary.org');
+      }
+    }
+    for (const locale of EMAIL_LOCALES) expect(body('report_immediate_author', locale)).toContain('/contacts');
+  });
+
+  it('la rimozione parla del ricorso solo quando si può fare', () => {
+    for (const locale of EMAIL_LOCALES) {
+      expect(body('publication_removed', locale)).not.toContain(editorUrl);
+      expect(body('publication_removed', locale, { canAppeal: 'yes' })).toContain(editorUrl);
+    }
+  });
+
+  it('allo staff non si parla di sospensione se la scheda è stata rimossa o è ancora pubblica', () => {
+    for (const locale of EMAIL_LOCALES) {
+      for (const effect of ['remove', 'none']) {
+        const html = body('report_immediate_reviewer', locale, { effect, casePath: '/admin/moderation?report=r1' });
+        expect(html).toContain('/admin/moderation?report=r1');
+        expect(html).not.toContain('14');
+      }
+    }
+  });
+
+  it('un collegamento non passato non cancella quello predefinito', () => {
+    expect(body('publication_returned', 'it', { editorUrl: undefined })).not.toContain('href=""');
+  });
+});
+
 describe('invio', () => {
   const fetchMock = vi.fn();
   beforeEach(() => {

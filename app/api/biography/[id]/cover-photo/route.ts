@@ -4,18 +4,9 @@ import {
   resolveBiographyId,
   verifyBiographyViewAccess,
 } from '@/lib/server/biography-view-access';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { signPhotoUrl, type PhotoRow } from '@/lib/server/photo-storage';
+import { buildServiceClient } from '@/lib/server/service-client';
 import { resolveMediaOwnerId, type MediaOwnerClient } from '@/lib/edition-media-owner';
-
-function storagePathFromFileUrl(fileUrl: string): string {
-  try {
-    const parts = new URL(fileUrl).pathname.split('/biography-photos/');
-    if (parts[1]) return decodeURIComponent(parts[1]);
-  } catch {
-    /* ignore */
-  }
-  return fileUrl;
-}
 
 function buildAnonAuthClient(jwt: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -64,25 +55,20 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
     const mediaOwnerId = await resolveMediaOwnerId(service as unknown as MediaOwnerClient, biographyId);
     const { data: rows } = await service
       .from('biography_media')
-      .select('file_url, layout')
+      .select('file_url, layout, user_id, biography_id')
       .eq('biography_id', mediaOwnerId)
       .in('layout', ['cover', 'cover_a5'])
       .order('layout', { ascending: true })
       .limit(2);
 
-    const list = (rows as { file_url: string; layout: string }[] | null) ?? [];
+    const list = (rows as (PhotoRow & { layout: string })[] | null) ?? [];
     const preferCover =
       list.find((r) => r.layout === 'cover') ?? list.find((r) => r.layout === 'cover_a5');
     if (!preferCover?.file_url) {
       return NextResponse.json({ url: null });
     }
 
-    const storagePath = storagePathFromFileUrl(preferCover.file_url);
-    const { data: signed } = await service.storage
-      .from('biography-photos')
-      .createSignedUrl(storagePath, 3600);
-
-    return NextResponse.json({ url: signed?.signedUrl ?? preferCover.file_url });
+    return NextResponse.json({ url: await signPhotoUrl(service, preferCover) });
   } catch (err) {
     console.error('[api/biography/cover-photo]', err);
     return NextResponse.json({ error: 'Internal error' }, { status: 500 });

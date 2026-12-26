@@ -14,7 +14,7 @@ vi.mock('@/lib/agents/agent-chat-handler', () => ({
   authenticateAgentRequest: (req: unknown) => authenticateAgentRequest(req),
 }));
 
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
+vi.mock('@/lib/server/service-client', () => ({
   buildServiceClient: () => ({
     from: () => ({
       select: () => ({

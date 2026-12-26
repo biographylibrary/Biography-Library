@@ -118,7 +118,6 @@ export function buildBiographyMarkdown(input: {
     headerBio,
     input.events,
     input.relations,
-    undefined,
     input.umIdBaseUrl
   );
   const tag = input.bio.record_language_tag;

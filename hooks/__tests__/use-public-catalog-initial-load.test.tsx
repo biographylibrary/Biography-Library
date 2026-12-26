@@ -52,14 +52,8 @@ describe('usePublicCatalogInitialLoad', () => {
 
   it('cambio lingua UI: nessun nuovo fetch, isLoading resta false, etichette menu aggiornate', async () => {
     const { result, rerender } = renderHook(
-      ({ language, errorLoadingMessage }) =>
-        usePublicCatalogInitialLoad({ language, errorLoadingMessage }),
-      {
-        initialProps: {
-          language: 'en',
-          errorLoadingMessage: 'Failed to load biographies.',
-        },
-      }
+      ({ language }) => usePublicCatalogInitialLoad({ language }),
+      { initialProps: { language: 'en' } }
     );
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -76,10 +70,7 @@ describe('usePublicCatalogInitialLoad', () => {
     );
 
     await act(async () => {
-      rerender({
-        language: 'it',
-        errorLoadingMessage: 'Impossibile caricare le biografie.',
-      });
+      rerender({ language: 'it' });
     });
 
     expect(result.current.isLoading).toBe(false);
@@ -94,5 +85,15 @@ describe('usePublicCatalogInitialLoad', () => {
     expect(result.current.languageMenu.map((o) => o.label)).not.toEqual(
       languageOptions(['it', 'de'], 'en').map((o) => o.label)
     );
+  });
+
+  it('se il caricamento fallisce lo segnala, e la causa resta nella console', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchFeaturedBiographies.mockResolvedValue({ data: null, error: 'permission denied' });
+    const { result } = renderHook(() => usePublicCatalogInitialLoad({ language: 'it' }));
+    await waitFor(() => expect(result.current.error).toBe(true));
+    expect(result.current.isLoading).toBe(false);
+    expect(log.mock.calls[0]?.join(' ')).toContain('permission denied');
+    log.mockRestore();
   });
 });

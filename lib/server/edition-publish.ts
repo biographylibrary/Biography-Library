@@ -1,4 +1,6 @@
+import { insertNotification, textFor, type LocalizedText } from '@/lib/server/notifications';
 import type { AnyClient } from '@/lib/server/service-client';
+import { resolveUserEmailLocale } from '@shared/email/locale';
 import { editionTextMatchesOriginal } from '@/lib/edition-text-compare';
 
 /**
@@ -22,6 +24,29 @@ export const TRANSLATION_IDENTICAL_ERROR = 'translation_identical_to_original';
 
 export const TRANSLATION_IDENTICAL_MESSAGE =
   'Il testo è identico all\'originale: scrivi la traduzione prima di inviarla.';
+
+const WAITING_FOR_ORIGINAL: LocalizedText = {
+  en: 'Your translation is waiting for the original: send it again when the original is published.',
+  it: 'La tua traduzione aspetta l’originale: inviala di nuovo quando l’originale sarà pubblicato.',
+  fr: 'Votre traduction attend l’original : renvoyez-la quand l’original sera publié.',
+  de: 'Ihre Übersetzung wartet auf das Original: Senden Sie sie erneut, sobald das Original veröffentlicht ist.',
+};
+
+/** L'originale è stato ritirato durante il controllo e la traduzione è tornata all'autore. Non solleva. */
+export async function notifyWaitingForOriginal(
+  client: AnyClient,
+  params: { userId: string; biographyId: string }
+): Promise<void> {
+  const { data } = await client.from('profiles').select('language').eq('id', params.userId).maybeSingle();
+  const locale = resolveUserEmailLocale({
+    profileLanguage: (data as { language?: string | null } | null)?.language,
+  });
+  await insertNotification(client, {
+    userId: params.userId,
+    message: textFor(WAITING_FOR_ORIGINAL, locale),
+    link: `/biography/${params.biographyId}/edit`,
+  });
+}
 
 type BodyRow = {
   translation_of?: string | null;

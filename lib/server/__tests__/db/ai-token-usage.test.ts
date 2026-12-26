@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CAP_COUNTED_PURPOSES, checkAuthorTokenCap, loadPeriodUsage } from '@/lib/ai/token-caps';
@@ -8,7 +9,7 @@ import { U, as, createTestDb, errorOf, reseed } from './harness';
 let db: PGlite;
 
 beforeAll(async () => {
-  db = await createTestDb();
+  db = await createTestDb({ extraFiles: ['supabase/migrations/20261231110000_echo_memory.sql'] });
 }, 60_000);
 
 afterAll(async () => {
@@ -248,5 +249,51 @@ describe('tetti: il blocco e la riapertura', () => {
     await usage(U.staff, 'echo', 10_000, '2026-09-30T10:00:00Z');
     const decision = await checkAuthorTokenCap(dbAsServiceClient(), U.staff, { isStaff: true, now: NOW });
     expect(decision).toEqual({ allowed: true });
+  });
+});
+
+describe('admin_ai_usage: il riepilogo per l\'amministrazione', () => {
+  type Usage = {
+    users: number;
+    by_model: Array<{ purpose: string; model: string; requests: number; errors: number; tokens: number; last_error: string | null }>;
+    top_users: Array<{ user_id: string; requests: number }>;
+    days: Array<{ date: string; requests: number; users: number }>;
+  };
+  const read = async (days: number | null) =>
+    (await as<{ u: Usage }>(db, 'authenticated', U.staff, 'select public.admin_ai_usage($1) as u', [days]))[0].u;
+
+  it('solo per chi amministra', async () => {
+    const sql = 'select public.admin_ai_usage(7)';
+    expect(await errorOf(() => as(db, 'authenticated', U.author, sql))).toMatch(/forbidden/);
+    await db.query(`update public.profiles set role = 'reviewer' where id = $1`, [U.staff]);
+    expect(await errorOf(() => as(db, 'authenticated', U.staff, sql))).toMatch(/forbidden/);
+    expect(await errorOf(() => as(db, 'anon', null, sql))).toMatch(/permission denied/);
+  });
+
+  it('conta richieste, token ed errori per scopo e modello, oltre le mille righe di una lettura', async () => {
+    await db.query(`update public.profiles set role = 'admin' where id = $1`, [U.staff]);
+    await db.query(
+      `insert into ai_token_usage (user_id, purpose, model, total_tokens) select $1, 'echo', 'a', 2 from generate_series(1, 1500)`,
+      [U.author]
+    );
+    await db.query(
+      `insert into ai_token_usage (user_id, purpose, model, ok, error_detail, created_at) values
+       ($1, 'echo', 'b', false, 'timeout', now() - interval '1 hour'), ($1, 'echo', 'b', false, 'HTTP 404', now()),
+       ($1, 'tts', 'voce', true, null, now() - interval '40 days'), (null, 'embedding', 'e', true, null, now())`,
+      [U.other]
+    );
+    const week = await read(7);
+    expect(week.users).toBe(2);
+    expect(week.by_model[0]).toEqual({ purpose: 'echo', model: 'a', requests: 1500, errors: 0, tokens: 3000, last_error: null });
+    expect(week.by_model.find((m) => m.model === 'b')).toMatchObject({ requests: 2, errors: 2, last_error: 'HTTP 404' });
+    expect(week.by_model.some((m) => m.purpose === 'tts')).toBe(false);
+    expect(week.top_users.map((u) => [u.user_id, u.requests])).toEqual([[U.author, 1500], [U.other, 2]]);
+    expect(week.days).toHaveLength(14);
+    expect(week.days.reduce((n, d) => n + d.requests, 0)).toBe(1503);
+    expect((await read(null)).by_model.some((m) => m.purpose === 'tts')).toBe(true);
+  });
+
+  it('la migrazione si può ripetere', async () => {
+    await db.exec(readFileSync('supabase/migrations/20261231110000_echo_memory.sql', 'utf8'));
   });
 });

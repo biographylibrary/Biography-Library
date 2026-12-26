@@ -28,7 +28,9 @@ Se una chiave è letta in modo indiretto, cioè il suo nome è una stringa in un
 
 `npm run check:dead` (knip) segnala i file che nessuno importa, ed è uno step della CI. Serve a intercettare una classe precisa di errore: un modulo scritto, documentato e mai collegato, che sembra vivo a ogni controllo tranne questo. È così che `lib/um-id-url.ts` è rimasto orfano per settimane mentre la sua variabile d'ambiente risultava regolarmente usata.
 
-L'elenco `ignore` in `knip.jsonc` contiene un arretrato di file già orfani al 20 settembre 2026, congelato perché il controllo funzioni da subito sui file nuovi. Non è un'assoluzione: quando sistemi uno di quei file, togli la sua riga. Non aggiungere righe nuove a quell'elenco per far passare la CI, perché è esattamente il comportamento che il controllo esiste per impedire.
+L'elenco `ignore` in `knip.jsonc` contiene solo la libreria di componenti e i file generati: l'arretrato di file orfani è esaurito. Non aggiungere righe nuove a quell'elenco per far passare la CI, perché è esattamente il comportamento che il controllo esiste per impedire.
+
+`npm run check` esegue in una volta i controlli della CI, tranne il build.
 
 ## Avviso delle novità
 

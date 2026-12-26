@@ -1,13 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-
-/** @deprecated Use /onboarding wizard */
-export default function CreateBiographyPage() {
-  const router = useRouter();
-  useEffect(() => {
-    router.replace('/onboarding');
-  }, [router]);
-  return null;
+/** Vecchio indirizzo, tenuto per i collegamenti già in giro: ora c'è la guida. */
+export default function CreateBiographyRedirectPage() {
+  redirect('/onboarding');
 }

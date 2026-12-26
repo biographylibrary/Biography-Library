@@ -16,7 +16,7 @@ alwaysApply: true
 ## API e auth
 - Verifica ownership/autorizzazione su ogni API route sensibile.
 - Share-token: rispetta il flusso esistente (`get_biography_by_share_token`).
-- Rate limit AI: non bypassare i limiti in Edge Functions.
+- Rate limit AI: non aggirare i limiti di `lib/ai/` e `lib/agents/thread-service.ts`.
 
 ## Dipendenze
 - Non aggiungere pacchetti senza conferma; controlla che non introducano vulnerabilità note.

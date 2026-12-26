@@ -17,7 +17,6 @@ import { nfc } from '@/lib/nfc';
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { RichTextToolbar } from './rich-text-toolbar';
@@ -94,7 +93,7 @@ function RichBlockEditor({ content, onChange, placeholder }: RichBlockEditorProp
       const ok = !stored.trim() || editorLoadMatchesStored(stored, instance);
       loadBlockedRef.current = !ok;
       setLoadBlocked(!ok);
-      instance.setEditable(ok);
+      instance.setEditable(ok, false);
     },
     onUpdate: ({ editor: instance }) => {
       if (loadBlockedRef.current) return;
@@ -112,7 +111,7 @@ function RichBlockEditor({ content, onChange, placeholder }: RichBlockEditorProp
     const ok = !incoming.trim() || editorLoadMatchesStored(incoming, editor);
     loadBlockedRef.current = !ok;
     setLoadBlocked(!ok);
-    editor.setEditable(ok);
+    editor.setEditable(ok, false);
   }, [content, editor]);
 
   return (

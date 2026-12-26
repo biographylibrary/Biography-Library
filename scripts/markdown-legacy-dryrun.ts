@@ -18,7 +18,7 @@
  * Richiede .env.local con NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.
  */
 
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'fs';
+import { mkdirSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
@@ -37,25 +37,7 @@ import {
   verifyPlainTextIdentity,
 } from '@/lib/server/markdown-format-conversion';
 
-function loadEnv(): void {
-  const envPath = resolve(process.cwd(), '.env.local');
-  if (!existsSync(envPath)) {
-    console.error('Manca .env.local');
-    process.exit(1);
-  }
-  const raw = readFileSync(envPath, 'utf8');
-  for (const line of raw.split('\n')) {
-    const t = line.trim();
-    if (!t || t.startsWith('#')) continue;
-    const i = t.indexOf('=');
-    if (i === -1) continue;
-    const key = t.slice(0, i).trim();
-    const value = t.slice(i + 1).trim().replace(/^["']|["']$/g, '');
-    if (process.env[key] === undefined) process.env[key] = value;
-  }
-}
-
-loadEnv();
+process.loadEnvFile('.env.local');
 
 const dryRun = process.argv.includes('--dry-run');
 const apply = process.argv.includes('--apply');

@@ -1,9 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { as, BIO, createTestDb, U } from './harness';
-
-// Ogni prova crea un database da zero: su un computer carico 5 secondi non bastano.
-vi.setConfig({ testTimeout: 30_000 });
 
 describe('chi racconta elimina i propri dati', () => {
   let db: PGlite;
@@ -45,5 +43,33 @@ describe('chi racconta elimina i propri dati', () => {
     expect(await count(`public.biographies where user_id = '${U.author}'`)).toBe(0);
     expect(await count('public.biography_media')).toBe(0);
     expect(await count(`public.biographies where id = '${BIO.otherDraft}'`)).toBe(1);
+  });
+
+  it("chi ha lavorato nella redazione può eliminarsi: i registri restano, senza il suo nome", async () => {
+    // Come in produzione prima della migrazione.
+    await db.exec(`
+      create table public.admin_action_log (
+        performed_by uuid not null references public.profiles(id) on delete set null, action_type text);
+      create table public.role_change_log (
+        changed_by uuid not null references public.profiles(id) on delete set null,
+        target_user uuid not null references public.profiles(id) on delete cascade);
+      create table public.reviewer_languages (
+        user_id uuid not null references public.profiles(id) on delete cascade, assigned_by uuid,
+        constraint reviewer_languages_assigned_by_fkey foreign key (assigned_by) references public.profiles(id));
+      insert into public.admin_action_log values ('${U.staff}', 'user_suspend');
+      insert into public.role_change_log values ('${U.staff}', '${U.other}');
+      insert into public.reviewer_languages values ('${U.other}', '${U.staff}');
+    `);
+    const remove = async () =>
+      (await as<{ r: { success: boolean } }>(db, 'authenticated', U.staff, 'select public.delete_user_account() as r'))[0].r;
+    expect(await remove()).toMatchObject({ success: false });
+
+    await db.exec(readFileSync('supabase/migrations/20261231130000_account_deletion_staff_logs.sql', 'utf8'));
+    expect(await remove()).toMatchObject({ success: true });
+    // La versione vecchia dell'app la chiama quando il server ha già eliminato l'account.
+    expect(await remove()).toMatchObject({ success: true });
+    expect(await count('public.admin_action_log where performed_by is null')).toBe(1);
+    expect(await count('public.role_change_log where changed_by is null')).toBe(1);
+    expect(await count('public.reviewer_languages where assigned_by is null')).toBe(1);
   });
 });

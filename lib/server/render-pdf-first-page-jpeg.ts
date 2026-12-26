@@ -29,32 +29,34 @@ export async function loadPdfJs(): Promise<PdfJsModule> {
   return pdfjsPromise;
 }
 
+type PdfDocument = Awaited<ReturnType<PdfJsModule['getDocument']>['promise']>;
+export type PdfPage = Awaited<ReturnType<PdfDocument['getPage']>>;
+
+/** Apre un PDF, lo passa a `run` e lo chiude sempre. pdf.js svuota il buffer che riceve. */
+export async function withPdf<T>(pdfBytes: ArrayBuffer, run: (pdf: PdfDocument) => Promise<T>): Promise<T> {
+  const pdfjs = await loadPdfJs();
+  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(pdfBytes), useSystemFonts: true });
+  try {
+    return await run(await loadingTask.promise);
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
 /**
- * Rasterizza la prima pagina di un PDF in JPEG (server-side, Node).
+ * Rasterizza una pagina in JPEG (server-side, Node).
  * Usa @napi-rs/canvas al posto di node-canvas per evitare build native problematiche.
  */
-export async function renderPdfFirstPageToJpegBuffer(
-  pdfBytes: ArrayBuffer,
-  options?: { scale?: number; quality?: number }
+export async function renderPdfPageToJpegBuffer(
+  page: PdfPage,
+  { scale, quality }: { scale: number; quality: number } = { scale: 2, quality: 0.85 }
 ): Promise<Buffer> {
-  const scale = options?.scale ?? 2;
-  const quality = options?.quality ?? 0.85;
-
-  const pdfjs = await loadPdfJs();
-  // Una copia: pdf.js svuota il buffer che riceve e chi chiama può usarlo ancora.
-  const data = new Uint8Array(pdfBytes.slice(0));
-  const loadingTask = pdfjs.getDocument({ data, useSystemFonts: true });
-  const pdf = await loadingTask.promise;
-  const page = await pdf.getPage(1);
   const viewport = page.getViewport({ scale });
 
   const w = Math.max(1, Math.ceil(viewport.width));
   const h = Math.max(1, Math.ceil(viewport.height));
   const canvas = createCanvas(w, h);
   const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Could not get 2d context');
-  }
 
   const renderTask = page.render({
     canvasContext: ctx as unknown as CanvasRenderingContext2D,

@@ -17,7 +17,7 @@
  * Tocca solo il bucket `biography-photos`: il bucket `archive` (pacchetti sigillati) non si apre mai.
  */
 
-import { readFileSync, writeFileSync } from 'fs';
+import { writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -29,19 +29,6 @@ import {
   type RecompressRow,
 } from '@/lib/server/photo-recompression';
 import { PHOTO_BUCKET } from '@/lib/server/photo-storage';
-
-function loadEnv(): Record<string, string> {
-  const raw = readFileSync(resolve(process.cwd(), '.env.local'), 'utf8');
-  const env: Record<string, string> = {};
-  for (const line of raw.split('\n')) {
-    const t = line.trim();
-    if (!t || t.startsWith('#')) continue;
-    const i = t.indexOf('=');
-    if (i === -1) continue;
-    env[t.slice(0, i).trim()] = t.slice(i + 1).trim().replace(/^["']|["']$/g, '');
-  }
-  return env;
-}
 
 interface Args {
   apply: boolean;
@@ -85,12 +72,9 @@ function isInPhotoBucket(fileUrl: string): boolean {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const env = loadEnv();
-  for (const [key, value] of Object.entries(env)) {
-    if (process.env[key] === undefined) process.env[key] = value;
-  }
-  const url = env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  process.loadEnvFile('.env.local');
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) {
     console.error('Mancano NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY in .env.local');
     process.exit(1);

@@ -10,11 +10,9 @@ alwaysApply: true
 
 ## Comandi essenziali
 - `npm run dev` — server locale
-- `npm run typecheck` — controllo TypeScript
+- `npm run check` — tutti i controlli della CI, meno il build
 - `npm run build` — build produzione (obbligatorio prima di PR)
-- `npm run lint` — ESLint
-- `npm test` — test unitari (Vitest)
-- `npm run kb:sync` — rigenera KB EN da `docs/PLATFORM_KB.md` (dopo ogni modifica policy/UX piattaforma)
+- `npm run kb:sync` — rigenera la guida nelle quattro lingue da `docs/PLATFORM_KB*.md` (dopo ogni modifica policy/UX piattaforma)
 - `npm run kb:sync:check` — verifica che i file generati siano allineati al `.md`
 
 ## Knowledge piattaforma (Echo / Help)
@@ -27,7 +25,8 @@ Copia `.env.example` → `.env.local` (mai committare). Obbligatorie: `NEXT_PUBL
 ## Documentazione di riferimento
 - `@README.md` — setup e struttura
 - `@PRD.md` — requisiti prodotto e scope
-- `@SPEC.md` — stato prodotto e lavoro in corso
+- `@CLAUDE.md` — regole vincolanti per ogni agente (variabili, codice morto, novità, identificativo UM)
+- `@PROGETTO.md` — stato, decisioni fisse, debiti aperti
 - `@DEPLOYMENT.md` — deploy e secrets
 - `@docs/DESIGN.md` — design system UI/PDF
 

@@ -43,10 +43,3 @@ export function getChapterCooldownState(
     chaptersCount,
   };
 }
-
-export function canPublishNextChapter(biography: CooldownBiography | null | undefined): boolean {
-  const state = getChapterCooldownState(biography);
-  if (!state) return true;
-  if (state.chaptersCount === 0) return true;
-  return state.available;
-}

@@ -1,139 +1,67 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import {
-  BOOK_STRUCTURE_SELECT,
-  selectBookParts,
-  type BookPart,
-  type BookStructureRow,
-} from '@/lib/book-parts';
-import { buildUtf8DocxBuffer } from '@/lib/export-server';
-import {
-  buildPermanencePlainText,
-  type PermanenceExportBiography,
-  type PermanenceExportEvent,
-  type PermanenceExportRelation,
-} from '@/lib/permanence-text-export';
+import { biographyFilePath, EXPORTS_BUCKET } from '@/lib/biography-files';
+import { loadPermanenceExportBundle, type PermanenceExportBundle } from '@/lib/permanence-bundle';
+import { buildPermanencePlainText } from '@/lib/permanence-text-export';
 import { umIdBaseUrl } from '@/lib/um-id-url';
-import { resolveEditionIdentity, type EditionIdentityClient } from '@/lib/edition-identity';
-import {
-  EditionLifeFactsUnavailableError,
-  loadLifeFactsForExport,
-  type LifeFactsClient,
-} from '@/lib/edition-life-facts';
-
-export { EditionLifeFactsUnavailableError };
 
 type AnyClient = SupabaseClient<any, any, any>;
 
-const BIO_SELECT = [
-  'um_id',
-  'translation_of',
-  'schema_version',
-  'record_language_tag',
-  'record_script',
-  'record_direction',
-  'record_language_endonym',
-  'name_as_written',
-  'name_romanized',
-  'title',
-  'author_name',
-  'subject_name',
-  'biography_type',
-  'published_at_iso',
-  'published_um_year',
-  'rights_statement_uri',
-  'content_freeflow',
-  'final_version',
-  'biography_mode',
-  'content',
-  'status',
-].join(', ');
+const FONT_BODY = 'Noto Serif';
+/** docx `size` is half-points */
+const SZ_BODY = 22; // 11pt
 
-/** Errore se l'identificativo dell'originale di un'edizione non si riesce a leggere. */
-export class EditionIdentityUnavailableError extends Error {
-  constructor(message = 'edition_identity_unavailable') {
-    super(message);
-    this.name = 'EditionIdentityUnavailableError';
-  }
-}
+/** Il testo semplice in Word, una riga per paragrafo: il .docx depositato segue lo stesso schema del .txt. */
+async function buildUtf8DocxBuffer(plainText: string): Promise<Buffer> {
+  const {
+    AlignmentType,
+    Document,
+    LineRuleType,
+    PageOrientation,
+    Paragraph,
+    Packer,
+    TextRun,
+  } = await import('docx');
 
-/** Errore se la scheda o le parti del libro non si riescono a leggere: meglio nessun file che uno incompleto. */
-export class PermanenceSourceUnavailableError extends Error {
-  constructor(source: 'biography' | 'book_parts', reason: string) {
-    super(`${source}_unavailable: ${reason}`);
-    this.name = 'PermanenceSourceUnavailableError';
-  }
-}
+  const lines = plainText.replace(/\r\n/g, '\n').split('\n');
+  const children = lines.map(
+    (line) =>
+      new Paragraph({
+        alignment: AlignmentType.LEFT,
+        spacing: { line: 276, lineRule: LineRuleType.AUTO, after: 0 },
+        children: [
+          new TextRun({
+            text: line.length === 0 ? ' ' : line,
+            font: FONT_BODY,
+            size: SZ_BODY,
+          }),
+        ],
+      })
+  );
 
-export type PermanenceExportBundle = {
-  bio: PermanenceExportBiography;
-  events: PermanenceExportEvent[];
-  relations: PermanenceExportRelation[];
-  bookParts: { front: BookPart[]; back: BookPart[] };
-};
-
-/** Null solo se la scheda non esiste; una lettura fallita lancia un errore. */
-export async function loadPermanenceExportBundle(
-  svc: AnyClient,
-  biographyId: string
-): Promise<PermanenceExportBundle | null> {
-  const [{ data: row, error }, { data: structure, error: structureError }] = await Promise.all([
-    svc.from('biographies').select(BIO_SELECT).eq('id', biographyId).maybeSingle(),
-    svc
-      .from('biography_book_structure')
-      .select(BOOK_STRUCTURE_SELECT)
-      .eq('biography_id', biographyId)
-      .maybeSingle(),
-  ]);
-
-  if (error) throw new PermanenceSourceUnavailableError('biography', error.message);
-  if (!row) return null;
-  if (structureError) throw new PermanenceSourceUnavailableError('book_parts', structureError.message);
-
-  const base = row as unknown as PermanenceExportBiography & {
-    translation_of?: string | null;
-  };
-  const translationOf =
-    typeof base.translation_of === 'string' && base.translation_of.trim()
-      ? base.translation_of
-      : null;
-
-  let umId = base.um_id ?? null;
-  if (translationOf) {
-    const identity = await resolveEditionIdentity(
-      svc as unknown as EditionIdentityClient,
-      biographyId
-    );
-    if (identity.failed) {
-      throw new EditionIdentityUnavailableError();
-    }
-    umId = identity.umId;
-  }
-
-  const { events, relations } = await loadLifeFactsForExport(svc as unknown as LifeFactsClient, {
-    id: biographyId,
-    translation_of: translationOf,
-    record_language_tag: base.record_language_tag,
+  const doc = new Document({
+    sections: [
+      {
+        properties: {
+          page: {
+            size: {
+              width: 11906,
+              height: 16838,
+              orientation: PageOrientation.PORTRAIT,
+            },
+          },
+        },
+        children,
+      },
+    ],
   });
-
-  const bio: PermanenceExportBiography = {
-    ...base,
-    um_id: umId,
-  };
-
-  return {
-    bio,
-    events,
-    relations,
-    bookParts: selectBookParts(structure as BookStructureRow | null),
-  };
+  return Packer.toBuffer(doc);
 }
 
-export function buildPermanenceStoredText(bundle: PermanenceExportBundle): string {
+function buildPermanenceStoredText(bundle: PermanenceExportBundle): string {
   return buildPermanencePlainText(
     bundle.bio,
     bundle.events,
     bundle.relations,
-    undefined,
     umIdBaseUrl(),
     bundle.bookParts
   );
@@ -156,15 +84,15 @@ export async function generateAndStorePermanenceTextExports(
   const txtBytes = Buffer.from(txtContent, 'utf-8');
   const docxBuffer = await buildUtf8DocxBuffer(txtContent);
 
-  const txtPath = `biography-exports/${biographyId}/biography.txt`;
-  const docxPath = `biography-exports/${biographyId}/biography.docx`;
+  const txtPath = biographyFilePath(biographyId, 'txt');
+  const docxPath = biographyFilePath(biographyId, 'docx');
 
   const [txtUpload, docxUpload] = await Promise.all([
-    svc.storage.from('biography-exports').upload(txtPath, txtBytes, {
+    svc.storage.from(EXPORTS_BUCKET).upload(txtPath, txtBytes, {
       contentType: 'text/plain; charset=utf-8',
       upsert: true,
     }),
-    svc.storage.from('biography-exports').upload(docxPath, docxBuffer, {
+    svc.storage.from(EXPORTS_BUCKET).upload(docxPath, docxBuffer, {
       contentType:
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       upsert: true,
@@ -178,8 +106,8 @@ export async function generateAndStorePermanenceTextExports(
     throw new Error(`docx upload failed: ${docxUpload.error.message}`);
   }
 
-  const { data: txtUrlData } = svc.storage.from('biography-exports').getPublicUrl(txtPath);
-  const { data: docxUrlData } = svc.storage.from('biography-exports').getPublicUrl(docxPath);
+  const { data: txtUrlData } = svc.storage.from(EXPORTS_BUCKET).getPublicUrl(txtPath);
+  const { data: docxUrlData } = svc.storage.from(EXPORTS_BUCKET).getPublicUrl(docxPath);
 
   const txtUrl = txtUrlData?.publicUrl ?? null;
   const docxUrl = docxUrlData?.publicUrl ?? null;

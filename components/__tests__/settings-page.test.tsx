@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { translations } from '@/lib/i18n/translations';
 
 const replaceMock = vi.fn();
@@ -106,6 +106,8 @@ vi.mock('sonner', () => ({
 }));
 
 import SettingsPage from '@/app/settings/page';
+import { patchOnboarding } from '@/lib/onboarding/onboarding-client';
+import { toast } from 'sonner';
 
 beforeEach(() => {
   replaceMock.mockReset();
@@ -141,6 +143,21 @@ describe('SettingsPage i18n labels', () => {
     expect(screen.queryByText('Danger zone')).toBeNull();
     expect(screen.queryByText('Small (90%)')).toBeNull();
     expect(screen.queryByText('Extra-large (130%)')).toBeNull();
+  });
+});
+
+describe('righe delle impostazioni', () => {
+  it('le righe che fanno qualcosa sono pulsanti; se l’azione non riesce, avvisa e resta qui', async () => {
+    vi.mocked(patchOnboarding).mockResolvedValue({ data: null, error: 'update_failed' });
+    await act(async () => {
+      render(<SettingsPage />);
+    });
+    const row = screen.getByRole('button', { name: new RegExp(translations.it.onboardingWizard.reviewIntro) });
+    await act(async () => {
+      fireEvent.click(row);
+    });
+    expect(toast.error).toHaveBeenCalledWith(translations.it.toast.requestFailed);
+    expect(pushMock).not.toHaveBeenCalled();
   });
 });
 

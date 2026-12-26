@@ -14,6 +14,7 @@ describe('isMaintenanceAllowlisted', () => {
     '/api/admin/maintenance',
     '/api/auth/welcome-email',
     '/api/cron/report-deadlines',
+    '/api/version',
     '/favicon.ico',
     '/_next/static/chunk.js',
     '/sw.js',

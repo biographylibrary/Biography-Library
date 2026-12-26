@@ -13,6 +13,43 @@ export interface News {
 
 export const NEWS: readonly News[] = [
   {
+    at: '2026-12-26T22:42:00Z',
+    text: {
+      it: {
+        title: 'Quando elimini, eliminiamo tutto',
+        body: [
+          'Se elimini una biografia o l’account, ora togliamo anche le copie conservate nell’archivio. Resta solo un indice senza testo.',
+          'Se qualcuno segnala la tua biografia pubblicata, ricevi un avviso. Non ti diciamo chi l’ha segnalata.',
+          'In «Racconta», mentre le parole diventano testo, puoi scegliere «Lo faccio dopo» e riprendere quando vuoi.',
+        ],
+      },
+      en: {
+        title: 'When you delete, everything goes',
+        body: [
+          'If you delete a biography or your account, we now also remove the copies kept in the archive. Only an index without text remains.',
+          'If someone reports your published biography, you receive a notice. We do not tell you who reported it.',
+          'In “Tell”, while your words are being turned into text, you can choose “I’ll do it later” and pick it up again when you like.',
+        ],
+      },
+      fr: {
+        title: 'Quand vous supprimez, tout disparaît',
+        body: [
+          'Si vous supprimez une biographie ou votre compte, nous retirons désormais aussi les copies conservées dans l’archive. Il ne reste qu’un index sans texte.',
+          'Si quelqu’un signale votre biographie publiée, vous recevez un avis. Nous ne vous disons pas qui l’a signalée.',
+          'Dans « Raconter », pendant que vos mots deviennent du texte, vous pouvez choisir « Je le ferai plus tard » et reprendre quand vous voulez.',
+        ],
+      },
+      de: {
+        title: 'Wenn Sie löschen, löschen wir alles',
+        body: [
+          'Wenn Sie eine Biografie oder Ihr Konto löschen, entfernen wir jetzt auch die im Archiv aufbewahrten Kopien. Es bleibt nur ein Verzeichnis ohne Text.',
+          'Wenn jemand Ihre veröffentlichte Biografie meldet, erhalten Sie einen Hinweis. Von wem die Meldung stammt, sagen wir Ihnen nicht.',
+          'In «Erzählen» können Sie, während aus Ihren Worten Text wird, «Das mache ich später» wählen und weitermachen, wann Sie möchten.',
+        ],
+      },
+    },
+  },
+  {
     at: '2026-12-25T20:16:00Z',
     text: {
       it: {

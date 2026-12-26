@@ -12,11 +12,10 @@ import {
   restoreDeviceSession,
 } from './trusted-device';
 import { translations, type Language } from '@/lib/i18n/translations';
-import { extractWeakPasswordReasons, resolvePasswordAuthError } from '@/lib/password-policy';
+import { resolvePasswordAuthError } from '@/lib/password-policy';
+import { fontSizeMap, type FontSize } from '@/lib/font-size';
 import type { AccountStatus } from '@/lib/waitlist';
 import { PLATFORM_STAFF_ROLES } from '@/lib/server/staff-roles';
-
-type FontSize = 'small' | 'normal' | 'large' | 'extra-large';
 
 export type UserRole = 'user' | 'reviewer' | 'admin' | 'super_admin';
 
@@ -46,6 +45,12 @@ function sameUser(a: User | null, b: User | null): boolean {
   return essence(a) === essence(b);
 }
 
+/** Attese fra un tentativo e l'altro se il profilo non si legge. */
+const PROFILE_RETRY_MS = [1000, 3000];
+
+const readProfile = (userId: string) =>
+  supabase.from('profiles').select('ui_font_size, role, account_status').eq('id', userId).maybeSingle();
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const userIdRef = useRef<string | undefined>(undefined);
@@ -57,30 +62,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [fontSize, setFontSize] = useState<FontSize>('normal');
 
   const loadProfile = useCallback(async (userId: string) => {
-    type ProfileRow = {
-      ui_font_size?: string | null;
-      role?: string | null;
-      account_status?: string | null;
-    };
-
-    let data: ProfileRow | null = null;
-
-    const full = await supabase
-      .from('profiles')
-      .select('ui_font_size, role, account_status')
-      .eq('id', userId)
-      .maybeSingle();
-
-    if (full.error) {
-      const legacy = await supabase
-        .from('profiles')
-        .select('ui_font_size, role')
-        .eq('id', userId)
-        .maybeSingle();
-      data = legacy.data as ProfileRow | null;
-    } else {
-      data = full.data as ProfileRow | null;
+    let profile = await readProfile(userId);
+    for (const wait of PROFILE_RETRY_MS) {
+      if (!profile.error) break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      if (userIdRef.current !== userId) return;
+      profile = await readProfile(userId);
     }
+    // Nel frattempo può essere entrato qualcun altro.
+    if (userIdRef.current !== userId) return;
+    if (profile.error) {
+      // Un disturbo di rete non toglie il ruolo a chi l'aveva: restano i valori di prima.
+      setProfileReady(true);
+      return;
+    }
+    const data = profile.data;
 
     if (!data) {
       setRole(null);
@@ -117,12 +113,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (data?.ui_font_size) {
       setFontSize(data.ui_font_size as FontSize);
-      const fontSizeMap: Record<FontSize, string> = {
-        'small': '90%',
-        'normal': '100%',
-        'large': '115%',
-        'extra-large': '130%',
-      };
       document.documentElement.style.fontSize = fontSizeMap[data.ui_font_size as FontSize];
     }
     setProfileReady(true);
@@ -142,7 +132,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfileReady(true);
       return;
     }
-    if (changed) setProfileReady(false);
+    if (changed) {
+      setRole(null);
+      setAccountStatus(null);
+      setProfileReady(false);
+    }
     void loadProfile(next.id);
   }, [loadProfile]);
 
@@ -234,13 +228,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const emailConfirmRequired = !error && data.user && !data.session;
     if (error) {
       const authCopy = (translations[language] ?? translations.en).auth;
-      const resolvedError = resolvePasswordAuthError(error, authCopy, password);
-      const reasons = extractWeakPasswordReasons(error);
-      return {
-        error: resolvedError,
-        ...(reasons ? { reasons } : {}),
-        emailConfirmRequired: false,
-      };
+      return { error: resolvePasswordAuthError(error, authCopy, password), emailConfirmRequired: false };
     }
     return { error: null, emailConfirmRequired: emailConfirmRequired ?? false };
   }, []);

@@ -1,13 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createTestDb, U } from './harness';
 
 const migration = (name: string) => readFileSync(join(process.cwd(), 'supabase', 'migrations', name), 'utf8');
-
-// Ogni prova crea un database da zero: su un computer carico 5 secondi non bastano.
-vi.setConfig({ testTimeout: 30_000 });
 
 describe('avvisi della revisione', () => {
   let db: PGlite;

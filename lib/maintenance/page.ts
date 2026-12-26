@@ -46,7 +46,7 @@ export function maintenanceLocaleFromRequest(headers: Headers, cookieHeader: str
     cookieHeader
       ?.split(';')
       .map((c) => c.trim())
-      .find((c) => c.startsWith('bl_lang=') || c.startsWith('userLanguage='))
+      .find((c) => c.startsWith('bl_lang='))
       ?.split('=')[1] ?? null;
   return resolveMaintenanceLocale(headers.get('accept-language'), pref);
 }

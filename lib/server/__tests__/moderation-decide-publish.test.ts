@@ -4,17 +4,21 @@ import { createFakeDb, type FakeDb } from './helpers/fake-supabase';
 let db: FakeDb;
 const purge = vi.fn(async () => undefined);
 
-vi.mock('@/lib/supabase', () => ({ supabase: {} }));
-vi.mock('@/lib/server/review-submit-pipeline', () => ({ buildServiceClient: () => db.client }));
 vi.mock('@/lib/agents/purge-agent-memory', () => ({ purgeAgentMemoryForBiography: (...a: unknown[]) => purge(...(a as [])) }));
-vi.mock('@/lib/server/email/publication-helpers', () => ({ notifyAuthorPublicationEmail: vi.fn(async () => undefined) }));
-vi.mock('@/lib/server/moderation-register', () => ({ writeModerationMessage: vi.fn(async () => undefined) }));
-const { afterPublication } = vi.hoisted(() => ({
+const { afterPublication, notify } = vi.hoisted(() => ({
   afterPublication: vi.fn(async (..._a: unknown[]) => undefined),
+  notify: vi.fn(async (_params: Record<string, unknown>) => true),
 }));
+vi.mock('@/lib/server/email/publication-helpers', () => ({ notifyAuthorPublicationEmail: notify }));
 vi.mock('@/lib/server/after-publication', () => ({ afterPublication }));
 
-import { serverSubmitDecision } from '@/lib/server/moderation-decide-pipeline';
+import type { StaffDecision } from '@/lib/moderation/types';
+import {
+  claimReportReview,
+  decideReport,
+  saveModeratorNotes,
+  takeOwnership,
+} from '@/lib/server/moderation-decide-pipeline';
 import { computePublicFingerprint, recordScreening } from '@/lib/server/publication-fingerprint';
 
 function seed() {
@@ -39,27 +43,20 @@ async function screened() {
   await recordScreening(db.client, { biographyId: 'b1', fingerprint, verdict: 'flagged', scope: 'full', examinedChars: 15, sourceChars: 15 });
 }
 
-const decide = (bioPatch: Record<string, unknown> | null, decision = 'publish') =>
-  serverSubmitDecision({
-    reportId: 'r1',
-    biographyId: 'b1',
-    authorId: 'author-1',
-    decision: decision as never,
-    bioPatch: bioPatch as never,
-    notificationMessage: '',
-    moderatorId: 'mod-9',
-  });
+const decide = (decision: StaffDecision = 'publish', extra: { note?: string; biographyId?: string; expectedStatus?: string } = {}) =>
+  decideReport(db.client, { reportId: 'r1', decision, actorId: 'mod-9', ...extra });
 
 beforeEach(() => {
   seed();
   purge.mockClear();
   afterPublication.mockClear();
+  notify.mockClear();
 });
 
 describe('decisione di moderazione: pubblicazione', () => {
   it('pubblica se lo screening ha esaminato questo testo, e lascia la traccia di chi ha deciso', async () => {
     await screened();
-    const r = await decide({ status: 'published', published_at: '2026-09-30T10:00:00Z' });
+    const r = await decide();
     expect(r.error).toBeNull();
     expect(db.tables.biographies[0].status).toBe('published');
     expect(db.tables.moderation_reports[0].status).toBe('decided');
@@ -70,8 +67,8 @@ describe('decisione di moderazione: pubblicazione', () => {
   it('se il testo è cambiato dopo lo screening: niente pubblicazione, il rapporto resta aperto', async () => {
     await screened();
     db.tables.biographies[0].final_version = 'Testo riscritto dopo lo screening';
-    const r = await decide({ status: 'published', published_at: '2026-09-30T10:00:00Z' });
-    expect(r.blocked).toBe('text_changed_since_screening');
+    const r = await decide();
+    expect(r.blocked?.code).toBe('text_changed_since_screening');
     expect(r.error).toContain('screening');
     expect(db.tables.biographies[0].status).toBe('under_review');
     expect(db.tables.moderation_reports[0].status).toBe('assigned');
@@ -79,29 +76,30 @@ describe('decisione di moderazione: pubblicazione', () => {
   });
 
   it('senza screening registrato non pubblica', async () => {
-    const r = await decide({ status: 'published' });
-    expect(r.blocked).toBe('no_screening_record');
+    const r = await decide();
+    expect(r.blocked?.code).toBe('no_screening_record');
     expect(db.tables.biographies[0].status).toBe('under_review');
   });
 
-  it('se la pubblicazione non riesce la segnalazione torna aperta', async () => {
+  it('una traduzione con l’originale non pubblicato non si approva', async () => {
     db.tables.biographies[0].translation_of = 'manca';
     await screened();
-    const r = await decide({ status: 'published', published_at: '2026-09-30T10:00:00Z' });
-    expect(r.error).toBe('original_not_published');
-    expect(db.tables.moderation_reports[0]).toMatchObject({ status: 'assigned', decision: null, decided_at: null });
+    const r = await decide();
+    expect(r.blocked?.code).toBe('original_not_published');
+    expect(db.tables.moderation_reports[0]).toMatchObject({ status: 'assigned' });
+    expect(db.tables.moderation_reports[0].decided_at ?? null).toBeNull();
   });
 
   it('dopo una sospensione torna online con la data di pubblicazione di prima, e il ricorso sa dove tornare', async () => {
     Object.assign(db.tables.biographies[0], { status: 'suspended_pending_verification', published_at: '2025-01-01T00:00:00Z' });
     await screened();
-    expect((await decide({ status: 'published', published_at: '2026-09-30T10:00:00Z' })).error).toBeNull();
+    expect((await decide()).error).toBeNull();
     expect(db.tables.biographies[0].published_at).toBe('2025-01-01T00:00:00Z');
     expect(db.tables.moderation_reports[0].biography_status_before_decision).toBe('suspended_pending_verification');
   });
 
   it('le altre decisioni non passano dal confronto', async () => {
-    const r = await decide({ status: 'removed' }, 'remove');
+    const r = await decide('removed');
     expect(r.error).toBeNull();
     expect(db.tables.biographies[0].status).toBe('removed');
     expect(db.tables.publication_records ?? []).toHaveLength(0);
@@ -135,7 +133,7 @@ describe('edizione commemorativa ripubblicata', () => {
       moderation_reports: [{ id: 'r1', biography_id: 'b1', status: 'assigned', reviewed_by: null }],
     });
     await screened();
-    const r = await decide({ status: 'published', published_at: '2026-10-01T00:00:00Z' });
+    const r = await decide();
     expect(r.error).toBeNull();
     const edition = db.tables.biographies.find((b) => b.id === 'b1');
     expect(edition?.status).toBe('published');
@@ -170,7 +168,7 @@ describe('file e archivio dopo la decisione dello staff', () => {
       moderation_reports: [{ id: 'r1', biography_id: 'b1', status: 'assigned', reviewed_by: null }],
     });
     await screened();
-    const r = await decide({ status: 'published', published_at: '2026-10-01T00:00:00Z' });
+    const r = await decide();
     expect(r.error).toBeNull();
     expect(afterPublication).toHaveBeenCalledWith(db.client, 'b1');
   });
@@ -201,27 +199,130 @@ describe('file e archivio dopo la decisione dello staff', () => {
       moderation_reports: [{ id: 'r1', biography_id: 'b1', status: 'assigned', reviewed_by: null }],
     });
     await screened();
-    const r = await decide({ status: 'published', published_at: '2026-10-01T00:00:00Z' });
+    const r = await decide();
     expect(r.error).toBeNull();
     expect(db.tables.biographies.find((b) => b.id === 'b1')?.status).toBe('published');
     expect(afterPublication).toHaveBeenCalledWith(db.client, 'b1');
   });
 });
 
-describe('decisione di moderazione: il browser non sceglie le colonne', () => {
-  it.each([
-    ['final_version', { final_version: 'scritto dallo staff' }],
-    ['title', { title: 'altro' }],
-    ['user_id', { user_id: 'someone' }],
-    ['um_id', { um_id: 'UM-1' }],
-  ])('rifiuta la colonna %s', async (_col, patch) => {
-    const r = await decide(patch);
-    expect(r.error).toContain('Invalid patch column');
-    expect(db.log.filter((l) => l.op === 'update' && l.table === 'biographies')).toHaveLength(0);
+describe('una decisione, tutto il suo effetto', () => {
+  const bio = () => db.tables.biographies[0];
+  const report = () => db.tables.moderation_reports[0];
+
+  it('registra chi ha deciso e da quale stato, e avvisa l’autore', async () => {
+    Object.assign(bio(), { status: 'published' });
+    Object.assign(report(), { reporter_id: 'lettore', origin: 'in_app', moderator_notes: { text: 'nota interna', note: 'vecchia' } });
+    const r = await decide('request_edit', { note: 'Togli il cognome del vicino' });
+    expect(r).toEqual({ error: null, status: 'revision_requested' });
+    expect(report()).toMatchObject({
+      status: 'decided',
+      decision: 'request_edit',
+      decided_by: 'mod-9',
+      biography_status_before_decision: 'published',
+      moderator_notes: { text: 'nota interna', note: 'Togli il cognome del vicino', rejectedPassages: [] },
+    });
+    expect(report().author_revision_requested_at).toBe(report().decided_at);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0][0]).toMatchObject({
+      authorId: 'author-1',
+      templateId: 'report_revision_requested',
+      vars: { reviewerMessage: 'Togli il cognome del vicino' },
+      notificationMessage: { it: expect.stringContaining('Togli il cognome del vicino') },
+    });
+    expect(db.tables.admin_action_log[0]).toMatchObject({
+      performed_by: 'mod-9',
+      action_type: 'decide_report',
+      target_id: 'b1',
+      details: { old_status: 'published', new_status: 'revision_requested', report_ids: ['r1'] },
+    });
   });
 
-  it('rifiuta uno stato fuori elenco', async () => {
-    const r = await decide({ status: 'pdf_draft' });
-    expect(r.error).toContain('Invalid patch status');
+  it('prima della pubblicazione la richiesta di correzioni riporta in bozza', async () => {
+    expect(await decide('request_edit')).toEqual({ error: null, status: 'draft' });
+    expect(notify.mock.calls[0][0]).toMatchObject({ templateId: 'publication_returned' });
+  });
+
+  it('decide sulla biografia della segnalazione, non su quella indicata dal browser', async () => {
+    expect(await decide('removed', { biographyId: 'altra' })).toEqual({ error: null, conflict: true });
+    expect(bio().status).toBe('under_review');
+    expect(report().status).toBe('assigned');
+  });
+
+  it('se lo stato non è più quello mostrato a chi decide, non fa nulla', async () => {
+    expect((await decide('removed', { expectedStatus: 'published' })).conflict).toBe(true);
+    expect(bio().status).toBe('under_review');
+  });
+
+  it('se la scheda cambia proprio durante la decisione, la segnalazione torna com’era', async () => {
+    Object.assign(report(), { moderator_notes: { text: 'nota' }, assigned_to: 'altro', decision: null });
+    const from = db.client.from.bind(db.client);
+    let writes = 0;
+    db.client.from = ((table: string) => {
+      const chain = from(table) as unknown as { update: (patch: unknown) => unknown };
+      const update = chain.update;
+      chain.update = (patch) => {
+        if (table === 'biographies' && ++writes === 1) bio().status = 'draft';
+        return update(patch);
+      };
+      return chain;
+    }) as typeof db.client.from;
+    expect(await decide('removed')).toEqual({ error: null, conflict: true });
+    expect(report()).toMatchObject({ status: 'assigned', assigned_to: 'altro', moderator_notes: { text: 'nota' } });
+    expect(report().decision).toBeNull();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('un caso già deciso non si decide due volte', async () => {
+    await decide('no_action');
+    expect((await decide('removed')).conflict).toBe(true);
+    expect(bio().status).toBe('under_review');
+  });
+
+  it('«nessuna azione» chiude il caso, lascia la scheda e non avvisa l’autore', async () => {
+    expect(await decide('no_action')).toEqual({ error: null, status: 'under_review' });
+    expect(report()).toMatchObject({ status: 'decided', decision: 'no_action' });
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('se l’email non parte lo dice, ma la decisione resta', async () => {
+    notify.mockResolvedValueOnce(false);
+    expect(await decide('removed')).toEqual({ error: null, status: 'removed', notified: false });
+    expect(bio().status).toBe('removed');
+  });
+
+  it('una scheda bloccata non si pubblica', async () => {
+    await screened();
+    bio().is_frozen = true;
+    expect((await decide()).blocked?.code).toBe('frozen');
+    expect(bio().status).toBe('under_review');
+  });
+});
+
+describe('presa in carico e note', () => {
+  it('un caso di un’altra persona lo riprende solo un amministratore, uno deciso nessuno', async () => {
+    const report = db.tables.moderation_reports[0];
+    report.assigned_to = 'altro';
+    expect((await takeOwnership(db.client, 'r1', { userId: 'mod-9', isAdmin: false })).conflict).toBe(true);
+    expect(report.assigned_to).toBe('altro');
+    expect((await takeOwnership(db.client, 'r1', { userId: 'capo', isAdmin: true })).error).toBeNull();
+    expect(report).toMatchObject({ assigned_to: 'capo', status: 'in_review' });
+    report.status = 'decided';
+    expect((await takeOwnership(db.client, 'r1', { userId: 'capo', isAdmin: true })).conflict).toBe(true);
+    expect(report.status).toBe('decided');
+  });
+
+  it('un caso deciso non si prende in esame', async () => {
+    db.tables.moderation_reports[0].status = 'decided';
+    expect((await claimReportReview(db.client, 'r1', 'mod-9')).claimed).toBe(false);
+  });
+
+  it('le note interne non cancellano il motivo e i passaggi scritti all’autore', async () => {
+    const report = db.tables.moderation_reports[0];
+    const rejectedPassages = [{ section_key: 'infanzia', ai_reason: 'Dati di un minore' }];
+    report.moderator_notes = { note: 'Togli il cognome', rejectedPassages, text: 'vecchia' };
+    expect(await saveModeratorNotes(db.client, 'r1', 'nuova')).toEqual({ error: null });
+    expect(report.moderator_notes).toEqual({ note: 'Togli il cognome', rejectedPassages, text: 'nuova' });
+    expect((await saveModeratorNotes(db.client, 'manca', 'nuova')).error).toBeTruthy();
   });
 });

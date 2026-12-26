@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAgentRequest } from '@/lib/agents/agent-chat-handler';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import { verifyThreadOwnership } from '@/lib/agents/thread-service';
 import { isAdminOrSuperAdmin, getCallerStaffContext } from '@/lib/server/admin-api-auth';
 

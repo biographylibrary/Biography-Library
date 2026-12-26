@@ -1,12 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { APOLOGY_RULE } from '@/lib/agents/prompts/plain-meaning';
-
-const LANGUAGE_NAMES: Record<string, string> = {
-  en: 'English',
-  it: 'Italian',
-  fr: 'French',
-  de: 'German',
-};
 
 /** Che cosa ferma la pubblicazione automatica: un solo elenco per i due percorsi del filtro. */
 export const SCREENING_CRITERIA =
@@ -58,18 +50,5 @@ export function buildScreeningUserPrompt(
     `Analyze this biography text for potentially problematic content.\n\n` +
     focusNote +
     delimitBiographyText(biographyText)
-  );
-}
-
-export function buildReviewerChatSystemPrompt(locale: string): string {
-  const lang = LANGUAGE_NAMES[locale] ?? 'English';
-  return (
-    `You are the Biography Library publication reviewer assistant. ` +
-    `Help the author understand moderation policy, publication readiness, and flagged content — in ${lang}. ` +
-    `Be calm and clear; never shame the author. ` +
-    `Use read_section and get_publication_status when you need facts from their biography. ` +
-    `Do not invent policy rules. If unsure, suggest they contact support. ` +
-    `You cannot publish or change biography status — only explain and guide. ` +
-    APOLOGY_RULE
   );
 }

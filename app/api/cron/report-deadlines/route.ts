@@ -1,38 +1,25 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
 import { checkBackup } from '@/lib/server/backup-check';
 import { runCompletionDeadlines } from '@/lib/server/completion-deadline';
+import { cronRoute } from '@/lib/server/cron-route';
 import { runReportDeadlines } from '@/lib/server/report-deadlines-run';
-import { cronSkipIfMaintenance } from '@/lib/maintenance/cron';
+import { buildServiceClient } from '@/lib/server/service-client';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(req: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
-  const bearer = req.headers.get('authorization')?.replace(/^Bearer /, '') ?? '';
-  if (!cronSecret || bearer !== cronSecret) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const skipped = await cronSkipIfMaintenance();
-  if (skipped) return skipped;
-
-  try {
-    const service = buildServiceClient();
-    const body = (await req.json().catch(() => null)) as { lastBackup?: unknown } | null;
-    // Stesso orario, lavori diversi: se si ferma il primo, il secondo va fatto comunque.
-    const [reports, completion, backup] = await Promise.allSettled([
-      runReportDeadlines(service),
-      runCompletionDeadlines(service),
-      // Senza il campo non si sa nulla delle copie: niente falsi allarmi.
-      body && 'lastBackup' in body ? checkBackup(service, body.lastBackup) : null,
-    ]);
-    if (reports.status === 'rejected') throw reports.reason;
-    if (completion.status === 'rejected') throw completion.reason;
-    if (backup.status === 'rejected') throw backup.reason;
-    return NextResponse.json({ ...reports.value, completion: completion.value, backup: backup.value });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'report deadlines failed';
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
-}
+export const POST = cronRoute(async (req) => {
+  const service = buildServiceClient();
+  const body = (await req.json().catch(() => null)) as { lastBackup?: unknown } | null;
+  // Stesso orario, lavori diversi: se si ferma il primo, il secondo va fatto comunque.
+  const [reports, completion, backup] = await Promise.allSettled([
+    runReportDeadlines(service),
+    runCompletionDeadlines(service),
+    // Senza il campo non si sa nulla delle copie: niente falsi allarmi.
+    body && 'lastBackup' in body ? checkBackup(service, body.lastBackup) : null,
+  ]);
+  if (reports.status === 'rejected') throw reports.reason;
+  if (completion.status === 'rejected') throw completion.reason;
+  if (backup.status === 'rejected') throw backup.reason;
+  // Un caso saltato oggi non deve passare inosservato: chi lancia il lavoro guarda solo l'esito.
+  if (reports.value.failed > 0) throw new Error(`report_deadlines_failed: ${reports.value.failed}`);
+  return { ...reports.value, completion: completion.value, backup: backup.value };
+});

@@ -1,4 +1,3 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { leaveTimeForCorrections } from '@/lib/server/completion-deadline';
 import { purgeAgentMemoryForBiography } from '@/lib/agents/purge-agent-memory';
 import { runPublicationScreening } from '@/lib/agents/screening/run-publication-screening';
@@ -26,90 +25,24 @@ import {
   recordScreening,
   type ScreeningVerdict,
 } from '@/lib/server/publication-fingerprint';
-import type {
-  PreprintFeedback,
-  PreprintRedFlag,
-  PreprintSuggestion,
-} from '@/lib/server/preprint-check';
-import { STAFF_ROLES } from '@/lib/server/staff-roles';
+import { OPEN_REPORT_STATUSES } from '@/lib/moderation/types';
+import { REFUSAL_DECISIONS } from '@/lib/publication-state';
 import { afterPublication } from '@/lib/server/after-publication';
+import { editionMayPublish, notifyWaitingForOriginal } from '@/lib/server/edition-publish';
 import { publicationDates } from '@/lib/server/publication-dates';
+import { moveBiography, SCREENING_STATUSES } from '@/lib/server/publication-transition';
 import { runAfterResponse } from '@/lib/server/run-after-response';
 
-export const SUBMIT_THROTTLE_WINDOW_SECS = 60;
-export const SUBMIT_THROTTLE_MAX = 3;
-
-/** Azioni distinte per `check_and_record_submit_attempt` (non si consumano a vicenda). */
-export type SubmitThrottleAction =
-  | 'review_submit'
-  | 'approve_final_pdf'
-  | 'approve_text'
-  | 'preprint_check'
-  | 'moderation_resubmit'
-  | 'record_pdf_draft';
-
-export { buildServiceClient, type AnyClient } from '@/lib/server/service-client';
 import type { AnyClient } from '@/lib/server/service-client';
 
-export async function checkPerUserThrottle(
-  supabase: AnyClient,
-  userId: string,
-  action: SubmitThrottleAction = 'review_submit'
-): Promise<boolean> {
-  const { data, error } = await supabase.rpc('check_and_record_submit_attempt', {
-    p_user_id: userId,
-    p_window_secs: SUBMIT_THROTTLE_WINDOW_SECS,
-    p_max_attempts: SUBMIT_THROTTLE_MAX,
-    p_action: action,
-  });
-  if (error) {
-    console.error('[review-submit-pipeline] Throttle RPC error:', error);
-    return true;
-  }
-  return data === true;
-}
-
-interface RejectedPassage {
-  section_key: string;
-  ai_reason: string;
-}
-
-interface PreviousRejectionReport {
-  id: string;
-  rejectedPassages: RejectedPassage[];
-}
-
-async function fetchPreviousRejectionReport(
-  supabase: AnyClient,
-  biographyId: string
-): Promise<PreviousRejectionReport | null> {
-  const { data: report } = await supabase
-    .from('moderation_reports')
-    .select('id, moderator_notes')
-    .eq('biography_id', biographyId)
-    .eq('status', 'decided')
-    .eq('decision', 'request_edit')
-    .order('decided_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (!report?.moderator_notes) return null;
-
-  const notes = report.moderator_notes as { rejectedPassages?: RejectedPassage[] };
-  if (Array.isArray(notes.rejectedPassages) && notes.rejectedPassages.length > 0) {
-    return {
-      id: report.id as string,
-      rejectedPassages: notes.rejectedPassages,
-    };
-  }
-
-  return null;
-}
+/** `no_action` non c'è: chiude un caso senza dire né sì né no. */
+const APPROVAL_DECISIONS = ['publish', 'publish_warning'];
 
 /**
- * L'ultima decisione di una persona è stata «da correggere»? Allora la correzione la conferma una
+ * L'ultima decisione di una persona è stata un rifiuto? Allora la correzione la conferma una
  * persona: il filtro non sa che cosa era stato chiesto, e potrebbe trovare pulito un testo rifiutato
- * per un motivo che non vede, anche reinviato identico. Vale fino alla decisione successiva.
+ * per un motivo che non vede, anche reinviato identico. Vale fino alla decisione successiva, o
+ * finché un ricorso non la annulla; non importa se il caso veniva dal controllo o da un lettore.
  */
 async function fetchPendingHumanRequest(
   client: AnyClient,
@@ -117,18 +50,22 @@ async function fetchPendingHumanRequest(
 ): Promise<{ reviewerId: string | null } | null> {
   const { data, error } = await client
     .from('moderation_reports')
-    .select('decision, assigned_to, reviewed_by')
+    .select('decision, appeal_status, assigned_to, reviewed_by')
     .eq('biography_id', biographyId)
-    .eq('origin', 'screening')
     .eq('status', 'decided')
-    .in('decision', ['request_edit', 'publish'])
-    .order('decided_at', { ascending: false })
+    .in('decision', [...REFUSAL_DECISIONS, ...APPROVAL_DECISIONS])
+    .order('decided_at', { ascending: false, nullsFirst: false })
     .limit(1)
     .maybeSingle();
   // Se non si può sapere, il chiamante si ferma e il caso passa a una persona.
   if (error) throw new Error(`last_decision_failed: ${error.message}`);
-  const last = data as { decision?: string; assigned_to?: string | null; reviewed_by?: string | null } | null;
-  if (last?.decision !== 'request_edit') return null;
+  const last = data as {
+    decision: string;
+    appeal_status?: string | null;
+    assigned_to?: string | null;
+    reviewed_by?: string | null;
+  } | null;
+  if (!last || !REFUSAL_DECISIONS.includes(last.decision) || last.appeal_status === 'upheld') return null;
   return { reviewerId: last.reviewed_by ?? last.assigned_to ?? null };
 }
 
@@ -143,7 +80,7 @@ async function fetchPendingHumanRequest(
 export async function fetchOpenAiFlaggedReportForRescreen(
   supabase: AnyClient,
   biographyId: string
-): Promise<{ id: string } | null> {
+): Promise<{ id: string; reviewerId: string | null } | null> {
   const { data: bio } = await supabase
     .from('biographies')
     .select('status')
@@ -157,9 +94,9 @@ export async function fetchOpenAiFlaggedReportForRescreen(
 
   const { data: report } = await supabase
     .from('moderation_reports')
-    .select('id, origin, ai_analysis')
+    .select('id, origin, ai_analysis, assigned_to')
     .eq('biography_id', biographyId)
-    .in('status', ['unassigned', 'assigned', 'in_review'])
+    .in('status', [...OPEN_REPORT_STATUSES])
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -168,15 +105,11 @@ export async function fetchOpenAiFlaggedReportForRescreen(
 
   const raw = (report.ai_analysis as { flagged_passages?: unknown } | null)?.flagged_passages;
   const hasFlagged = Array.isArray(raw) && raw.length > 0;
-  if (hasFlagged) {
-    return { id: report.id as string };
-  }
-
-  if ((report as { origin?: string }).origin === 'screening') {
-    return { id: report.id as string };
-  }
-
-  return null;
+  if (!hasFlagged && (report as { origin?: string }).origin !== 'screening') return null;
+  return {
+    id: report.id as string,
+    reviewerId: (report as { assigned_to?: string | null }).assigned_to ?? null,
+  };
 }
 
 /**
@@ -193,32 +126,11 @@ export async function fetchBiographyContent(
   return fetchScreeningPublicText(supabase, biographyId, 'publication');
 }
 
-/** @deprecated Alias: il controllo finale è `runPreprintCheck` / `PreprintFeedback`. */
-export type DraftAiSuggestion = PreprintSuggestion;
-/** @deprecated Alias: il controllo finale è `runPreprintCheck` / `PreprintFeedback`. */
-export type DraftAiRedFlag = PreprintRedFlag;
-/** @deprecated Alias: il controllo finale è `runPreprintCheck` / `PreprintFeedback`. */
-export type DraftAiFeedback = PreprintFeedback;
-
-export async function generateAndStoreExports(supabase: AnyClient, biographyId: string): Promise<void> {
-  try {
-    const { generateAndStorePermanenceTextExports } = await import(
-      '@/lib/server/permanence-stored-exports'
-    );
-    await generateAndStorePermanenceTextExports(supabase, biographyId);
-  } catch (err) {
-    console.error('[review-submit-pipeline] Auto-export failed (non-blocking):', err);
-  }
-}
-
-async function fetchBiographyStatus(supabase: AnyClient, biographyId: string): Promise<string | null> {
-  const { data } = await supabase.from('biographies').select('status').eq('id', biographyId).maybeSingle();
-  return (data as any)?.status ?? null;
-}
-
 export type ReviewSubmitPipelineResult =
   | { result: 'published'; screeningStatus: 'passed'; isRescreen: boolean }
-  | { result: 'held_for_original'; screeningStatus: 'passed'; isRescreen: boolean }
+  | { result: 'held_for_original'; returnedTo: 'draft' | 'final_version'; screeningStatus: 'passed'; isRescreen: boolean }
+  /** Durante il controllo lo staff ha spostato la scheda: resta dov'è, senza casi né avvisi. */
+  | { result: 'status_changed'; isRescreen: boolean }
   | { result: 'author_check'; returnedTo: 'draft' | 'final_version'; isRescreen: boolean; flagCount: number }
   | {
       result: 'under_review';
@@ -241,7 +153,6 @@ interface ManualReviewArgs {
   biographyId: string;
   authorId: string;
   contentLanguage: string;
-  priorStatus: string | null;
   previousReviewerId: string | null;
   previousReportId: string | null;
   isRescreen: boolean;
@@ -316,7 +227,8 @@ export async function openScreeningReport(args: {
     await serviceClient
       .from('moderation_reports')
       .update({ status: 'decided', decision: 'no_action', decided_at: new Date().toISOString() })
-      .eq('id', args.previousReportId);
+      .eq('id', args.previousReportId)
+      .in('status', [...OPEN_REPORT_STATUSES]);
   }
 
   if (reviewerId) {
@@ -360,11 +272,11 @@ async function routeToManualReview(args: ManualReviewArgs): Promise<ReviewSubmit
     });
   }
 
-  const patch: Record<string, unknown> = { ai_screening_status: args.aiScreeningStatus };
-  if (args.priorStatus === 'locked_pending_screening') {
-    patch.status = 'under_review';
-  }
-  await serviceClient.from('biographies').update(patch).eq('id', biographyId);
+  const moved = await moveBiography(serviceClient, biographyId, SCREENING_STATUSES, {
+    status: 'under_review',
+    ai_screening_status: args.aiScreeningStatus,
+  });
+  if (!moved) return { result: 'status_changed', isRescreen: args.isRescreen };
 
   await openScreeningReport({
     serviceClient,
@@ -413,7 +325,7 @@ export async function routeScreeningFailureToManualReview(
       .update({ ai_screening_status: 'ai_error' })
       .eq('id', biographyId)
       .eq('ai_screening_status', 'pending')
-      .in('status', ['under_review', 'locked_pending_screening'])
+      .in('status', [...SCREENING_STATUSES])
       .select('id, status, user_id, record_language_tag');
 
     const rows = (Array.isArray(claimed) ? claimed : claimed ? [claimed] : []) as Array<{
@@ -622,16 +534,15 @@ async function returnToAuthor(
     row?.status === 'locked_pending_screening' && final.length >= 50 && final === (row?.content_freeflow?.trim() ?? '')
       ? 'final_version'
       : 'draft';
-  const { data: updated, error } = await client
-    .from('biographies')
-    .update({ status: returnedTo, ai_screening_status: null })
-    .eq('id', biographyId)
-    .in('status', ['under_review', 'locked_pending_screening'])
-    .select('id')
-    .maybeSingle();
-  if (error) throw new Error(`return_to_author_failed: ${error.message}`);
-  return updated ? returnedTo : null;
+  const moved = await moveBiography(client, biographyId, SCREENING_STATUSES, {
+    status: returnedTo,
+    ai_screening_status: null,
+  });
+  return moved ? returnedTo : null;
 }
+
+/** Esito scritto nel registro quando la pubblicazione trova la scheda già spostata da qualcuno. */
+const STATUS_CHANGED = 'status_changed';
 
 /**
  * Runs AI screening and applies biography / moderation side-effects.
@@ -641,28 +552,6 @@ export async function runReviewSubmitScreening(
   serviceClient: AnyClient,
   biographyId: string
 ): Promise<ReviewSubmitPipelineResult> {
-  const moderatorRejection = await fetchPreviousRejectionReport(serviceClient, biographyId);
-  const aiRescreen = !moderatorRejection
-    ? await fetchOpenAiFlaggedReportForRescreen(serviceClient, biographyId)
-    : null;
-
-  // Un nuovo screening chiude il rapporto precedente (vale per il testo intero).
-  const previousReportId: string | null = moderatorRejection?.id ?? aiRescreen?.id ?? null;
-  const isRescreen = previousReportId !== null;
-
-  let previousReviewerId: string | null = null;
-  if (previousReportId) {
-    const { data: prevReport } = await serviceClient
-      .from('moderation_reports')
-      .select('assigned_to')
-      .eq('id', previousReportId)
-      .maybeSingle();
-    previousReviewerId = (prevReport as { assigned_to?: string } | null)?.assigned_to ?? null;
-  }
-
-  const humanRequest = await fetchPendingHumanRequest(serviceClient, biographyId);
-  previousReviewerId = previousReviewerId ?? humanRequest?.reviewerId ?? null;
-
   const {
     authorId,
     contentLanguage,
@@ -676,19 +565,28 @@ export async function runReviewSubmitScreening(
     photosKey,
   } = await runScreeningPass(serviceClient, biographyId);
 
-  const priorStatus = await fetchBiographyStatus(serviceClient, biographyId);
+  // Dopo l'esame, che dura minuti: un rifiuto arrivato nel frattempo deve contare, anche se l'autore ha già
+  // reinviato lo stesso testo. Si chiude solo un caso ancora aperto: quelli già decisi restano come sono.
+  const openReport = await fetchOpenAiFlaggedReportForRescreen(serviceClient, biographyId);
+  const humanRequest = await fetchPendingHumanRequest(serviceClient, biographyId);
+  const previousReportId = openReport?.id ?? null;
+  const previousReviewerId = openReport?.reviewerId ?? humanRequest?.reviewerId ?? null;
+  const isRescreen = openReport !== null || humanRequest !== null;
+
   const flaggedPassages = reportPassages(passages);
+  const manualReview = {
+    serviceClient,
+    biographyId,
+    authorId,
+    contentLanguage,
+    previousReviewerId,
+    previousReportId,
+    isRescreen,
+  };
 
   if (screening.aiError) {
     return routeToManualReview({
-      serviceClient,
-      biographyId,
-      authorId,
-      contentLanguage,
-      priorStatus,
-      previousReviewerId,
-      previousReportId,
-      isRescreen,
+      ...manualReview,
       aiScreeningStatus: screening.parseError ? 'parse_error' : 'ai_error',
       reportDescription: 'AI screening failed — routed to manual review',
       reportSummary: 'AI screening could not complete. Manual review required.',
@@ -700,14 +598,7 @@ export async function runReviewSubmitScreening(
 
   if (photos.unexamined.length > 0) {
     return routeToManualReview({
-      serviceClient,
-      biographyId,
-      authorId,
-      contentLanguage,
-      priorStatus,
-      previousReviewerId,
-      previousReportId,
-      isRescreen,
+      ...manualReview,
       aiScreeningStatus: 'ai_error',
       reportDescription: 'Some photos were not examined — routed to manual review',
       reportSummary: `The automatic check could not examine ${photos.unexamined.length} photo(s): ${photos.unexamined.join(', ')}. A person must look at all the photos.`,
@@ -720,14 +611,7 @@ export async function runReviewSubmitScreening(
   if (passages.length === 0 && !humanRequest) {
     const textChanged = (message: string) =>
       routeToManualReview({
-        serviceClient,
-        biographyId,
-        authorId,
-        contentLanguage,
-        priorStatus,
-        previousReviewerId,
-        previousReportId,
-        isRescreen,
+        ...manualReview,
         aiScreeningStatus: 'pending',
         reportDescription: 'Text changed during screening — routed to manual review',
         reportSummary: message,
@@ -744,14 +628,7 @@ export async function runReviewSubmitScreening(
     // saltato o conteggio incoerente) è uno screening incompleto → coda umana.
     if (examinedChars < sourceChars) {
       return routeToManualReview({
-        serviceClient,
-        biographyId,
-        authorId,
-        contentLanguage,
-        priorStatus,
-        previousReviewerId,
-        previousReportId,
-        isRescreen,
+        ...manualReview,
         aiScreeningStatus: 'pending',
         reportDescription: 'Incomplete screening — routed to manual review',
         reportSummary: `Screening covered ${examinedChars} of ${sourceChars} characters; automatic publication requires every character to have been examined. A person must review the whole text.`,
@@ -773,23 +650,25 @@ export async function runReviewSubmitScreening(
 
     const { data: priorBio } = await serviceClient
       .from('biographies')
-      .select('translation_of, is_frozen')
+      .select('status, translation_of, is_frozen, final_version')
       .eq('id', biographyId)
       .maybeSingle();
-    const prior = priorBio as { translation_of?: string | null; is_frozen?: boolean | null } | null;
+    const prior = priorBio as {
+      status?: string;
+      translation_of?: string | null;
+      is_frozen?: boolean | null;
+      final_version?: string | null;
+    } | null;
     const translationOf = prior?.translation_of || null;
+    // Già spostata da qualcuno: niente identificativo UM, che è permanente, e niente pubblicazione.
+    if (!(SCREENING_STATUSES as readonly string[]).includes(prior?.status ?? '')) {
+      return { result: 'status_changed', isRescreen };
+    }
 
     // Lo staff può bloccarla mentre il controllo automatico lavora: allora decide una persona.
     if (prior?.is_frozen) {
       return routeToManualReview({
-        serviceClient,
-        biographyId,
-        authorId,
-        contentLanguage,
-        priorStatus,
-        previousReviewerId,
-        previousReportId,
-        isRescreen,
+        ...manualReview,
         aiScreeningStatus: 'pending',
         reportDescription: 'Frozen during screening — routed to manual review',
         reportSummary: 'Staff froze this biography while the automatic check was running, so it was not published. A person must decide.',
@@ -799,7 +678,6 @@ export async function runReviewSubmitScreening(
     }
 
     if (translationOf) {
-      const { editionMayPublish } = await import('@/lib/server/edition-publish');
       const { data: original } = await serviceClient
         .from('biographies')
         .select('status')
@@ -809,21 +687,15 @@ export async function runReviewSubmitScreening(
         translationOf,
         originalStatus: (original as { status?: string } | null)?.status ?? null,
       })) {
-        const { data: held, error: holdError } = await serviceClient
-          .from('biographies')
-          .update({ status: 'final_version', ai_screening_status: null })
-          .eq('id', biographyId)
-          .eq('status', 'locked_pending_screening')
-          .select('id')
-          .maybeSingle();
-        if (holdError) throw new Error(`hold_for_original_failed: ${holdError.message}`);
-        if (held) {
-          return {
-            result: 'held_for_original',
-            screeningStatus: 'passed',
-            isRescreen,
-          };
-        }
+        // Le vecchie schede a sezioni non hanno la versione finale: tornano alla scrittura.
+        const returnedTo = prior?.final_version?.trim() ? 'final_version' : 'draft';
+        const held = await moveBiography(serviceClient, biographyId, SCREENING_STATUSES, {
+          status: returnedTo,
+          ai_screening_status: null,
+        });
+        if (!held) return { result: 'status_changed', isRescreen };
+        await notifyWaitingForOriginal(serviceClient, { userId: authorId, biographyId });
+        return { result: 'held_for_original', returnedTo, screeningStatus: 'passed', isRescreen };
       }
     } else {
       const { ensureUmIdFor } = await import('@/lib/server/um-id-registry');
@@ -838,15 +710,11 @@ export async function runReviewSubmitScreening(
     const published = await gatedPublish(
       serviceClient,
       { biographyId, mode: 'auto', actorId: null, expectedFingerprint: examinedFingerprint },
-      async () => {
-        const { error: publishError } = await serviceClient
-          .from('biographies')
-          .update(publishPatch)
-          .eq('id', biographyId);
-        return publishError ? publishError.message : null;
-      }
+      async () =>
+        (await moveBiography(serviceClient, biographyId, SCREENING_STATUSES, publishPatch)) ? null : STATUS_CHANGED
     );
     if (!published.ok && published.blocked) return textChanged(published.message);
+    if (!published.ok && published.error === STATUS_CHANGED) return { result: 'status_changed', isRescreen };
     if (!published.ok) {
       // Pubblicazione non riuscita (per esempio attesa fra capitoli): niente notifiche,
       // niente cancellazione della memoria di Echo, niente risposta "pubblicata".
@@ -858,7 +726,7 @@ export async function runReviewSubmitScreening(
 
     await clearAuthorCheck(serviceClient, biographyId);
 
-    if (isRescreen && previousReportId) {
+    if (previousReportId) {
       await serviceClient
         .from('moderation_reports')
         .update({
@@ -866,7 +734,8 @@ export async function runReviewSubmitScreening(
           decision: 'publish',
           decided_at: new Date().toISOString(),
         })
-        .eq('id', previousReportId);
+        .eq('id', previousReportId)
+        .in('status', [...OPEN_REPORT_STATUSES]);
     }
 
     await notifyAuthorPublicationEmail({
@@ -887,7 +756,7 @@ export async function runReviewSubmitScreening(
   }
 
   const previousRounds = (await readAuthorCheck(serviceClient, biographyId))?.rounds ?? 0;
-  if (canReturnToAuthor({ passages: flaggedPassages, overallSeverity, humanCaseExists: isRescreen || humanRequest !== null, previousRounds })) {
+  if (canReturnToAuthor({ passages: flaggedPassages, overallSeverity, humanCaseExists: isRescreen, previousRounds })) {
     await saveAuthorCheck(serviceClient, biographyId, {
       fingerprint: examinedFingerprint,
       photosKey,
@@ -908,11 +777,11 @@ export async function runReviewSubmitScreening(
     }
   }
 
-  const flaggedPatch: Record<string, unknown> = { ai_screening_status: 'flagged' };
-  if (priorStatus === 'locked_pending_screening') {
-    flaggedPatch.status = 'under_review';
-  }
-  await serviceClient.from('biographies').update(flaggedPatch).eq('id', biographyId);
+  const flagged = await moveBiography(serviceClient, biographyId, SCREENING_STATUSES, {
+    status: 'under_review',
+    ai_screening_status: 'flagged',
+  });
+  if (!flagged) return { result: 'status_changed', isRescreen };
 
   await openScreeningReport({
     serviceClient,
@@ -937,5 +806,3 @@ export async function runReviewSubmitScreening(
     screeningDetail: 'flagged',
   };
 }
-
-export { STAFF_ROLES };

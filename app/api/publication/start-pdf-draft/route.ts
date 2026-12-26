@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
     }
 
     const now = new Date().toISOString();
-    const { error: updErr } = await dbClient
+    const { data: started, error: updErr } = await dbClient
       .from('biographies')
       .update({
         status: 'pdf_draft',
@@ -87,12 +87,16 @@ export async function POST(req: NextRequest) {
         pdf_draft_iteration: null,
         draft_ai_feedback: null,
       })
-      .eq('id', biographyId);
+      .eq('id', biographyId)
+      .eq('status', 'final_version')
+      .select('id')
+      .maybeSingle();
 
     if (updErr) {
       console.error('[start-pdf-draft] update error:', updErr);
       return NextResponse.json({ error: 'Update failed' }, { status: 500 });
     }
+    if (!started) return NextResponse.json({ error: 'invalid_status' }, { status: 409 });
 
     return NextResponse.json({ ok: true, status: 'pdf_draft', pdf_draft_started_at: now });
   } catch (err) {

@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
-import { supabase } from '@/lib/supabase';
+import { fetchWithAgentAuth } from '@/lib/auth-token';
+import { EMAIL_REPORT_TYPES, type ReportType } from '@/lib/moderation/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,19 +22,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
-
-const TYPES = [
-  'living_person',
-  'illegal_content',
-  'right_to_oblivion',
-  'sensitive_personal_data',
-  'defamation',
-  'copyright',
-  'impersonation',
-  'other',
-  'level1_content',
-] as const;
+import { toast } from 'sonner';
+import { reportTypeLabel } from './ReportTypeBadge';
 
 interface EmailChannelReportDialogProps {
   open: boolean;
@@ -43,37 +33,19 @@ interface EmailChannelReportDialogProps {
 
 export function EmailChannelReportDialog({ open, onOpenChange, onCreated }: EmailChannelReportDialogProps) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const [biographyId, setBiographyId] = useState('');
   const [reporterName, setReporterName] = useState('');
   const [reporterEmail, setReporterEmail] = useState('');
-  const [reportType, setReportType] = useState<string>('living_person');
+  const [reportType, setReportType] = useState<ReportType>('living_person');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  const labels: Record<string, string> = {
-    living_person: t.admin.typeLivingPerson,
-    illegal_content: t.admin.typeIllegalContent,
-    right_to_oblivion: t.admin.typeRightToOblivion,
-    sensitive_personal_data: t.admin.typeSensitivePersonalData,
-    defamation: t.admin.typeDefamation,
-    copyright: t.admin.typeCopyright,
-    impersonation: t.admin.typeImpersonation,
-    other: t.admin.typeOther,
-    level1_content: t.admin.typeLevel1,
-  };
 
   async function submit() {
     setSubmitting(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error('no_session');
-      const res = await fetch('/api/admin/moderation/email-report', {
+      const res = await fetchWithAgentAuth('/api/admin/moderation/email-report', {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           biographyId: biographyId.trim(),
           reportType,
@@ -83,7 +55,7 @@ export function EmailChannelReportDialog({ open, onOpenChange, onCreated }: Emai
         }),
       });
       if (!res.ok) throw new Error('failed');
-      toast({ title: t.admin.emailReportSuccess });
+      toast.success(t.admin.emailReportSuccess);
       setBiographyId('');
       setReporterName('');
       setReporterEmail('');
@@ -91,7 +63,7 @@ export function EmailChannelReportDialog({ open, onOpenChange, onCreated }: Emai
       onOpenChange(false);
       onCreated();
     } catch {
-      toast({ title: t.admin.emailReportError, variant: 'destructive' });
+      toast.error(t.admin.emailReportError);
     } finally {
       setSubmitting(false);
     }
@@ -118,14 +90,14 @@ export function EmailChannelReportDialog({ open, onOpenChange, onCreated }: Emai
             <Input id="email-report-email" type="email" value={reporterEmail} onChange={(e) => setReporterEmail(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label>{t.admin.filterType}</Label>
-            <Select value={reportType} onValueChange={setReportType}>
-              <SelectTrigger>
+            <Label htmlFor="email-report-type">{t.admin.filterType}</Label>
+            <Select value={reportType} onValueChange={(value) => setReportType(value as ReportType)}>
+              <SelectTrigger id="email-report-type">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {TYPES.map((type) => (
-                  <SelectItem key={type} value={type}>{labels[type]}</SelectItem>
+                {EMAIL_REPORT_TYPES.map((type) => (
+                  <SelectItem key={type} value={type}>{reportTypeLabel(type, t)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

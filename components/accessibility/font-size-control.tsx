@@ -4,10 +4,9 @@ import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { fontSizeMap, type FontSize } from '@/lib/font-size';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
-
-type FontSize = 'small' | 'normal' | 'large' | 'extra-large';
 
 interface FontSizeControlProps {
   currentSize: FontSize;
@@ -16,13 +15,6 @@ interface FontSizeControlProps {
 }
 
 const fontSizeSteps: FontSize[] = ['small', 'normal', 'large', 'extra-large'];
-
-const fontSizeMap: Record<FontSize, string> = {
-  'small': '90%',
-  'normal': '100%',
-  'large': '115%',
-  'extra-large': '130%',
-};
 
 export function FontSizeControl({ currentSize, onSizeChange, userId }: FontSizeControlProps) {
   const { t } = useTranslation();
@@ -79,6 +71,3 @@ export function FontSizeControl({ currentSize, onSizeChange, userId }: FontSizeC
     </div>
   );
 }
-
-export { fontSizeMap };
-export type { FontSize };

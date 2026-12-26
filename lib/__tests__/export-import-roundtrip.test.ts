@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { storedToPlainText } from '@/lib/archive-markdown';
-import { buildBiographyDocxBuffer, buildBiographyTxtContent } from '@/lib/export-utils';
+import { buildPermanencePlainText } from '@/lib/permanence-text-export';
 import { parseTextFiles } from '@/lib/text-import-parser';
+import { WORD_BIOGRAPHY, wordOf } from './helpers/word-export';
 
 // Nel browser mammoth legge un ArrayBuffer; la versione per Node vuole un Buffer. Stessa lettura.
 vi.mock('mammoth', async () => {
@@ -38,13 +39,13 @@ function textOf(parsed: Awaited<ReturnType<typeof parseTextFiles>>): string {
 }
 
 async function viaDocx(content: string): Promise<string> {
-  const buffer = await buildBiographyDocxBuffer('Titolo', 'Autore', '2026-01-01', [{ title: 'Capitolo', content }]);
+  const buffer = await wordOf(content);
   const parsed = await parseTextFiles([new File([new Uint8Array(buffer)], 'prova.docx')], 'it');
   return textOf(parsed);
 }
 
 async function viaTxt(content: string): Promise<string> {
-  const txt = buildBiographyTxtContent('Titolo', 'Autore', '2026-01-01', [{ title: 'Capitolo', content }]);
+  const txt = buildPermanencePlainText({ ...WORD_BIOGRAPHY, record_language_tag: 'it', content_freeflow: content } as never, []);
   const parsed = await parseTextFiles([new File([txt], 'prova.txt')], 'it');
   return textOf(parsed);
 }

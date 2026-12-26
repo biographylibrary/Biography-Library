@@ -73,7 +73,8 @@ export function RichTextEditor({
     const ok = !stored.trim() || editorLoadMatchesStored(stored, instance);
     loadBlockedRef.current = !ok;
     setLoadBlocked(!ok);
-    instance.setEditable(ok && !isPublished);
+    // `false`: bloccare o sbloccare il foglio non è una modifica del testo e non deve farlo salvare.
+    instance.setEditable(ok && !isPublished, false);
     return ok;
   };
 
@@ -193,7 +194,7 @@ export function RichTextEditor({
 
   useEffect(() => {
     if (!editor) return;
-    editor.setEditable(!loadBlocked && !isPublished);
+    editor.setEditable(!loadBlocked && !isPublished, false);
   }, [editor, isPublished, loadBlocked]);
 
   useEffect(() => {

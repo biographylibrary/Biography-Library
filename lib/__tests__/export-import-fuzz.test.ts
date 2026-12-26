@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { storedToPlainText } from '@/lib/archive-markdown';
-import { buildBiographyDocxBuffer } from '@/lib/export-utils';
 import { parseTextFiles } from '@/lib/text-import-parser';
 import { installDomShims, savedTextsOfJourney } from './helpers/author-journey';
+import { wordOf } from './helpers/word-export';
 
 // Nel browser mammoth legge un ArrayBuffer; la versione per Node vuole un Buffer. Stessa lettura.
 vi.mock('mammoth', async () => {
@@ -27,7 +27,7 @@ describe('Word: dal testo salvato al file e ritorno', () => {
     const SEEDS = Number(process.env.FUZZ_SEEDS ?? 40);
     for (let seed = 1; seed <= SEEDS; seed++) {
       for (const saved of savedTextsOfJourney(seed).slice(-2)) {
-        const buffer = await buildBiographyDocxBuffer('T', 'A', '2026-01-01', [{ title: 'S', content: saved }]);
+        const buffer = await wordOf(saved);
         // jsdom non sa leggere un File come ArrayBuffer: si passa un file finto con gli stessi tre campi.
         const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
         const file = { name: 'x.docx', size: buffer.byteLength, arrayBuffer: async () => arrayBuffer } as unknown as File;

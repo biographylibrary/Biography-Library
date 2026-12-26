@@ -6,11 +6,7 @@ export type EchoIcebreakerPoolSet = {
 };
 
 export type EchoIcebreakerPoolsByContext = {
-  hubOnboarding: EchoIcebreakerPoolSet;
-  hub: EchoIcebreakerPoolSet;
-  editorSections: EchoIcebreakerPoolSet;
   editorFreeflow: EchoIcebreakerPoolSet;
-  publication: EchoIcebreakerPoolSet;
   nudge: EchoIcebreakerPoolSet;
 };
 
@@ -27,7 +23,7 @@ const it: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 
 **Cosa puoi chiedermi**
 - **Scrivere** — idee, domande per tirare fuori ricordi, bozze di testo (le inserisci tu dopo averle lette)
-- **Capitoli** — quali hai completato, segnare o riaprire un capitolo, leggere cosa hai già scritto
+- **Capitoli** — leggere cosa hai già scritto, proporre un titolo o un ordine
 - **Strumenti dell'app** — import ed export, foto, struttura del libro, note
 - **Pubblicazione** — revisione finale, bozze PDF, stato della tua biografia
 - **Orientamento** — come funziona l'app, cosa fare dopo, riassunto di quello che abbiamo detto
@@ -49,7 +45,6 @@ const it: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 **I miei paletti**
 - **Non invento fatti** sulla tua vita: lavoro solo su quello che mi racconti
 - Le **bozze** le preparo io, ma **tu decidi** se inserirle nell'editor
-- Per azioni importanti (es. segnare un titolo di capitolo) ti chiedo conferma
 - Se non so qualcosa sull'app, te lo dico — non indovino
 
 **Uso etico e privacy**
@@ -58,84 +53,13 @@ const it: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 - Non esponiamo la tua biografia oltre le **impostazioni di privacy** che scegli tu
 - L'elaborazione AI è **temporanea** e finalizzata solo ad assisterti nella scrittura
 
-**Tutto in Svizzera**
-- I dati sono ospitati **in Svizzera** e non escono dalla giurisdizione svizzera
-- Anche l'elaborazione AI avviene tramite infrastruttura **residente in Svizzera** (Infomaniak)
+**I dati in Svizzera**
+- I dati sono ospitati **in Svizzera**
+- Anche l'aiuto alla scrittura passa da un'infrastruttura **residente in Svizzera** (Infomaniak); solo le risposte a voce possono essere generate nell'Unione europea
 - Biography Library è ospitata in **Svizzera** — vedi Privacy e Termini per i dettagli
 
 Chiedimi quello che ti serve — quando vuoi rivedere questa guida, clicca «Come usare questa AI» in fondo ai suggerimenti.`,
   pools: {
-    hubOnboarding: {
-      writing: [
-        'Come inizio a scrivere la mia biografia?',
-        'Come segno un titolo di capitolo?',
-        'Ho già del testo scritto — da dove comincio?',
-        'Il foglio è vuoto: da dove comincio?',
-        'Non so da quale periodo della vita partire — mi aiuti?',
-      ],
-      capabilities: [
-        'Cosa puoi fare per me in questa app?',
-        'In cosa puoi aiutarmi oltre alla scrittura?',
-        'Puoi aiutarmi a scegliere la lingua dell\'app?',
-        'Come completo la configurazione iniziale?',
-        'Cosa succede dopo la registrazione?',
-        'Come funziona l\'app da zero?',
-        'Posso importare un documento che ho già scritto?',
-        'Come cambio titolo o privacy della biografia?',
-        'Quanti account mi servono per più biografie in famiglia?',
-      ],
-    },
-    hub: {
-      writing: [
-        'Come riprendo una biografia in corso?',
-        'Da dove riparto se sono fermo da tempo?',
-        'Come scelgo su quale capitolo concentrarmi?',
-        'Ho un ricordo ma non so come metterlo in ordine — mi aiuti?',
-      ],
-      capabilities: [
-        'Cosa puoi fare per me in questa app?',
-        'In cosa puoi aiutarmi?',
-        'Come funziona l\'app?',
-        'Posso importare un documento Word?',
-        'Come segno un titolo di capitolo?',
-        'Come esporto la biografia in PDF?',
-        'Come funziona la revisione e la pubblicazione?',
-        'Dove trovo le mie biografie in corso?',
-        'Quanti account mi servono per più biografie in famiglia?',
-      ],
-    },
-    editorSections: {
-      writing: [
-        'Da dove comincio con «{section}»?',
-        'Quali domande dovrei farmi per «{section}»?',
-        'Ho un ricordo ma non so come metterlo in ordine — mi aiuti?',
-        'Puoi proporti una bozza per «{section}»?',
-        'Quali dettagli rendono viva la sezione «{section}»?',
-        'Come posso dare più ritmo al testo di «{section}»?',
-        'Ho solo frammenti sparsi su «{section}» — come li unisco?',
-        'Il testo di «{section}» è troppo lungo — come lo accorcio senza perdere il senso?',
-        'Come collego «{section}» al capitolo successivo?',
-        'Mi fai domande per tirare fuori altri ricordi su «{section}»?',
-      ],
-      capabilities: [
-        'Cosa posso chiederti oltre a scrivere questo capitolo?',
-        'Segna «{section}» come completa',
-        'Riapri «{section}» per modificarla',
-        'Quali capitoli ho già completato?',
-        'Leggi cosa ho scritto in un altro capitolo',
-        'Come segno un titolo di capitolo?',
-        'Come importo un documento Word?',
-        'Come esporto la biografia in PDF?',
-        'Come aggiungo foto a un capitolo?',
-        'A cosa serve la struttura del libro?',
-        'Come funzionano note e promemoria?',
-        'Posso registrare i ricordi a voce?',
-        'Come funziona la revisione e pubblicazione?',
-        'Come cambio la privacy della biografia?',
-        'Qual è lo stato della mia pubblicazione?',
-        'Puoi riassumere quello che abbiamo discusso?',
-      ],
-    },
     editorFreeflow: {
       writing: [
         'Come organizzo il testo in capitoli?',
@@ -162,25 +86,6 @@ Chiedimi quello che ti serve — quando vuoi rivedere questa guida, clicca «Com
         'Puoi riassumere quello che abbiamo discusso?',
       ],
     },
-    publication: {
-      writing: [
-        'Cosa devo controllare nel testo prima di pubblicare?',
-        'Il testo è pronto per la revisione finale?',
-        'Ci sono parti del testo che dovrei migliorare prima della pubblicazione?',
-      ],
-      capabilities: [
-        'Come funziona la revisione finale?',
-        'Cosa succede dopo l\'approvazione?',
-        'Posso ancora modificare il testo prima di pubblicare?',
-        'Qual è lo stato della mia pubblicazione?',
-        'Cos\'è la bozza PDF e quante ne posso fare?',
-        'Cosa succede se la revisione AI trova problemi?',
-        'Come torno a modificare il testo dopo la revisione?',
-        'Come esporto in PDF?',
-        'Cosa significa «versione finale»?',
-        'Quando posso pubblicare la biografia?',
-      ],
-    },
     nudge: {
       writing: [
         'Hai altre idee su cosa scrivere adesso?',
@@ -194,7 +99,6 @@ Chiedimi quello che ti serve — quando vuoi rivedere questa guida, clicca «Com
         'Come esporto in PDF?',
         'Puoi riassumere quello che abbiamo discusso?',
         'Quali funzioni dell\'app puoi spiegarmi?',
-        'Quali capitoli ho già completato?',
         'Come funziona la revisione e pubblicazione?',
         'Come importo o esporto testo?',
       ],
@@ -209,7 +113,7 @@ const en: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 
 **What you can ask me**
 - **Writing** — ideas, questions to draw out memories, draft text (you insert it after reading)
-- **Chapters** — which you've completed, mark or reopen a chapter, read what you've already written
+- **Chapters** — read what you've already written, suggest a title or an order
 - **App tools** — import and export, photos, book structure, notes
 - **Publication** — final review, PDF drafts, your biography's status
 - **Orientation** — how the app works, what to do next, a summary of our conversation
@@ -231,7 +135,6 @@ const en: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 **My boundaries**
 - I **don't invent facts** about your life: I work only from what you tell me
 - I prepare **drafts**, but **you decide** whether to insert them in the editor
-- For important actions (e.g. marking a chapter title) I ask for confirmation
 - If I don't know something about the app, I'll say so — I won't guess
 
 **Ethics and privacy**
@@ -241,83 +144,12 @@ const en: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 - AI processing is **temporary** and only to assist your writing
 
 **Everything in Switzerland**
-- Data is hosted **in Switzerland** and never leaves Swiss jurisdiction
-- AI processing also runs on infrastructure **resident in Switzerland** (Infomaniak)
+- Data is hosted **in Switzerland**
+- Writing help also runs on infrastructure **resident in Switzerland** (Infomaniak); only spoken replies may be generated in the European Union
 - Biography Library is hosted in **Switzerland** — see Privacy and Terms for details
 
 Ask me what you need — to review this guide anytime, click «How to use this AI» at the bottom of the suggestions.`,
   pools: {
-    hubOnboarding: {
-      writing: [
-        'How do I start writing my biography?',
-        'How do I mark a chapter title?',
-        'I already have text written — where do I begin?',
-        'The page is empty: where do I start?',
-        'I don\'t know which period of life to start with — can you help?',
-      ],
-      capabilities: [
-        'What can you do for me in this app?',
-        'What can you help with besides writing?',
-        'Can you help me choose the app language?',
-        'How do I complete the initial setup?',
-        'What happens after registration?',
-        'How does the app work from scratch?',
-        'Can I import a document I\'ve already written?',
-        'How do I change the biography title or privacy?',
-        'How many accounts do I need for multiple family biographies?',
-      ],
-    },
-    hub: {
-      writing: [
-        'How do I resume a biography in progress?',
-        'Where do I pick up if I\'ve been away for a while?',
-        'How do I choose which chapter to focus on?',
-        'I have a memory but don\'t know how to order it — can you help?',
-      ],
-      capabilities: [
-        'What can you do for me in this app?',
-        'What can you help me with?',
-        'How does the app work?',
-        'Can I import a Word document?',
-        'How do I mark a chapter title?',
-        'How do I export the biography to PDF?',
-        'How do review and publication work?',
-        'Where do I find my biographies in progress?',
-        'How many accounts do I need for multiple family biographies?',
-      ],
-    },
-    editorSections: {
-      writing: [
-        'Where should I begin with «{section}»?',
-        'What questions should I ask myself for «{section}»?',
-        'I have a memory but don\'t know how to order it — can you help?',
-        'Can you suggest a draft for «{section}»?',
-        'What details make «{section}» come alive?',
-        'How can I give more rhythm to the text in «{section}»?',
-        'I only have scattered fragments about «{section}» — how do I join them?',
-        'The text in «{section}» is too long — how do I shorten it without losing meaning?',
-        'How do I connect «{section}» to the next chapter?',
-        'Can you ask me questions to bring out more memories about «{section}»?',
-      ],
-      capabilities: [
-        'What can I ask you besides writing this chapter?',
-        'Mark «{section}» as complete',
-        'Reopen «{section}» so I can edit it',
-        'Which chapters have I already completed?',
-        'Read what I wrote in another chapter',
-        'How do I mark a chapter title?',
-        'How do I import a Word document?',
-        'How do I export the biography to PDF?',
-        'How do I add photos to a chapter?',
-        'What is book structure for?',
-        'How do notes and reminders work?',
-        'Can I record memories by voice?',
-        'How do review and publication work?',
-        'How do I change the biography privacy?',
-        'What is my publication status?',
-        'Can you summarize what we discussed?',
-      ],
-    },
     editorFreeflow: {
       writing: [
         'How should I organize my text into chapters?',
@@ -344,25 +176,6 @@ Ask me what you need — to review this guide anytime, click «How to use this A
         'Can you summarize what we discussed?',
       ],
     },
-    publication: {
-      writing: [
-        'What should I check in the text before publishing?',
-        'Is the text ready for final review?',
-        'Are there parts I should improve before publication?',
-      ],
-      capabilities: [
-        'How does final review work?',
-        'What happens after approval?',
-        'Can I still edit the text before publishing?',
-        'What is my publication status?',
-        'What is a PDF draft and how many can I make?',
-        'What happens if AI review finds problems?',
-        'How do I go back to editing after review?',
-        'How do I export to PDF?',
-        'What does «final version» mean?',
-        'When can I publish the biography?',
-      ],
-    },
     nudge: {
       writing: [
         'Any ideas for what to write next?',
@@ -376,7 +189,6 @@ Ask me what you need — to review this guide anytime, click «How to use this A
         'How do I export to PDF?',
         'Can you summarize what we discussed?',
         'Which app features can you explain?',
-        'Which chapters have I completed?',
         'How do review and publication work?',
         'How do I import or export text?',
       ],
@@ -391,7 +203,7 @@ const fr: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 
 **Ce que vous pouvez me demander**
 - **Écrire** — idées, questions pour faire remonter les souvenirs, brouillons (vous les insérez après lecture)
-- **Chapitres** — lesquels sont terminés, marquer ou rouvrir un chapitre, lire ce que vous avez déjà écrit
+- **Chapitres** — lire ce que vous avez déjà écrit, proposer un titre ou un ordre
 - **Outils de l'app** — import et export, photos, structure du livre, notes
 - **Publication** — relecture finale, brouillons PDF, état de votre biographie
 - **Orientation** — fonctionnement de l'app, prochaines étapes, résumé de notre échange
@@ -413,7 +225,6 @@ const fr: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 **Mes limites**
 - Je **n'invente pas de faits** sur votre vie : je travaille uniquement à partir de ce que vous me racontez
 - Je prépare des **brouillons**, mais **vous décidez** de les insérer dans l'éditeur
-- Pour les actions importantes (ex. marquer un titre de chapitre) je demande confirmation
 - Si je ne sais pas quelque chose sur l'app, je le dis — je ne devine pas
 
 **Éthique et confidentialité**
@@ -422,84 +233,13 @@ const fr: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 - Nous n'exposons pas votre biographie au-delà des **paramètres de confidentialité** que vous choisissez
 - Le traitement IA est **temporaire** et uniquement pour vous aider à écrire
 
-**Tout en Suisse**
-- Les données sont hébergées **en Suisse** et ne quittent pas la juridiction suisse
-- Le traitement IA passe aussi par une infrastructure **résidente en Suisse** (Infomaniak)
+**Les données en Suisse**
+- Les données sont hébergées **en Suisse**
+- L'aide à l'écriture passe aussi par une infrastructure **résidente en Suisse** (Infomaniak) ; seules les réponses vocales peuvent être générées dans l'Union européenne
 - Biography Library est hébergée en **Suisse** — voir Confidentialité et Conditions pour les détails
 
 Demandez-moi ce dont vous avez besoin — pour revoir ce guide, cliquez sur « Comment utiliser cette IA » en bas des suggestions.`,
   pools: {
-    hubOnboarding: {
-      writing: [
-        'Comment commencer à écrire ma biographie ?',
-        'Comment marquer un titre de chapitre ?',
-        'J\'ai déjà du texte écrit — par où commencer ?',
-        'La page est vide : par où commencer ?',
-        'Je ne sais pas par quelle période commencer — pouvez-vous m\'aider ?',
-      ],
-      capabilities: [
-        'Que pouvez-vous faire pour moi dans cette app ?',
-        'En quoi pouvez-vous m\'aider au-delà de l\'écriture ?',
-        'Pouvez-vous m\'aider à choisir la langue de l\'application ?',
-        'Comment terminer la configuration initiale ?',
-        'Que se passe-t-il après l\'inscription ?',
-        'Comment fonctionne l\'app depuis le début ?',
-        'Puis-je importer un document déjà écrit ?',
-        'Comment changer le titre ou la confidentialité de la biographie ?',
-        'Combien de comptes faut-il pour plusieurs biographies familiales ?',
-      ],
-    },
-    hub: {
-      writing: [
-        'Comment reprendre une biographie en cours ?',
-        'Par où reprendre après une pause ?',
-        'Comment choisir le chapitre sur lequel me concentrer ?',
-        'J\'ai un souvenir mais je ne sais pas comment l\'organiser — pouvez-vous m\'aider ?',
-      ],
-      capabilities: [
-        'Que pouvez-vous faire pour moi dans cette app ?',
-        'En quoi pouvez-vous m\'aider ?',
-        'Comment fonctionne l\'application ?',
-        'Puis-je importer un document Word ?',
-        'Comment marquer un titre de chapitre ?',
-        'Comment exporter la biographie en PDF ?',
-        'Comment fonctionnent la relecture et la publication ?',
-        'Où trouver mes biographies en cours ?',
-        'Combien de comptes faut-il pour plusieurs biographies familiales ?',
-      ],
-    },
-    editorSections: {
-      writing: [
-        'Par où commencer pour « {section} » ?',
-        'Quelles questions me poser pour « {section} » ?',
-        'J\'ai un souvenir mais je ne sais pas comment l\'organiser — pouvez-vous m\'aider ?',
-        'Pouvez-vous proposer un brouillon pour « {section} » ?',
-        'Quels détails rendent « {section} » vivant ?',
-        'Comment donner plus de rythme au texte de « {section} » ?',
-        'Je n\'ai que des fragments sur « {section} » — comment les relier ?',
-        'Le texte de « {section} » est trop long — comment le raccourcir ?',
-        'Comment relier « {section} » au chapitre suivant ?',
-        'Pouvez-vous me poser des questions pour faire remonter d\'autres souvenirs sur « {section} » ?',
-      ],
-      capabilities: [
-        'Que puis-je vous demander en dehors de l\'écriture de ce chapitre ?',
-        'Marquer « {section} » comme terminée',
-        'Rouvrir « {section} » pour la modifier',
-        'Quels chapitres ai-je déjà terminés ?',
-        'Lisez ce que j\'ai écrit dans un autre chapitre',
-        'Comment marquer un titre de chapitre ?',
-        'Comment importer un document Word ?',
-        'Comment exporter la biographie en PDF ?',
-        'Comment ajouter des photos à un chapitre ?',
-        'À quoi sert la structure du livre ?',
-        'Comment fonctionnent notes et rappels ?',
-        'Puis-je enregistrer des souvenirs à la voix ?',
-        'Comment fonctionnent relecture et publication ?',
-        'Comment changer la confidentialité de la biographie ?',
-        'Quel est l\'état de ma publication ?',
-        'Pouvez-vous résumer notre échange ?',
-      ],
-    },
     editorFreeflow: {
       writing: [
         'Comment organiser mon texte en chapitres ?',
@@ -526,25 +266,6 @@ Demandez-moi ce dont vous avez besoin — pour revoir ce guide, cliquez sur « C
         'Pouvez-vous résumer notre échange ?',
       ],
     },
-    publication: {
-      writing: [
-        'Que dois-je vérifier dans le texte avant de publier ?',
-        'Le texte est-il prêt pour la relecture finale ?',
-        'Y a-t-il des parties à améliorer avant publication ?',
-      ],
-      capabilities: [
-        'Comment fonctionne la relecture finale ?',
-        'Que se passe-t-il après l\'approbation ?',
-        'Puis-je encore modifier le texte avant publication ?',
-        'Quel est l\'état de ma publication ?',
-        'Qu\'est-ce qu\'un brouillon PDF et combien puis-je en faire ?',
-        'Que se passe-t-il si la relecture IA trouve des problèmes ?',
-        'Comment revenir à l\'édition après la relecture ?',
-        'Comment exporter en PDF ?',
-        'Que signifie « version finale » ?',
-        'Quand puis-je publier la biographie ?',
-      ],
-    },
     nudge: {
       writing: [
         'D\'autres idées pour la suite ?',
@@ -558,7 +279,6 @@ Demandez-moi ce dont vous avez besoin — pour revoir ce guide, cliquez sur « C
         'Comment exporter en PDF ?',
         'Pouvez-vous résumer notre échange ?',
         'Quelles fonctions de l\'app pouvez-vous expliquer ?',
-        'Quels chapitres ai-je terminés ?',
         'Comment fonctionnent relecture et publication ?',
         'Comment importer ou exporter du texte ?',
       ],
@@ -573,7 +293,7 @@ const de: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 
 **Was Sie mich fragen können**
 - **Schreiben** — Ideen, Fragen zum Erinnern, Textentwürfe (Sie fügen sie nach dem Lesen ein)
-- **Kapitel** — welche abgeschlossen sind, Kapitel markieren oder wieder öffnen, bereits Geschriebenes lesen
+- **Kapitel** — bereits Geschriebenes lesen, einen Titel oder eine Reihenfolge vorschlagen
 - **App-Funktionen** — Import und Export, Fotos, Buchstruktur, Notizen
 - **Veröffentlichung** — Endprüfung, PDF-Entwürfe, Status Ihrer Biografie
 - **Orientierung** — App-Funktion, nächste Schritte, Zusammenfassung unseres Gesprächs
@@ -595,7 +315,6 @@ const de: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 **Meine Grenzen**
 - Ich **erfinde keine Fakten** über Ihr Leben: Ich arbeite nur mit dem, was Sie mir erzählen
 - Ich bereite **Entwürfe** vor, aber **Sie entscheiden**, ob Sie sie einfügen
-- Bei wichtigen Aktionen (z. B. einen Kapiteltitel setzen) bitte ich um Bestätigung
 - Wenn ich etwas über die App nicht weiß, sage ich es — ich rate nicht
 
 **Ethik und Datenschutz**
@@ -604,84 +323,13 @@ const de: EchoGuideCopy & { pools: EchoIcebreakerPoolsByContext } = {
 - Wir zeigen Ihre Biografie nicht über die von Ihnen gewählten **Datenschutzeinstellungen** hinaus
 - Die KI-Verarbeitung ist **temporär** und dient nur Ihrer Schreibunterstützung
 
-**Alles in der Schweiz**
-- Daten werden **in der Schweiz** gehostet und verlassen die Schweizer Rechtsordnung nicht
-- Auch die KI-Verarbeitung läuft über **in der Schweiz ansässige** Infrastruktur (Infomaniak)
+**Die Daten in der Schweiz**
+- Daten werden **in der Schweiz** gehostet
+- Auch die Schreibhilfe läuft über **in der Schweiz ansässige** Infrastruktur (Infomaniak); nur gesprochene Antworten können in der Europäischen Union erzeugt werden
 - Biography Library wird **in der Schweiz** betrieben — siehe Datenschutz und AGB
 
 Fragen Sie mich, was Sie brauchen — um diese Anleitung erneut zu lesen, klicken Sie unten auf «So nutzen Sie diese KI».`,
   pools: {
-    hubOnboarding: {
-      writing: [
-        'Wie beginne ich mit meiner Biografie?',
-        'Wie setze ich einen Kapiteltitel?',
-        'Ich habe schon Text — wo fange ich an?',
-        'Die Seite ist leer: wo fange ich an?',
-        'Ich weiß nicht, mit welcher Lebensphase ich beginnen soll — können Sie helfen?',
-      ],
-      capabilities: [
-        'Was können Sie für mich in dieser App tun?',
-        'Wobei können Sie mir außer beim Schreiben helfen?',
-        'Können Sie mir bei der App-Sprache helfen?',
-        'Wie schließe ich die Ersteinrichtung ab?',
-        'Was passiert nach der Registrierung?',
-        'Wie funktioniert die App von Grund auf?',
-        'Kann ich ein bereits geschriebenes Dokument importieren?',
-        'Wie ändere ich Titel oder Datenschutz der Biografie?',
-        'Wie viele Konten brauche ich für mehrere Familien-Biografien?',
-      ],
-    },
-    hub: {
-      writing: [
-        'Wie setze ich eine begonnene Biografie fort?',
-        'Wo fange ich nach einer Pause wieder an?',
-        'Wie wähle ich das Kapitel, auf das ich mich konzentriere?',
-        'Ich habe eine Erinnerung, weiß aber nicht wie ich sie ordne — können Sie helfen?',
-      ],
-      capabilities: [
-        'Was können Sie für mich in dieser App tun?',
-        'Wobei können Sie mir helfen?',
-        'Wie funktioniert die App?',
-        'Kann ich ein Word-Dokument importieren?',
-        'Wie setze ich einen Kapiteltitel?',
-        'Wie exportiere ich die Biografie als PDF?',
-        'Wie funktionieren Prüfung und Veröffentlichung?',
-        'Wo finde ich meine laufenden Biografien?',
-        'Wie viele Konten brauche ich für mehrere Familien-Biografien?',
-      ],
-    },
-    editorSections: {
-      writing: [
-        'Wo fange ich mit «{section}» an?',
-        'Welche Fragen sollte ich mir zu «{section}» stellen?',
-        'Ich habe eine Erinnerung, weiß aber nicht wie ich sie ordne — können Sie helfen?',
-        'Können Sie einen Entwurf für «{section}» vorschlagen?',
-        'Welche Details machen «{section}» lebendig?',
-        'Wie kann ich dem Text in «{section}» mehr Rhythmus geben?',
-        'Ich habe nur Fragmente zu «{section}» — wie verbinde ich sie?',
-        'Der Text in «{section}» ist zu lang — wie kürze ich ihn sinnvoll?',
-        'Wie verbinde ich «{section}» mit dem nächsten Kapitel?',
-        'Können Sie mir Fragen stellen, um weitere Erinnerungen zu «{section}» hervorzurufen?',
-      ],
-      capabilities: [
-        'Was kann ich Sie außer zum Schreiben dieses Kapitels fragen?',
-        '«{section}» als abgeschlossen markieren',
-        '«{section}» zur Bearbeitung wieder öffnen',
-        'Welche Kapitel habe ich bereits abgeschlossen?',
-        'Lesen Sie, was ich in einem anderen Kapitel geschrieben habe',
-        'Wie setze ich einen Kapiteltitel?',
-        'Wie importiere ich ein Word-Dokument?',
-        'Wie exportiere ich die Biografie als PDF?',
-        'Wie füge ich Fotos zu einem Kapitel hinzu?',
-        'Wozu dient die Buchstruktur?',
-        'Wie funktionieren Notizen und Erinnerungen?',
-        'Kann ich Erinnerungen per Sprache aufnehmen?',
-        'Wie funktionieren Prüfung und Veröffentlichung?',
-        'Wie ändere ich den Datenschutz der Biografie?',
-        'Wie ist mein Veröffentlichungsstatus?',
-        'Können Sie unser Gespräch zusammenfassen?',
-      ],
-    },
     editorFreeflow: {
       writing: [
         'Wie organisiere ich den Text in Kapitel?',
@@ -708,25 +356,6 @@ Fragen Sie mich, was Sie brauchen — um diese Anleitung erneut zu lesen, klicke
         'Können Sie unser Gespräch zusammenfassen?',
       ],
     },
-    publication: {
-      writing: [
-        'Was sollte ich im Text vor der Veröffentlichung prüfen?',
-        'Ist der Text bereit für die Endprüfung?',
-        'Gibt es Teile, die ich vor der Veröffentlichung verbessern sollte?',
-      ],
-      capabilities: [
-        'Wie funktioniert die Endprüfung?',
-        'Was passiert nach der Freigabe?',
-        'Kann ich den Text vor der Veröffentlichung noch bearbeiten?',
-        'Wie ist mein Veröffentlichungsstatus?',
-        'Was ist ein PDF-Entwurf und wie viele kann ich erstellen?',
-        'Was passiert, wenn die KI-Prüfung Probleme findet?',
-        'Wie kehre ich nach der Prüfung zur Bearbeitung zurück?',
-        'Wie exportiere ich als PDF?',
-        'Was bedeutet «Endversion»?',
-        'Wann kann ich die Biografie veröffentlichen?',
-      ],
-    },
     nudge: {
       writing: [
         'Weitere Ideen für das nächste Stück?',
@@ -740,7 +369,6 @@ Fragen Sie mich, was Sie brauchen — um diese Anleitung erneut zu lesen, klicke
         'Wie exportiere ich als PDF?',
         'Können Sie unser Gespräch zusammenfassen?',
         'Welche App-Funktionen können Sie erklären?',
-        'Welche Kapitel habe ich abgeschlossen?',
         'Wie funktionieren Prüfung und Veröffentlichung?',
         'Wie importiere oder exportiere ich Text?',
       ],

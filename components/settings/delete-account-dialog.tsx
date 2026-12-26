@@ -61,8 +61,12 @@ export function DeleteAccountDialog({
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
       <AlertDialogTrigger asChild>
-        <button className="text-sm text-muted-foreground hover:text-destructive underline underline-offset-4 transition-colors">
-          {t.deleteDialog.deleteAccountLink}
+        <button
+          type="button"
+          disabled={isDeleting}
+          className="min-h-[44px] text-sm text-muted-foreground hover:text-destructive underline underline-offset-4 transition-colors"
+        >
+          {isDeleting ? t.biography.deleting : t.deleteDialog.deleteAccountLink}
         </button>
       </AlertDialogTrigger>
       <AlertDialogContent>

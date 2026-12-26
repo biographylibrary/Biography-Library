@@ -341,8 +341,6 @@ describe('legacy HTML detection must not rewrite Markdown with angle brackets', 
     const payload = buildEditorSavePayload({
       fields: { content_freeflow: content },
       isMemorial: false,
-      visibility: 'private',
-      biographyMode: 'autobiography',
     });
     return payload.content_freeflow as string;
   }

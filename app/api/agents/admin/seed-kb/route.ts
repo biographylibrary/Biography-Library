@@ -1,13 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCallerStaffContext, isAdminOrSuperAdmin } from '@/lib/server/admin-api-auth';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
-import { seedHelpKb, pruneStaleKbChunks } from '@/lib/agents/rag/kb-rag';
-import {
-  buildKbContentHash,
-  buildKbVersion,
-  releaseKbReseedLock,
-} from '@/lib/agents/rag/kb-index-state';
-import { KB_LOCALES } from '@/lib/agents/kb/help-kb-sections';
+import { buildServiceClient } from '@/lib/server/service-client';
+import { reseedHelpKb } from '@/lib/agents/rag/kb-rag';
 
 export const runtime = 'nodejs';
 
@@ -19,14 +13,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const serviceClient = buildServiceClient();
-    const pruned = await pruneStaleKbChunks(serviceClient);
-    const result = await seedHelpKb(serviceClient, undefined, staff.userId);
-    const meta = { version: buildKbVersion(), content_hash: buildKbContentHash() };
-    for (const locale of KB_LOCALES) {
-      await releaseKbReseedLock(serviceClient, locale, meta);
-    }
-    return NextResponse.json({ ok: true, pruned, ...result, ...meta });
+    const result = await reseedHelpKb(buildServiceClient(), undefined, staff.userId);
+    return NextResponse.json({ ok: true, ...result });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Seed failed';
     console.error('[agents/admin/seed-kb]', err);

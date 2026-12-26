@@ -21,7 +21,8 @@ export async function GET(req: NextRequest) {
     .maybeSingle();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('[onboarding] lettura', error.message);
+    return NextResponse.json({ error: 'read_failed' }, { status: 500 });
   }
 
   return NextResponse.json(data as OnboardingProfileState);
@@ -47,7 +48,8 @@ export async function PATCH(req: NextRequest) {
     .maybeSingle();
 
   if (fetchError || !current) {
-    return NextResponse.json({ error: fetchError?.message ?? 'Profile not found' }, { status: 500 });
+    console.error('[onboarding] lettura', fetchError?.message ?? 'profilo assente');
+    return NextResponse.json({ error: 'read_failed' }, { status: 500 });
   }
 
   const built = buildOnboardingUpdates(
@@ -71,7 +73,8 @@ export async function PATCH(req: NextRequest) {
     .maybeSingle();
 
   if (updateError) {
-    return NextResponse.json({ error: updateError.message }, { status: 500 });
+    console.error('[onboarding] scrittura', updateError.message);
+    return NextResponse.json({ error: 'update_failed' }, { status: 500 });
   }
 
   // La dichiarazione iniziale comprende già Termini e informativa: non si chiede due volte.

@@ -147,15 +147,15 @@ function buildPayload(options: ChatOptions, model: string, stream: boolean): Rec
   return payload;
 }
 
-async function postJson<T>(
-  path: string,
-  body: unknown,
-  timeoutMs = 30_000
-): Promise<Response> {
+/**
+ * Il tempo massimo vale per tutta la risposta. In streaming (`stream`) vale solo fino all'inizio:
+ * poi conta l'inattività, vedi `readChunk`.
+ */
+async function postJson(path: string, body: unknown, timeoutMs: number, stream = false): Promise<Response> {
   const baseUrl = resolveInfomaniakBaseUrl();
   if (!baseUrl) throw new Error('INFOMANIAK_AI_BASE_URL or INFOMANIAK_AI_ENDPOINT is not configured');
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = stream ? setTimeout(() => controller.abort(), timeoutMs) : undefined;
   try {
     return await fetch(`${baseUrl}${path}`, {
       method: 'POST',
@@ -164,53 +164,60 @@ async function postJson<T>(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
-      signal: controller.signal,
+      signal: stream ? controller.signal : AbortSignal.timeout(timeoutMs),
     });
   } finally {
     clearTimeout(timer);
   }
 }
 
+/** Silenzio massimo fra due pezzi di una risposta in streaming. */
+const STREAM_IDLE_TIMEOUT_MS = 60_000;
+
+async function readChunk(reader: ReadableStreamDefaultReader<Uint8Array>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const idle = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new DOMException('No data from the AI stream', 'TimeoutError')),
+      STREAM_IDLE_TIMEOUT_MS
+    );
+  });
+  try {
+    return await Promise.race([reader.read(), idle]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const CATALOG_TIMEOUT_MS = 10_000;
+
 async function fetchModelIds(): Promise<string[]> {
   const baseUrl = resolveInfomaniakBaseUrl();
   const res = await fetch(`${baseUrl}/models`, {
     headers: { Authorization: `Bearer ${getToken()}` },
+    signal: AbortSignal.timeout(CATALOG_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Failed to list models: ${res.status}`);
   const json = (await res.json()) as { data?: { id: string }[] };
   return (json.data ?? []).map((m) => m.id);
 }
 
-async function resolveModels(options: ChatOptions): Promise<[string, string]> {
-  const role = options.role ?? 'coach';
-  const { primary, fallback } = getModelForRole(role);
-  const primaryModel = options.model ?? primary;
-  const fallbackModel = options.fallbackModel ?? fallback;
-
-  if (process.env.AGENT_SKIP_MODEL_CATALOG === 'true') {
-    return [primaryModel, fallbackModel];
-  }
-
-  try {
-    const available = await listAvailableModelIds(fetchModelIds);
-    const p = available.has(primaryModel) ? primaryModel : fallbackModel;
-    const f = available.has(fallbackModel) ? fallbackModel : primaryModel;
-    return [p, f];
-  } catch {
-    return [primaryModel, fallbackModel];
-  }
-}
-
+/**
+ * I modelli da provare, nell'ordine scelto nella configurazione. Il catalogo del fornitore serve
+ * solo a saltare una riserva che di sicuro non esiste: non mette mai la riserva davanti.
+ */
 async function resolveChain(options: ChatOptions): Promise<string[]> {
   if (options.models?.length) {
     return options.models.filter((m, i, all) => all.indexOf(m) === i);
   }
-  if (options.allowFallback === false) {
-    const { primary } = getModelForRole(options.role ?? 'coach');
-    return [options.model ?? primary];
-  }
-  const [primary, fallback] = await resolveModels(options);
-  return primary === fallback ? [primary] : [primary, fallback];
+  const configured = getModelForRole(options.role ?? 'coach');
+  const primary = options.model ?? configured.primary;
+  const fallback = options.fallbackModel ?? configured.fallback;
+  if (options.allowFallback === false || primary === fallback) return [primary];
+  if (process.env.AGENT_SKIP_MODEL_CATALOG === 'true') return [primary, fallback];
+
+  const available = await listAvailableModelIds(fetchModelIds).catch(() => new Set<string>());
+  return available.has(primary) && !available.has(fallback) ? [primary] : [primary, fallback];
 }
 
 function readUsage(raw: unknown): Omit<TokenUsage, 'estimated'> | null {
@@ -263,8 +270,19 @@ async function recordOk(ctx: AiUsageContext, model: string, usage: TokenUsage): 
 }
 
 /** Tentativo fallito senza dato di consumo: riga con ok = false e token nulli. */
-async function recordFailure(ctx: AiUsageContext, model: string): Promise<void> {
-  await recordAiUsage({ ...ctx, model, ok: false });
+async function recordFailure(ctx: AiUsageContext, model: string, errorDetail: string): Promise<void> {
+  await recordAiUsage({ ...ctx, model, ok: false, errorDetail });
+}
+
+/** Il corpo dell'errore può citare il testo inviato: si conserva solo il codice del fornitore. */
+function httpFailure(status: number, body: string): string {
+  const code = /"(?:code|type)"\s*:\s*"([\w.-]{1,60})"/.exec(body)?.[1];
+  return code ? `HTTP ${status} ${code}` : `HTTP ${status}`;
+}
+
+function thrownFailure(err: unknown): string {
+  const name = (err as { name?: string } | null)?.name;
+  return name === 'AbortError' || name === 'TimeoutError' ? 'timeout' : 'network';
 }
 
 function sleep(ms: number): Promise<void> {
@@ -296,7 +314,7 @@ export async function chat(options: ChatOptions): Promise<ChatCompletionResult> 
           const text = await res.text();
           console.error(`[infomaniak] chat model=${model} HTTP ${res.status}:`, text.slice(0, 300));
           lastError = new Error(`AI HTTP ${res.status}: ${text.slice(0, 200)}`);
-          await recordFailure(options.usage, model);
+          await recordFailure(options.usage, model, httpFailure(res.status, text));
           if (isRetryableStatus(res.status) && moreAttempts) {
             await sleep(baseDelayMs * 2 ** attempt);
             continue;
@@ -330,7 +348,7 @@ export async function chat(options: ChatOptions): Promise<ChatCompletionResult> 
         };
       } catch (err) {
         lastError = err instanceof Error ? err : new Error(String(err));
-        await recordFailure(options.usage, model);
+        await recordFailure(options.usage, model, thrownFailure(err));
         if (moreAttempts) {
           await sleep(baseDelayMs * 2 ** attempt);
           continue;
@@ -359,11 +377,11 @@ export async function* chatStream(options: ChatOptions): AsyncGenerator<ChatStre
     let started = false;
     let recorded = false;
 
-    const finalize = async (ok: boolean): Promise<TokenUsage | undefined> => {
+    const finalize = async (ok: boolean, errorDetail?: string): Promise<TokenUsage | undefined> => {
       if (recorded) return undefined;
       recorded = true;
       if (!started && !ok) {
-        await recordFailure(options.usage, model);
+        await recordFailure(options.usage, model, errorDetail ?? 'network');
         return undefined;
       }
       const usage: TokenUsage = reported
@@ -377,6 +395,7 @@ export async function* chatStream(options: ChatOptions): AsyncGenerator<ChatStre
         totalTokens: usage.total_tokens,
         estimated: usage.estimated,
         ok,
+        errorDetail,
       });
       return usage;
     };
@@ -384,7 +403,7 @@ export async function* chatStream(options: ChatOptions): AsyncGenerator<ChatStre
     try {
       const payload = buildPayload(options, model, true);
       if (streamUsageSupported) payload.stream_options = { include_usage: true };
-      let res = await postJson('/chat/completions', payload, timeoutMs);
+      let res = await postJson('/chat/completions', payload, timeoutMs, true);
 
       if (!res.ok && res.status === 400 && streamUsageSupported) {
         const text = await res.text();
@@ -392,11 +411,11 @@ export async function* chatStream(options: ChatOptions): AsyncGenerator<ChatStre
           console.warn('[infomaniak] stream_options non accettato: uso stimato dai caratteri');
           streamUsageSupported = false;
           delete payload.stream_options;
-          res = await postJson('/chat/completions', payload, timeoutMs);
+          res = await postJson('/chat/completions', payload, timeoutMs, true);
         } else {
           console.error(`[infomaniak] stream model=${model} HTTP ${res.status}:`, text.slice(0, 300));
           lastError = new Error(`AI HTTP ${res.status}: ${text.slice(0, 200)}`);
-          await finalize(false);
+          await finalize(false, httpFailure(res.status, text));
           if (isLastModel) break;
           continue;
         }
@@ -406,7 +425,7 @@ export async function* chatStream(options: ChatOptions): AsyncGenerator<ChatStre
         const text = await res.text();
         console.error(`[infomaniak] stream model=${model} HTTP ${res.status}:`, text.slice(0, 300));
         lastError = new Error(`AI HTTP ${res.status}: ${text.slice(0, 200)}`);
-        await finalize(false);
+        await finalize(false, httpFailure(res.status, text));
         if (isLastModel) break;
         continue;
       }
@@ -418,10 +437,11 @@ export async function* chatStream(options: ChatOptions): AsyncGenerator<ChatStre
       let buffer = '';
       const toolCallsAcc: Record<number, ToolCall> = {};
       let streamOk = false;
+      let failure = 'interrupted';
 
       try {
         while (true) {
-          const { done, value } = await reader.read();
+          const { done, value } = await readChunk(reader);
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split('\n');
@@ -484,32 +504,36 @@ export async function* chatStream(options: ChatOptions): AsyncGenerator<ChatStre
         const usage = await finalize(true);
         yield { type: 'done', modelUsed: model, usage };
         return;
+      } catch (err) {
+        failure = thrownFailure(err);
+        throw err;
       } finally {
-        // Anche se chi consuma si ferma prima della fine, la riga resta scritta.
-        await finalize(streamOk);
+        // Anche se chi consuma si ferma prima della fine, la riga resta scritta e la richiesta si chiude.
+        await finalize(streamOk, streamOk ? undefined : failure);
+        void reader.cancel().catch(() => undefined);
       }
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
-      await finalize(false);
-      if (isLastModel) break;
+      await finalize(false, thrownFailure(err));
+      // Una parte è già sullo schermo: un secondo modello la ripeterebbe da capo.
+      if (isLastModel || completionChars > 0) break;
     }
   }
   throw lastError ?? new Error('All AI models failed');
 }
 
 export async function embed(texts: string[], usage: AiUsageContext): Promise<number[][]> {
-  const { primary } = getModelForRole('embedding');
-  const model = process.env.AGENT_EMBEDDING_MODEL ?? primary;
+  const { primary: model } = getModelForRole('embedding');
   let res: Response;
   try {
     res = await postJson('/embeddings', { model, input: texts }, 60_000);
   } catch (err) {
-    await recordFailure(usage, model);
+    await recordFailure(usage, model, thrownFailure(err));
     throw err;
   }
   if (!res.ok) {
     const text = await res.text();
-    await recordFailure(usage, model);
+    await recordFailure(usage, model, httpFailure(res.status, text));
     throw new Error(`Embeddings HTTP ${res.status}: ${text.slice(0, 200)}`);
   }
   const json = await res.json();
@@ -519,10 +543,6 @@ export async function embed(texts: string[], usage: AiUsageContext): Promise<num
     ? { ...reported, estimated: false }
     : estimatedUsage(texts.reduce((n, t) => n + t.length, 0), 0);
   await recordOk(usage, model, tokens);
-  if (!data?.length) throw new Error('Empty embeddings response');
+  if (data?.length !== texts.length) throw new Error('Unexpected embeddings response');
   return data.map((d) => d.embedding);
-}
-
-export async function listModels(): Promise<string[]> {
-  return fetchModelIds();
 }

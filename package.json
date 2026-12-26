@@ -10,6 +10,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "check": "npm run check:env && npm run check:dead && npm run kb:sync:check && npm run typecheck && npm run lint && npm test",
     "test:watch": "vitest",
     "check:env": "node scripts/check-env.mjs",
     "check:dead": "knip --include files",
@@ -19,7 +20,7 @@
     "markdown:legacy": "npx tsx --tsconfig tsconfig.json scripts/markdown-legacy-dryrun.ts",
     "kb:sync": "node scripts/sync-platform-kb.mjs",
     "kb:sync:check": "node scripts/sync-platform-kb.mjs --check",
-    "kb:seed": "tsx --tsconfig tsconfig.json scripts/seed-kb.ts",
+    "kb:seed": "npx tsx --tsconfig tsconfig.json scripts/seed-kb.ts",
     "photos:recompress": "npx tsx --tsconfig tsconfig.json scripts/recompress-photos.ts"
   },
   "dependencies": {

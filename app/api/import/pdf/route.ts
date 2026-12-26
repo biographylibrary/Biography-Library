@@ -1,63 +1,48 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
-import { readImportPdf } from '@/lib/server/read-import-pdf';
+import { getAuthenticatedUser } from '@/lib/server/onboarding-api-auth';
+import { readImportPdf, TooManyPagesError } from '@/lib/server/read-import-pdf';
+import { buildServiceClient } from '@/lib/server/service-client';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 const MAX_PDF_BYTES = 30 * 1024 * 1024;
+/** Margine per i campi del modulo e la separazione delle parti, oltre al file. */
+const MULTIPART_OVERHEAD_BYTES = 1024 * 1024;
 
-type AnyClient = SupabaseClient<any, any, any>;
+const fail = (status: number, error: string) => NextResponse.json({ error }, { status });
 
-function buildAnonClient(jwt: string): AnyClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-  return createClient(url, anonKey, {
-    auth: { persistSession: false },
-    global: { headers: { Authorization: `Bearer ${jwt}` } },
-  }) as AnyClient;
+async function ownsBiography(userId: string, biographyId: string): Promise<boolean> {
+  const { data } = await buildServiceClient()
+    .from('biographies')
+    .select('user_id')
+    .eq('id', biographyId)
+    .maybeSingle();
+  return (data as { user_id?: string } | null)?.user_id === userId;
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('authorization') ?? '';
-    const jwt = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-    if (!jwt) {
-      return NextResponse.json({ error: 'auth' }, { status: 401 });
-    }
+    const auth = await getAuthenticatedUser(req);
+    if ('error' in auth) return fail(401, 'auth');
 
-    const anonClient = buildAnonClient(jwt);
-    const {
-      data: { user },
-      error: authError,
-    } = await anonClient.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: 'auth' }, { status: 401 });
+    // Dimensione dichiarata e proprietario si controllano prima di leggere il corpo.
+    const declared = Number(req.headers.get('content-length'));
+    if (Number.isFinite(declared) && declared > MAX_PDF_BYTES + MULTIPART_OVERHEAD_BYTES) {
+      return fail(413, 'too_large');
     }
+    const idInAddress = req.nextUrl.searchParams.get('biographyId');
+    if (idInAddress && !(await ownsBiography(auth.user.id, idInAddress))) return fail(403, 'forbidden');
 
     const form = await req.formData();
-    const biographyId = String(form.get('biographyId') ?? '');
+    const biographyId = idInAddress ?? String(form.get('biographyId') ?? '');
     const file = form.get('file');
-    if (!biographyId || !(file instanceof File)) {
-      return NextResponse.json({ error: 'bad_request' }, { status: 400 });
-    }
-    if (file.size > MAX_PDF_BYTES) {
-      return NextResponse.json({ error: 'too_large' }, { status: 413 });
-    }
+    if (!biographyId || !(file instanceof File)) return fail(400, 'bad_request');
+    if (file.size > MAX_PDF_BYTES) return fail(413, 'too_large');
+    // Le schede aperte prima dell'aggiornamento mandano l'identificativo solo nel modulo.
+    if (!idInAddress && !(await ownsBiography(auth.user.id, biographyId))) return fail(403, 'forbidden');
 
-    const serviceClient = buildServiceClient();
-    const { data: bio } = await serviceClient
-      .from('biographies')
-      .select('user_id')
-      .eq('id', biographyId)
-      .maybeSingle();
-    if (!bio || (bio as { user_id?: string }).user_id !== user.id) {
-      return NextResponse.json({ error: 'forbidden' }, { status: 403 });
-    }
-
-    const bytes = await file.arrayBuffer();
-    const read = await readImportPdf(bytes);
+    const read = await readImportPdf(await file.arrayBuffer());
     if (!read.hasText || !read.previewJpeg || !read.coverJpeg) {
       return NextResponse.json({ kind: 'scanned' });
     }
@@ -71,7 +56,8 @@ export async function POST(req: NextRequest) {
       coverJpegBase64: read.coverJpeg.toString('base64'),
     });
   } catch (err) {
+    if (err instanceof TooManyPagesError) return fail(413, 'too_many_pages');
     console.error('[api/import/pdf]', err);
-    return NextResponse.json({ error: 'read_failed' }, { status: 500 });
+    return fail(500, 'read_failed');
   }
 }

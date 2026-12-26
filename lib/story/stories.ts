@@ -27,19 +27,6 @@ export async function fetchStories(biographyId: string): Promise<Story[]> {
   return (data ?? []) as Story[];
 }
 
-/** Numero e foglio attuali, per l'editor che ha trovato il foglio cambiato. */
-export async function fetchSheetState(
-  biographyId: string
-): Promise<{ rev: number; sheet: string } | null> {
-  const { data, error } = await supabase
-    .from('biographies')
-    .select('stories_rev, content_freeflow')
-    .eq('id', biographyId)
-    .maybeSingle();
-  if (error || !data) return null;
-  return { rev: data.stories_rev as number, sheet: (data.content_freeflow as string | null) ?? '' };
-}
-
 type SectionTitle = (key: string) => string;
 
 /** Il foglio com'è scritto (`stored`) e come si legge (`sheet`, anche se era ancora diviso in sezioni). */

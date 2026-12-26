@@ -9,7 +9,7 @@ import {
   type ToolCall,
   type ToolDefinition,
 } from '@/lib/agents/infomaniak-client';
-import type { AgentRole, AgentType } from '@/lib/agents/models';
+import type { AgentRole } from '@/lib/agents/models';
 import type { AiUsageContext } from '@/lib/ai/usage-recorder';
 import { appendMessage, updateAssistantMessageContent } from '@/lib/agents/thread-service';
 import { recoverTextToolCalls } from '@/lib/agents/text-tool-calls';
@@ -25,13 +25,10 @@ export type PreparedAgentTurn = {
   userMessage: string;
   systemPrompt: string;
   role: AgentRole;
-  agentType: AgentType;
   tools?: ToolDefinition[];
-  biographyId?: string;
+  biographyId: string;
   userId: string;
   locale?: string;
-  echoPage?: string;
-  biographyMode?: 'sections' | 'freeflow';
 };
 
 const MAX_TOOL_ROUNDS = 5;
@@ -168,7 +165,7 @@ export function historyToChatMessages(
 type SendFn = (event: string, data: unknown) => void;
 
 function echoUsage(prepared: PreparedAgentTurn): AiUsageContext {
-  return { purpose: 'echo', userId: prepared.userId, biographyId: prepared.biographyId ?? null };
+  return { purpose: 'echo', userId: prepared.userId, biographyId: prepared.biographyId };
 }
 
 async function executeToolCall(
@@ -180,8 +177,6 @@ async function executeToolCall(
     serviceClient,
     userId: prepared.userId,
     biographyId: prepared.biographyId,
-    echoPage: prepared.echoPage,
-    biographyMode: prepared.biographyMode,
   });
 }
 
@@ -208,6 +203,8 @@ async function streamOrFetchText(
       }
     }
   } catch (streamErr) {
+    // Una risposta interrotta a metà non deve sembrare completa.
+    if (fullContent.trim()) throw streamErr;
     console.warn('[agents] chatStream failed, falling back to non-stream:', streamErr);
   }
 
@@ -280,10 +277,6 @@ export async function runStreamingAgentTurn(
     });
   };
 
-  const toolsEnabled =
-    Boolean(prepared.tools?.length) &&
-    (Boolean(prepared.biographyId) || prepared.agentType === 'echo');
-
   let hadDraftPreview = false;
   const canProposeDraft = Boolean(prepared.tools?.some((t) => t.function.name === 'propose_draft'));
   /**
@@ -301,7 +294,7 @@ export async function runStreamingAgentTurn(
   /** Se l'ultima proposta di testo è fallita e nessuna è riuscita, l'app lo dichiara. */
   const failureNote = () => (draftFailed && !hadDraftPreview ? draftNotApplied(prepared.locale) : '');
 
-  if (toolsEnabled) {
+  if (prepared.tools?.length) {
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       let result;
       try {

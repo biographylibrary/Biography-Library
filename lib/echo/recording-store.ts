@@ -1,11 +1,13 @@
 /**
  * Copia di sicurezza della registrazione sul telefono (IndexedDB), scritta un
  * secondo alla volta mentre si parla. Se l'app si chiude o manca la rete, il
- * racconto si ritrova alla riapertura. Un racconto lungo è fatto di più parti. Si cancella appena la trascrizione riesce.
+ * racconto si ritrova alla riapertura. Un racconto lungo è fatto di più parti. Si cancella
+ * solo quando il testo è arrivato a destinazione (`deliver-recording.ts`).
  * Se la memoria locale non è disponibile si registra lo stesso, solo in memoria.
  */
 
 import type { RecordingPart } from '@/lib/echo/transcribe-parts';
+import type { StoryContext } from '@/lib/story/draft';
 
 const DB_NAME = 'bl-recordings';
 const RECORDINGS = 'recordings';
@@ -14,12 +16,20 @@ const CHUNKS = 'chunks';
 export const RECORDING_KEEP_DAYS = 30;
 /** Una registrazione viva scrive ogni secondo: ferma da più di così, è interrotta. */
 const ALIVE_MS = 10_000;
-/** Più della trascrizione più lunga (60 s di attesa lato server). */
+/** Il segno «occupata» si rinnova finché si lavora: scade da solo se la scheda si chiude. */
 const TRANSCRIBING_MS = 120_000;
 
 export const RECORDINGS_CHANGED_EVENT = 'bl-recordings-changed';
 
-export interface StoredRecording {
+/** Da dove viene e a che cosa serve. Le copie salvate prima non hanno nessuno dei due campi. */
+export interface RecordingOrigin {
+  /** Nome del file, se è una registrazione importata. */
+  fileName?: string;
+  /** Il punto di «Racconta» da cui è partita. */
+  context?: StoryContext;
+}
+
+export interface StoredRecording extends RecordingOrigin {
   id: string;
   userId: string;
   biographyId: string;
@@ -30,6 +40,12 @@ export interface StoredRecording {
   busyUntil: number;
   /** Testo delle parti già trascritte, per numero di parte. */
   texts?: Record<number, string>;
+}
+
+/** Trascritta e risultata muta: si conserva, ma non riparte da sola. */
+export function isSilentRecording({ texts }: StoredRecording): boolean {
+  const known = Object.values(texts ?? {});
+  return known.length > 0 && known.every((text) => !text);
 }
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
@@ -145,12 +161,14 @@ export async function listRecoverable(
   };
 }
 
-/** Alla cancellazione dell'account non resta voce sul telefono. */
-export async function deleteAllRecordings(userId: string): Promise<void> {
+/** Alla cancellazione dell'account, o di una sola biografia, la sua voce non resta sul telefono. */
+export async function deleteAllRecordings(userId: string, biographyId?: string): Promise<void> {
   const all = (await withDb((db) =>
     request(db.transaction(RECORDINGS).objectStore(RECORDINGS).getAll())
   )) as StoredRecording[];
-  for (const r of all) if (r.userId === userId) await deleteRecording(r.id);
+  for (const r of all) {
+    if (r.userId === userId && (!biographyId || r.biographyId === biographyId)) await deleteRecording(r.id);
+  }
 }
 
 export interface RecordingWriter {
@@ -161,11 +179,9 @@ export interface RecordingWriter {
 }
 
 /** Non lancia mai: un guasto della memoria locale non deve fermare chi parla. */
-export function createRecordingWriter(input: {
-  userId: string;
-  biographyId: string;
-  mimeType: string;
-}): RecordingWriter {
+export function createRecordingWriter(
+  input: { userId: string; biographyId: string; mimeType: string } & RecordingOrigin
+): RecordingWriter {
   const id = crypto.randomUUID();
   const meta: StoredRecording = { ...input, id, startedAt: Date.now(), seconds: 0, busyUntil: 0 };
   let seq = 0;

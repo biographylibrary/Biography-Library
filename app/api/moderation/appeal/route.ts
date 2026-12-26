@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { appealWindowOpen } from '@/lib/moderation/report-deadlines';
+import { REFUSAL_DECISIONS } from '@/lib/publication-state';
 import { getAuthenticatedUser } from '@/lib/server/onboarding-api-auth';
-import { sendTemplateEmail } from '@/lib/server/email';
 import { reportLink } from '@/lib/server/notifications';
+import { REPORT_NOTICES, notifyStaff } from '@/lib/server/moderation-notices';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
-import { PLATFORM_STAFF_ROLES } from '@/lib/server/staff-roles';
+import { buildServiceClient } from '@/lib/server/service-client';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,20 +40,21 @@ export async function POST(req: NextRequest) {
 
   const { data: report } = await svc
     .from('moderation_reports')
-    .select('id, decided_at, appeal_status')
+    .select('id, decision, decided_at, appeal_status')
     .eq('biography_id', biographyId)
     .not('decided_at', 'is', null)
     .order('decided_at', { ascending: false })
     .limit(1)
     .maybeSingle();
 
-  const row = report as { id: string; decided_at: string | null; appeal_status: string | null } | null;
-  if (!row || !appealWindowOpen(row.decided_at, new Date(), row.appeal_status)) {
-    return NextResponse.json({ error: 'Appeal window closed' }, { status: 400 });
+  const row = report as { id: string; decision: string | null; decided_at: string | null; appeal_status: string | null } | null;
+  // Il ricorso è contro un rifiuto: un'approvazione non si contesta.
+  if (!row || !REFUSAL_DECISIONS.includes(row.decision ?? '') || !appealWindowOpen(row.decided_at, new Date(), row.appeal_status)) {
+    return NextResponse.json({ error: 'appeal_window_closed' }, { status: 400 });
   }
 
   const now = new Date().toISOString();
-  const { error: updateErr } = await svc
+  const { data: filed, error: updateErr } = await svc
     .from('moderation_reports')
     .update({
       appeal_status: 'pending',
@@ -61,8 +62,11 @@ export async function POST(req: NextRequest) {
       appeal_reason: reason,
     })
     .eq('id', row.id)
-    .is('appeal_status', null);
+    .is('appeal_status', null)
+    .select('id')
+    .maybeSingle();
   if (updateErr) return NextResponse.json({ error: updateErr.message }, { status: 500 });
+  if (!filed) return NextResponse.json({ error: 'Appeal already filed' }, { status: 409 });
 
   await writeModerationMessage(svc, {
     reportId: row.id,
@@ -70,29 +74,15 @@ export async function POST(req: NextRequest) {
     message: `Appeal filed. The biography stays ${String((bio as { status: string }).status)} until the appeal is decided. ${reason}`,
   });
 
-  const { data: staff } = await svc
-    .from('profiles')
-    .select('id, email, language')
-    .in('role', [...PLATFORM_STAFF_ROLES])
-    .eq('account_status', 'active');
-  for (const person of staff ?? []) {
-    const reviewer = person as { email?: string | null; language?: string | null };
-    if (!reviewer.email) continue;
-    try {
-      await sendTemplateEmail({
-        to: reviewer.email,
-        templateId: 'report_appeal_opened',
-        locale: reviewer.language,
-        vars: {
-          biographyTitle: (bio as { title?: string | null }).title ?? '',
-          casePath: reportLink(row.id),
-        },
-        idempotencyKey: `report-appeal-opened/${row.id}/${reviewer.email}`,
-      });
-    } catch (err) {
-      console.error('[appeal] reviewer email', err);
-    }
-  }
+  await notifyStaff(svc, {
+    message: REPORT_NOTICES.staffAppeal,
+    link: reportLink(row.id),
+    email: {
+      templateId: 'report_appeal_opened',
+      vars: { biographyTitle: (bio as { title?: string | null }).title ?? '', casePath: reportLink(row.id) },
+      key: `report-appeal-opened/${row.id}`,
+    },
+  });
 
   return NextResponse.json({ ok: true });
 }
