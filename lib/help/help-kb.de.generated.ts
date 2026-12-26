@@ -2,7 +2,7 @@
 
 export const HELP_KB_DE = `# Biography Library — Platform Knowledge Base
 
-Version: 1.38 — 2026-12-26
+Version: 1.39 — 2026-12-27
 
 ## account_and_biography_model
 
@@ -74,10 +74,11 @@ Der Fall geht an jemanden, der die Sprache des Textes liest. Sie erhalten zu Beg
 
 Aus der PDF-Prüfung können Sie mit «Zurück zum Schreiben» weiterschreiben: Der Text bleibt unverändert und die PDF-Prüfung beginnt von vorn. Eine Übersetzung lässt sich auch nach der Veröffentlichung löschen; das Original und seine Fotos bleiben unberührt. Eine vom Team gesperrte Biografie kann weder eingereicht noch veröffentlicht werden, bis die Sperre aufgehoben ist.
 
-Meldungen und Einspruch. Wenn jemand Ihre veröffentlichte Biografie meldet, erhalten Sie einen Hinweis, ohne Angaben dazu, von wem die Meldung stammt. Verlangt eine Person Änderungen oder entfernt sie die Biografie, sehen Sie den Grund und können innerhalb von 14 Tagen nach der Entscheidung einmal Einspruch erheben. Nach einer solchen Entscheidung bestätigt immer eine Person den neuen Text.
+Meldungen und Einspruch. Wenn jemand Ihre veröffentlichte Biografie meldet, erhalten Sie einen Hinweis, ohne Angaben dazu, von wem die Meldung stammt. Ist die Meldung sehr schwerwiegend, verschwindet die Biografie sofort aus dem Katalog, bis eine Person entscheidet: Keine Meldung entfernt sie von selbst. Verlangt eine Person Änderungen oder entfernt sie die Biografie, sehen Sie den Grund und können innerhalb von 14 Tagen nach der Entscheidung einmal Einspruch erheben. Nach einer solchen Entscheidung bestätigt immer eine Person den neuen Text.
 
 Prüfliste (/admin/review): Jede Biografie im Status under_review ist sichtbar, mit Grund (markiert, leichte Zweifel mit erbetener Prüfung, Fotos nicht geprüft, Prüfung fehlgeschlagen, Text geändert, unvollständig), zuständiger Person und Hinweis, wenn niemand die Sprache liest. «Prüfung wiederholen» prüft den aktuellen Text erneut und veröffentlicht ihn, wenn er besteht. Prüfsprachen werden unter Verwaltung, Benutzer gesetzt; sonst zählt die Profilsprache. Ein Fall wird nie der Autorin oder dem Autor der Biografie zugewiesen. Erinnerungen an Tag 7, 21 und 28, danach wöchentlich. Eine Prüfung ohne offenen Fall erhält nach zwei Stunden einen durch die tägliche Aufgabe.
 Weg über die Autorin oder den Autor: nur Schweregrad 1, kein früherer Fall bei einer Person, höchstens zwei Rückgaben, dann entscheidet eine Person (Tabelle publication_author_checks, Hinweis im Editor). Notübersetzung: auf der Leseseite, nur für Teammitglieder, die die Sprache nicht lesen; liest sie jemand, erscheinen die Namen und eine Bestätigung ist nötig; jede Verwendung wird im Fall vermerkt.
+Meldung der Stufe 1: Die Biografie wird suspended_pending_verification, ein Dokument wird nicht verlangt; eine Person entfernt oder veröffentlicht sie wieder aus dem Fall heraus. Eine Entfernung durch das Team ohne Meldung legt einen bereits entschiedenen Fall an (origin staff), damit Einspruch möglich ist.
 Team: /admin/moderation hat Filter und Kennzeichnung für offene Einsprüche; an sie wird jede Woche erinnert. Nur Administratoren können einen Fall übernehmen, der jemand anderem zugeteilt ist. Eine eingefrorene Biografie muss vor der Genehmigung freigegeben werden. Eine überfällige Überarbeitung lässt sich unter Verwaltung, Biografien wieder öffnen: Die Autorin oder der Autor hat 30 weitere Tage.
 
 ## memorial_review_window

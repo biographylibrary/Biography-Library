@@ -6,7 +6,7 @@ import { translations } from '@/lib/i18n/translations';
 
 const t = translations.it;
 vi.mock('@/lib/i18n/i18n-context', () => ({ useTranslation: () => ({ language: 'it', t: translations.it }) }));
-const moderation = vi.hoisted(() => ({ info: null as null | { canAppeal: boolean; appealPending: boolean } }));
+const moderation = vi.hoisted(() => ({ info: null as null | { canAppeal: boolean; appealPending: boolean; documentNeeded?: boolean } }));
 vi.mock('@/lib/client/moderation-status', () => ({ fetchAuthorModerationStatus: async () => moderation.info }));
 const postBiographyAction = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/editor/biography-api', () => ({ postBiographyAction }));
@@ -79,7 +79,12 @@ describe('ricorso', () => {
   });
 });
 
-it('se serve un documento dice dove mandarlo', () => {
+it.each([
+  [true, 'sendDocument', 'underCheck'],
+  [false, 'underCheck', 'sendDocument'],
+] as const)('sospesa, documento richiesto %s: dice solo ciò che serve', async (documentNeeded, shown, hidden) => {
+  moderation.info = { canAppeal: false, appealPending: false, documentNeeded };
   render(<ReportDeadlineBanner biographyId="b1" status="suspended_pending_verification" />);
-  expect(screen.getByText(t.editor.moderation.sendDocument)).toBeTruthy();
+  expect(await screen.findByText(t.editor.moderation[shown])).toBeTruthy();
+  expect(screen.queryByText(t.editor.moderation[hidden])).toBeNull();
 });

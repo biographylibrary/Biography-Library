@@ -54,7 +54,7 @@ const DECISIONS: Partial<Record<AdminBiographyAction, Decision>> = {
   reject: { decision: 'request_edit', closes: 'screening', from: WAITING, to: 'draft' },
   force_publish: { decision: 'publish', closes: 'screening', forced: true, notice: AUTHOR_NOTICES.publishedByStaff },
   set_draft: { decision: 'request_edit', closes: 'screening', to: 'draft', notice: AUTHOR_NOTICES.backToDraft },
-  remove: { decision: 'removed', closes: 'all', notice: AUTHOR_NOTICES.removedByStaff },
+  remove: { decision: 'removed', closes: 'all' },
 };
 
 export async function applyAdminBiographyAction(

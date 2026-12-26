@@ -2,7 +2,7 @@ import { LANE_REGISTER_MESSAGE, laneEffect, type LaneEffect } from '@/lib/modera
 import type { ReportOrigin, ReportType } from '@/lib/moderation/types';
 import { fetchProfileEmailContext, notifyAuthorPublicationEmail } from '@/lib/server/email/publication-helpers';
 import { sendTemplateEmail } from '@/lib/server/email';
-import { AUTHOR_NOTICES, REPORT_NOTICES, notifyStaff } from '@/lib/server/moderation-notices';
+import { REPORT_NOTICES, notifyStaff } from '@/lib/server/moderation-notices';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
 import { NOTICES, insertNotification, reportLink, textFor } from '@/lib/server/notifications';
 import type { AnyClient } from '@/lib/server/service-client';
@@ -26,7 +26,7 @@ export type OpenReportResult = {
 
 const STAFF_NOTICE = {
   suspend: NOTICES.urgentReport,
-  remove: REPORT_NOTICES.staffRemoved,
+  hide: REPORT_NOTICES.staffHidden,
   none: REPORT_NOTICES.staffNew,
 };
 
@@ -41,8 +41,9 @@ async function notifyReportedAuthor(
       client: svc,
       authorId,
       biographyId,
-      templateId: effect === 'suspend' ? 'report_immediate_author' : 'publication_removed',
-      notificationMessage: effect === 'suspend' ? NOTICES.suspended : AUTHOR_NOTICES.removed.text,
+      templateId: 'report_immediate_author',
+      vars: { effect },
+      notificationMessage: effect === 'suspend' ? NOTICES.suspended : REPORT_NOTICES.authorHidden,
     });
     return;
   }
@@ -68,11 +69,7 @@ export async function openModerationReport(
 
   const status = (bio as { status: string }).status;
   const effect = laneEffect(input.reportType, status);
-  const nextStatus = effect.kind === 'suspend'
-    ? 'suspended_pending_verification'
-    : effect.kind === 'remove'
-      ? 'removed'
-      : null;
+  const nextStatus = effect.kind === 'none' ? null : 'suspended_pending_verification';
 
   const { data: inserted, error: insertErr } = await svc
     .from('moderation_reports')

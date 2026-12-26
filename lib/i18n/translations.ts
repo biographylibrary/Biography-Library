@@ -490,6 +490,7 @@ export interface Translations {
       pending: string;
       appealClosed: string;
       sendDocument: string;
+      underCheck: string;
     };
     reopenForNewChapter: string;
     reopenDialogTitle: string;
@@ -2755,6 +2756,7 @@ export const translations: Record<Language, Translations> = {
         pending: 'Your appeal is being reviewed.',
         appealClosed: 'The time to appeal is over.',
         sendDocument: 'Within 14 days, send the requested document to support@biographylibrary.org and include the title of the biography.',
+        underCheck: 'We received a report and a person is checking the biography. You do not need to do anything: we will write to you as soon as there is a decision.',
       },
       reopenForNewChapter: 'Reopen to write a new chapter',
       reopenDialogTitle: 'Reopen your biography?',
@@ -5057,6 +5059,7 @@ export const translations: Record<Language, Translations> = {
         pending: 'Il ricorso è in esame.',
         appealClosed: 'Il tempo per fare ricorso è finito.',
         sendDocument: 'Entro 14 giorni invia il documento richiesto a support@biographylibrary.org, indicando il titolo della biografia.',
+        underCheck: 'Abbiamo ricevuto una segnalazione e una persona sta controllando la biografia. Non devi fare nulla: ti scriveremo appena c’è una decisione.',
       },
       reopenForNewChapter: 'Riapri per scrivere un nuovo capitolo',
       reopenDialogTitle: 'Riaprire la biografia?',
@@ -7362,6 +7365,7 @@ export const translations: Record<Language, Translations> = {
         pending: 'Votre recours est en cours d\'examen.',
         appealClosed: 'Le délai de recours est terminé.',
         sendDocument: 'Sous 14 jours, envoyez le document demandé à support@biographylibrary.org, en indiquant le titre de la biographie.',
+        underCheck: 'Nous avons reçu un signalement et une personne examine la biographie. Vous n’avez rien à faire : nous vous écrirons dès qu’une décision sera prise.',
       },
       reopenForNewChapter: 'Rouvrir pour écrire un nouveau chapitre',
       reopenDialogTitle: 'Rouvrir votre biographie ?',
@@ -9666,6 +9670,7 @@ export const translations: Record<Language, Translations> = {
         pending: 'Ihr Einspruch wird geprüft.',
         appealClosed: 'Die Frist für einen Einspruch ist abgelaufen.',
         sendDocument: 'Senden Sie das verlangte Dokument binnen 14 Tagen an support@biographylibrary.org und geben Sie den Titel der Biografie an.',
+        underCheck: 'Wir haben eine Meldung erhalten und eine Person prüft die Biografie. Sie müssen nichts tun: Wir schreiben Ihnen, sobald eine Entscheidung vorliegt.',
       },
       reopenForNewChapter: 'Für ein neues Kapitel wieder öffnen',
       reopenDialogTitle: 'Biografie wieder öffnen?',

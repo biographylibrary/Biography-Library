@@ -29,7 +29,8 @@ export const READER_REPORT_TYPES = [
 /** Segnalazioni arrivate per email: `level2_content` non ha una corsia, e lo staff sceglie un tipo più preciso. */
 export const EMAIL_REPORT_TYPES = READER_REPORT_TYPES.filter((type) => type !== 'level2_content');
 
-export type ReportOrigin = 'in_app' | 'email_channel' | 'screening';
+/** `staff`: rimozione decisa dallo staff senza una segnalazione. */
+export type ReportOrigin = 'in_app' | 'email_channel' | 'screening' | 'staff';
 
 export type AppealStatus = 'pending' | 'upheld' | 'rejected';
 

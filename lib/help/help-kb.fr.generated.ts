@@ -2,7 +2,7 @@
 
 export const HELP_KB_FR = `# Biography Library — Platform Knowledge Base
 
-Version: 1.38 — 2026-12-26
+Version: 1.39 — 2026-12-27
 
 ## account_and_biography_model
 
@@ -74,10 +74,11 @@ Le cas est confié à un réviseur qui lit la langue du texte. Vous recevez un e
 
 Depuis la révision du PDF, vous pouvez revenir à l’écriture avec « Revenir à l’écriture » : le texte reste tel quel et la révision du PDF reprend depuis le début. Une traduction peut aussi être supprimée après sa publication ; l’original et ses photos ne sont pas touchés. Une biographie bloquée par l’équipe ne peut être ni envoyée ni publiée tant que le blocage n’est pas levé.
 
-Signalements et recours. Quand quelqu’un signale votre biographie publiée, vous recevez un avis, sans aucune information sur la personne qui l’a signalée. Si une personne demande des modifications ou retire la biographie, vous en voyez la raison et vous pouvez faire recours une fois, dans les 14 jours suivant la décision. Après une telle décision, le nouveau texte est toujours confirmé par une personne.
+Signalements et recours. Quand quelqu’un signale votre biographie publiée, vous recevez un avis, sans aucune information sur la personne qui l’a signalée. Si le signalement est très grave, la biographie quitte tout de suite le catalogue jusqu’à ce qu’une personne décide : aucun signalement ne la retire à lui seul. Si une personne demande des modifications ou retire la biographie, vous en voyez la raison et vous pouvez faire recours une fois, dans les 14 jours suivant la décision. Après une telle décision, le nouveau texte est toujours confirmé par une personne.
 
 File des réviseurs (/admin/review) : chaque biographie under_review est visible avec le motif (signalée, doutes légers avec révision demandée par l’auteur, photos non contrôlées, contrôle échoué, texte modifié, incomplet), la personne assignée et un avertissement si aucun réviseur ne lit la langue. « Relancer le contrôle » réexamine le texte actuel et le publie s’il le passe. Les langues des réviseurs se règlent dans Administration, Utilisateurs ; à défaut, la langue du profil compte. Un cas n’est jamais assigné à l’auteur de la biographie. Rappels aux jours 7, 21 et 28, puis chaque semaine. Une révision restée deux heures sans cas ouvert en reçoit un par la tâche quotidienne.
 Voie de l’auteur : seulement gravité 1, aucun cas humain auparavant, deux retours au maximum, puis une personne décide (table publication_author_checks, encadré dans l’éditeur). Traduction d’urgence : dans la page de lecture, seulement pour l’équipe qui ne lit pas la langue ; si quelqu’un la lit, les noms s’affichent et une confirmation est demandée ; chaque utilisation est écrite dans le cas.
+Signalement de niveau 1 : la biographie passe à suspended_pending_verification et aucun document n’est demandé ; une personne la retire ou la republie depuis le cas. Un retrait par l’équipe sans signalement crée un cas déjà décidé (origin staff), pour que l’auteur puisse faire recours.
 Équipe : /admin/moderation a le filtre et l’étiquette pour les recours en attente, rappelés chaque semaine. Seuls les administrateurs peuvent prendre un cas confié à un collègue. Une biographie gelée doit être dégelée avant d’être approuvée. Une révision échue se rouvre depuis Administration, Biographies : l’auteur dispose de 30 jours de plus.
 
 ## memorial_review_window

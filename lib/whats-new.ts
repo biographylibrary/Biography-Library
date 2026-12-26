@@ -13,6 +13,43 @@ export interface News {
 
 export const NEWS: readonly News[] = [
   {
+    at: '2026-12-27T00:00:00Z',
+    text: {
+      it: {
+        title: 'Decide sempre una persona',
+        body: [
+          'Nessuna segnalazione può più rimuovere da sola una biografia. Se è molto grave, la nascondiamo finché una persona non l’ha controllata.',
+          'Se rimuoviamo la tua biografia, puoi sempre fare ricorso: una volta, entro 14 giorni.',
+          'Abbiamo corretto l’informativa e i Termini: non citano più «Solo Famiglia», una visibilità che non esiste. Con «Famiglia» può leggere chiunque abbia il link.',
+        ],
+      },
+      en: {
+        title: 'A person always decides',
+        body: [
+          'A report can no longer remove a biography on its own. If it is very serious, we hide the biography until a person has checked it.',
+          'If we remove your biography, you can always appeal: once, within 14 days.',
+          'We corrected the privacy policy and the Terms: they no longer mention “Family Only”, a visibility that does not exist. With “Family”, anyone who has the link can read.',
+        ],
+      },
+      fr: {
+        title: 'Une personne décide toujours',
+        body: [
+          'Un signalement ne peut plus retirer à lui seul une biographie. S’il est très grave, nous la masquons jusqu’à ce qu’une personne l’ait examinée.',
+          'Si nous retirons votre biographie, vous pouvez toujours faire recours : une fois, dans les 14 jours.',
+          'Nous avons corrigé la politique de confidentialité et les Conditions : elles ne citent plus « Famille uniquement », une visibilité qui n’existe pas. Avec « Famille », toute personne qui a le lien peut lire.',
+        ],
+      },
+      de: {
+        title: 'Immer entscheidet eine Person',
+        body: [
+          'Eine Meldung kann eine Biografie nicht mehr von selbst entfernen. Ist sie sehr schwerwiegend, verbergen wir die Biografie, bis eine Person sie geprüft hat.',
+          'Wenn wir Ihre Biografie entfernen, können Sie immer Einspruch erheben: einmal, innerhalb von 14 Tagen.',
+          'Wir haben die Datenschutzerklärung und die Nutzungsbedingungen berichtigt: «Nur Familie», eine Sichtbarkeit, die es nicht gibt, steht nicht mehr darin. Mit «Familie» kann jede Person mit dem Link lesen.',
+        ],
+      },
+    },
+  },
+  {
     at: '2026-12-26T22:53:00Z',
     text: {
       it: {

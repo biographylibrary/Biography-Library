@@ -137,6 +137,39 @@ describe('applyAdminBiographyAction', () => {
     expect(await run()).toEqual({ error: null, conflict: true });
   });
 
+  it('una rimozione senza segnalazioni lascia un caso deciso, su cui l’autore può fare ricorso', async () => {
+    const db = makeDb({ status: 'published' });
+    const r = await applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'remove', actorId: 's1', now: NOW });
+    expect(r.error).toBeNull();
+    expect(db.tables.moderation_reports).toEqual([
+      expect.objectContaining({
+        biography_id: 'b1', origin: 'staff', status: 'decided', decision: 'removed', decided_by: 's1',
+        decided_at: NOW.toISOString(), biography_status_before_decision: 'published',
+      }),
+    ]);
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ templateId: 'publication_removed' }));
+  });
+
+  it('con una segnalazione aperta chiude quella, senza aggiungere un caso', async () => {
+    const db = makeDb({ status: 'published' });
+    db.tables.moderation_reports = [
+      { id: 'r1', biography_id: 'b1', status: 'unassigned', report_type: 'defamation', origin: 'in_app', reporter_id: 'x' },
+    ];
+    await applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'remove', actorId: 's1', now: NOW });
+    expect(db.tables.moderation_reports).toEqual([expect.objectContaining({ id: 'r1', decision: 'removed' })]);
+  });
+
+  it('se la rimozione non riesce il caso aggiunto sparisce', async () => {
+    const db = createFakeDb(
+      { biographies: [{ id: 'b1', user_id: 'u1', status: 'published' }] },
+      { failUpdate: (table) => (table === 'biographies' ? { message: 'giù' } : null) },
+    );
+    const r = await applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'remove', actorId: 's1', now: NOW });
+    expect(r.error).toBe('giù');
+    expect(db.tables.moderation_reports).toEqual([]);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
   it('rimuove e ripristina', async () => {
     const db = makeDb();
     await applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'remove', actorId: 's1' });

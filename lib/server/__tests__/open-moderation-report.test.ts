@@ -5,6 +5,7 @@ const send = vi.fn(async (_mail: { to: string; templateId: string; vars: Record<
 vi.mock('@shared/email/send', () => ({ sendTransactionalEmail: (mail: never) => send(mail) }));
 
 import type { ReportType } from '@/lib/moderation/types';
+import { REPORT_NOTICES } from '@/lib/server/moderation-notices';
 import { openModerationReport } from '@/lib/server/open-moderation-report';
 
 let db: FakeDb;
@@ -48,12 +49,14 @@ describe('arrivo di una segnalazione', () => {
     expect(noticesFor('autore')).toEqual([expect.objectContaining({ message: expect.stringContaining('signalement') })]);
   });
 
-  it('di livello 1: la biografia è rimossa e lo staff lo sa subito', async () => {
+  it('di livello 1: la biografia è nascosta, non rimossa, e lo staff lo sa subito', async () => {
     await open('level1_content');
-    expect(db.tables.biographies[0].status).toBe('removed');
+    expect(db.tables.biographies[0].status).toBe('suspended_pending_verification');
+    expect(db.tables.moderation_reports[0]).toMatchObject({ status: 'unassigned', biography_status_before_decision: 'published' });
     expect(noticesFor('rev')[0].message).toContain('urgente');
-    expect(mailsTo('rev@example.com')[0].vars).toMatchObject({ effect: 'remove', biographyTitle: 'Vita' });
-    expect(noticesFor('autore')).toHaveLength(1);
+    expect(mailsTo('rev@example.com')[0].vars).toMatchObject({ effect: 'hide', biographyTitle: 'Vita' });
+    expect(noticesFor('autore')).toEqual([expect.objectContaining({ message: REPORT_NOTICES.authorHidden.fr })]);
+    expect(mailsTo('autore@example.com')[0]).toMatchObject({ templateId: 'report_immediate_author', vars: { effect: 'hide' } });
   });
 
   it('all’autore non arriva mai chi ha segnalato né che cosa ha scritto', async () => {

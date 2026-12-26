@@ -165,13 +165,13 @@ export async function decideCase(
     if (!gate.ok) return { error: gate.message, blocked: { code: gate.code, message: gate.message } };
   }
 
-  const closed: Array<{ id: string; previous: Partial<ReportRow> }> = [];
+  /** `previous: null`: caso aperto e deciso qui, senza niente da ripristinare. */
+  const closed: Array<{ id: string; previous: Partial<ReportRow> | null }> = [];
   /** La scheda non è cambiata: i casi tornano com'erano, altrimenti nessuno potrebbe più deciderli. */
   const reopen = async () => {
     for (const { id, previous } of closed) {
-      const { error } = await service
-        .from('moderation_reports')
-        .update(previous)
+      const table = service.from('moderation_reports');
+      const { error } = await (previous ? table.update(previous) : table.delete())
         .eq('id', id)
         .eq('decided_at', nowIso);
       if (error) console.error('[decide-case] report not reopened', id, error.message);
@@ -208,6 +208,28 @@ export async function decideCase(
       return error ? { error: error.message } : { error: null, conflict: true };
     }
     if (data) closed.push({ id, previous });
+  }
+
+  // Il ricorso dell'autore vive sul caso deciso: una rimozione senza segnalazioni ne ha bisogno di uno.
+  if (to === 'removed' && closed.length === 0) {
+    const { data, error } = await service
+      .from('moderation_reports')
+      .insert({
+        biography_id: biographyId,
+        report_type: 'other',
+        origin: 'staff',
+        status: 'decided',
+        decision,
+        decided_by: actorId,
+        decided_at: nowIso,
+        assigned_to: actorId,
+        assigned_moderator_id: actorId,
+        biography_status_before_decision: from,
+      })
+      .select('id')
+      .single();
+    if (error || !data) return { error: error?.message ?? 'decision_failed' };
+    closed.push({ id: (data as { id: string }).id, previous: null });
   }
 
   if (to) {
@@ -283,9 +305,7 @@ export async function decideCase(
   });
 
   const status = to ?? from;
-  // Con un caso chiuso esiste una decisione contestabile: vale l'email che spiega il ricorso.
-  const own = to && !(decision === 'removed' && closed.length > 0) ? params.notice : null;
-  const notice = own ?? defaultNotice(decision, to);
+  const notice = (to ? params.notice : null) ?? defaultNotice(decision, to);
   if (!notice || !authorId) return { error: null, status };
   const lines = decision === 'request_edit' ? [note, ...passages.map((p) => `- ${p.ai_reason}`)].filter(Boolean) : [];
   const notified = await notifyAuthorPublicationEmail({
