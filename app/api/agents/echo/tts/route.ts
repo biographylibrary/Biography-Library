@@ -17,21 +17,28 @@ export const runtime = 'nodejs';
  */
 const TTS_CHARS_PER_DAY = 300_000;
 const TTS_REQUESTS_PER_MINUTE = 20;
+/** Una lettura intera chiede meno di cento parti. Il database restituisce al massimo mille righe: restare sotto rende il totale esatto. */
+const TTS_REQUESTS_PER_DAY = 500;
 
 /** Se il registro non si legge si lascia passare, come per il tetto in token: è una misura di costo. */
-async function spokenCharsLastDay(serviceClient: AnyClient, userId: string): Promise<number> {
+async function dailyVoiceUsedUp(serviceClient: AnyClient, userId: string): Promise<boolean> {
   const { data, error } = await serviceClient
     .from('ai_token_usage')
     .select('usage_units')
     .eq('user_id', userId)
     .eq('purpose', 'tts')
     .eq('ok', true)
-    .gte('created_at', new Date(Date.now() - 86_400_000).toISOString());
+    .gte('created_at', new Date(Date.now() - 86_400_000).toISOString())
+    .limit(TTS_REQUESTS_PER_DAY);
   if (error) {
     console.error('[echo/tts] limite non verificato, si lascia passare:', error.message);
-    return 0;
+    return false;
   }
-  return ((data ?? []) as { usage_units: number | string | null }[]).reduce((n, r) => n + Number(r.usage_units ?? 0), 0);
+  const rows = (data ?? []) as { usage_units: number | string | null }[];
+  return (
+    rows.length >= TTS_REQUESTS_PER_DAY ||
+    rows.reduce((n, r) => n + Number(r.usage_units ?? 0), 0) >= TTS_CHARS_PER_DAY
+  );
 }
 
 export async function GET() {
@@ -82,7 +89,7 @@ export async function POST(req: NextRequest) {
   if (
     !auth.isStaff &&
     (!withinBurstLimit(`tts:${auth.userId}`, TTS_REQUESTS_PER_MINUTE) ||
-      (await spokenCharsLastDay(serviceClient, auth.userId)) >= TTS_CHARS_PER_DAY)
+      (await dailyVoiceUsedUp(serviceClient, auth.userId)))
   ) {
     return NextResponse.json({ error: 'tts_limit_reached' }, { status: 429 });
   }

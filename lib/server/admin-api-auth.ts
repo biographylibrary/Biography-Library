@@ -40,9 +40,12 @@ export async function getCallerStaffContext(
     .maybeSingle();
 
   const row = profile as { role?: string; account_status?: string } | null;
-  // Il token di chi è stato sospeso vale ancora per un po': qui non basta.
-  if (row?.account_status !== 'active') return null;
-  return { userId: user.id, role: (row.role ?? 'user') as StaffRole };
+  if (!row) return null;
+  const role = (row.role ?? 'user') as StaffRole;
+  // Il token di chi è stato sospeso vale ancora per un po': qui non basta. Chi è della redazione
+  // lavora anche se il suo account è rimasto in lista d'attesa, come nel resto dell'app.
+  const allowed = row.account_status === 'active' || (row.account_status === 'waitlist' && isStaffModerator(role));
+  return allowed ? { userId: user.id, role } : null;
 }
 
 /** Admin and super_admin may manage accounts; reviewers cannot. */

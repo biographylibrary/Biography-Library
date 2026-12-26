@@ -88,6 +88,17 @@ describe('log-error handler', () => {
     expect(inserted?.user_id).toBeNull();
   });
 
+  it('nessuno può spacciarsi per il server', async () => {
+    const sources: unknown[] = [];
+    for (const source of ['server', 'editor']) {
+      await handleLogError(post({ message: 'files_left_after_deletion', source }, 'anon-key'), {
+        adminClient: mockAdmin({ onInsert: (r) => sources.push(r.source) }),
+        anonKey: 'anon-key',
+      });
+    }
+    expect(sources).toEqual([null, 'editor']);
+  });
+
   it('salva user_id solo se getUser sul JWT di sessione riesce', async () => {
     let inserted: Record<string, unknown> | undefined;
     const res = await handleLogError(post({ message: 'boom', userId: 'spoofed' }, 'user-jwt'), {

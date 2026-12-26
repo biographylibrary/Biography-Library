@@ -194,6 +194,13 @@ describe('echo/tts route', () => {
     expect((await speak(true)).status).toBe(200);
   });
 
+  it('429 con troppe letture in 24 ore, anche brevissime: il totale non si può nascondere dietro le righe', async () => {
+    ledger = Array.from({ length: 499 }, () => spoken({ usage_units: 1 }));
+    expect((await speak()).status).toBe(200);
+    ledger.push(spoken({ usage_units: 1 }));
+    expect((await speak()).status).toBe(429);
+  });
+
   it('se il registro non si legge la voce continua', async () => {
     ledgerError = { message: 'boom' };
     expect((await speak()).status).toBe(200);

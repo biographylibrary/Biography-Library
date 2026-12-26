@@ -16,11 +16,12 @@ export const POST = cronRoute(async () => {
   const { error } = await svc.rpc('cleanup_ai_rate_limits_30d');
   const oldest = new Date(Date.now() - ERROR_LOG_KEEP_DAYS * 86_400_000).toISOString();
   // L'elenco dei file rimasti dopo un'eliminazione resta finché qualcuno non completa la rimozione.
+  // Vale solo se l'ha scritto il server: dal browser arriva qualunque messaggio, mai quella provenienza.
   const { error: logsError } = await svc
     .from('error_logs')
     .delete()
     .lt('created_at', oldest)
-    .neq('message', FILES_LEFT_MESSAGE);
+    .or(`message.neq.${FILES_LEFT_MESSAGE},source.is.null,source.neq.server`);
   const failed = error ?? logsError;
   if (failed) throw new Error(failed.message);
   return { ok: true };

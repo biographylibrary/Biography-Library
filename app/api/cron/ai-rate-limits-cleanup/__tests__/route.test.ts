@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const rpc = vi.fn();
-const neq = vi.fn();
+const or = vi.fn();
 const lt = vi.fn();
 const from = vi.fn(() => ({ delete: () => ({ lt }) }));
 const buildServiceClient = vi.fn(() => ({ rpc, from }));
@@ -23,8 +23,8 @@ describe('POST /api/cron/ai-rate-limits-cleanup', () => {
     vi.clearAllMocks();
     process.env.CRON_SECRET = 'test-cron-secret';
     rpc.mockResolvedValue({ error: null });
-    neq.mockResolvedValue({ error: null });
-    lt.mockReturnValue({ neq });
+    or.mockResolvedValue({ error: null });
+    lt.mockReturnValue({ or });
     cronSkipIfMaintenance.mockResolvedValue(null);
   });
 
@@ -71,6 +71,8 @@ describe('POST /api/cron/ai-rate-limits-cleanup', () => {
     const [column, before] = lt.mock.calls[0] as [string, string];
     expect(column).toBe('created_at');
     expect(Math.round((Date.now() - Date.parse(before)) / 86_400_000)).toBe(90);
+    // Restano solo gli elenchi scritti dal server, non chi ne imita il messaggio dal browser.
+    expect(or).toHaveBeenCalledWith('message.neq.files_left_after_deletion,source.is.null,source.neq.server');
   });
 
   it('500 se la RPC fallisce', async () => {

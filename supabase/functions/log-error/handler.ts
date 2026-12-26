@@ -159,7 +159,9 @@ export async function handleLogError(
     // Prove sul computer di chi sviluppa: non sono errori di produzione.
     if (isLocalUrl(url)) return jsonResponse(200, { ok: true });
     const userAgent = truncate(body.userAgent, MAX_USER_AGENT_LEN);
-    const source = truncate(body.source, MAX_SOURCE_LEN);
+    // «server» è riservato alle righe scritte dall'app stessa: qui può scrivere chiunque.
+    const givenSource = truncate(body.source, MAX_SOURCE_LEN);
+    const source = givenSource === "server" ? null : givenSource;
 
     // Ignore body.userId — only a verified JWT (not the anon key) may set user_id.
     const token = bearerToken(req);

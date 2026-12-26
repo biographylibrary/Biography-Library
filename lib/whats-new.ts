@@ -13,7 +13,7 @@ export interface News {
 
 export const NEWS: readonly News[] = [
   {
-    at: '2026-12-26T22:42:00Z',
+    at: '2026-12-26T22:53:00Z',
     text: {
       it: {
         title: 'Quando elimini, eliminiamo tutto',
