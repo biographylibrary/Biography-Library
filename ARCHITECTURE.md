@@ -246,7 +246,7 @@ Reviewers see a queue of assigned reports. The `ModerationDetailPanel` shows the
 | `publish` | Biography published, user notified |
 | `publish_warning` | Published with a warning note to the author |
 | `request_edit` | The author corrects the passages: a text never published goes back to `draft`, one already public to `revision_requested` (30 days) |
-| `removed` | Biography removed from public view |
+| `removed` | Biography removed from public view. Always decided by a person; with no open case, a decided one is recorded (`origin = 'staff'`) so the author can appeal |
 | `no_action` | Report closed, status unchanged |
 
 All decisions are written to `admin_action_log`. The user receives a `user_notifications` row with the decision and any moderator note.
@@ -273,7 +273,7 @@ Admins can freeze a biography (`is_frozen = true`). A `RESTRICTIVE` RLS policy b
 | `under_review` | Human reviewer queue (after AI flags / errors), or legacy path |
 | `published` | Live per visibility |
 | `removed` | Moderation take-down |
-| `suspended_pending_verification` | Suspended pending verification (staff) |
+| `suspended_pending_verification` | Out of public view after a serious report: the author sends a document (`living_person`, `illegal_content`) or a person decides (`level1_content`) |
 | `revision_requested` | A reviewer asked the author to correct specific passages (30 days) |
 | `revision_pending_review` | The author sent the correction; waiting for the reviewer |
 | `revision_overdue` | The 30 days passed without a correction; only an appeal or staff can move it |

@@ -6,6 +6,14 @@ All notable changes are recorded here. Dates match migration timestamps where ap
 
 ## [Unreleased]
 
+### A person decides every removal, and every removal can be appealed (2026-12-27)
+
+Migration `20261231150000_staff_removal_case.sql`, to be applied **before** the deploy. No new environment variable. The four Edge Functions of the previous entry were redeployed on 26 December 2026.
+
+- **Level 1 reports** — a single report no longer removes a public biography. It is hidden (`suspended_pending_verification`) until a person removes it or publishes it again. The author is told that a check is under way and is not asked for a document (`documentNeeded` in `GET /api/moderation/author-status`).
+- **Appeals** — a staff removal without any open case now records a decided case (`origin = 'staff'`), so the author can appeal within 14 days. If the removal fails the case is deleted. The `admin_bio_removed` email is gone: every removal uses `publication_removed`, which explains the appeal.
+- **Legal texts** — privacy policy and Terms 2.1: the «Family Only» level, which never existed in the app, is removed; Level 1 describes the human decision and the appeal. No new acceptance is asked: nothing changes in how data is processed.
+
 ### One way of doing each thing (2026-12-26)
 
 Migrations `20261231100000_biography_media_server_owned_path.sql`, `20261231110000_echo_memory.sql`, `20261231120000_moderation_single_path.sql`, `20261231130000_account_deletion_staff_logs.sql` and `20261231140000_database_hardening.sql`, to be applied **before** the deploy. No new environment variable; `AGENT_EMBEDDING_MODEL_FALLBACK` is no longer read. Edge Functions to redeploy: `send-engagement-emails`, `user-email-confirmed`, `auth-send-email`, `log-error`.

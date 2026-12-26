@@ -30,12 +30,15 @@ export function ReportDeadlineBanner({
   const [busy, setBusy] = useState(false);
   const show = status === 'revision_requested' || status === 'revision_overdue' || status === 'suspended_pending_verification' || status === 'removed';
   const [appeal, setAppeal] = useState<'open' | 'pending' | 'closed'>('closed');
+  const [documentNeeded, setDocumentNeeded] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!show) return;
     let active = true;
     void fetchAuthorModerationStatus(biographyId).then((info) => {
-      if (active) setAppeal(info?.appealPending ? 'pending' : info?.canAppeal ? 'open' : 'closed');
+      if (!active) return;
+      setAppeal(info?.appealPending ? 'pending' : info?.canAppeal ? 'open' : 'closed');
+      setDocumentNeeded(info?.documentNeeded ?? null);
     });
     return () => {
       active = false;
@@ -96,7 +99,9 @@ export function ReportDeadlineBanner({
     <div className="shrink-0 notice-bar tone-warning px-4 py-3">
       <div className="max-w-5xl mx-auto space-y-2">
         <p className="text-sm">{copy.hidden}</p>
-        {status === 'suspended_pending_verification' && <p className="text-sm">{copy.sendDocument}</p>}
+        {status === 'suspended_pending_verification' && documentNeeded !== null && (
+          <p className="text-sm">{documentNeeded ? copy.sendDocument : copy.underCheck}</p>
+        )}
         {status === 'revision_requested' && (
           <Button
             size="sm"

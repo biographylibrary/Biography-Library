@@ -15,8 +15,8 @@ describe('laneEffect', () => {
     expect(laneEffect('other', 'published')).toEqual({ kind: 'none' });
   });
 
-  it('removes a published biography for level 1 without suspending it', () => {
-    expect(laneEffect('level1_content', 'published')).toEqual({ kind: 'remove' });
+  it('hides a published biography for level 1 without asking for a document', () => {
+    expect(laneEffect('level1_content', 'published')).toEqual({ kind: 'hide' });
   });
 
   it('does not change a biography that is not public yet', () => {

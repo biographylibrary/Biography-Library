@@ -53,6 +53,16 @@ describe('che cosa sa l\'autore della decisione', () => {
     }
   });
 
+  it('chiede un documento solo se la segnalazione aperta lo richiede', async () => {
+    for (const [report_type, documentNeeded] of [['living_person', true], ['illegal_content', true], ['level1_content', false]]) {
+      seed(
+        { report_type, status: 'in_review', decided_at: null, biography_status_before_decision: 'published' },
+        'suspended_pending_verification',
+      );
+      expect(await (await get()).json()).toMatchObject({ documentNeeded, canAppeal: false });
+    }
+  });
+
   it('un\'altra persona non sa nemmeno che esiste', async () => {
     seed({ decision: 'remove' });
     auth.mockResolvedValue({ user: { id: 'u2' } });

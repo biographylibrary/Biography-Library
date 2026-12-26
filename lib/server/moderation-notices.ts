@@ -50,15 +50,6 @@ export const AUTHOR_NOTICES = {
       de: 'Ihre Biografie wurde von einem Administrator als Entwurf zurückgesetzt.',
     },
   },
-  removedByStaff: {
-    templateId: 'admin_bio_removed',
-    text: {
-      en: 'Your biography has been removed by an administrator.',
-      it: 'La tua biografia è stata rimossa da un amministratore.',
-      fr: 'Votre biographie a été supprimée par un administrateur.',
-      de: 'Ihre Biografie wurde von einem Administrator entfernt.',
-    },
-  },
   restored: {
     templateId: 'admin_bio_restored',
     text: {
@@ -96,11 +87,17 @@ export const REPORT_NOTICES = {
     fr: 'Nous avons reçu un signalement sur votre biographie. Une personne l’examinera ; entre-temps, elle reste publique.',
     de: 'Wir haben eine Meldung zu Ihrer Biografie erhalten. Eine Person prüft sie; bis dahin bleibt die Biografie öffentlich.',
   },
-  staffRemoved: {
-    en: 'Urgent report: the biography was removed automatically. A person must confirm or reverse this.',
-    it: 'Segnalazione urgente: la biografia è stata rimossa in automatico. Una persona deve confermare o annullare.',
-    fr: 'Signalement urgent : la biographie a été retirée automatiquement. Une personne doit confirmer ou annuler.',
-    de: 'Dringende Meldung: Die Biografie wurde automatisch entfernt. Eine Person muss dies bestätigen oder rückgängig machen.',
+  authorHidden: {
+    en: 'Your biography is not public for now: we received a report and a person is checking it. You do not need to do anything.',
+    it: 'La tua biografia per ora non è pubblica: abbiamo ricevuto una segnalazione e una persona la sta controllando. Non devi fare nulla.',
+    fr: 'Votre biographie n’est pas publique pour l’instant : nous avons reçu un signalement et une personne l’examine. Vous n’avez rien à faire.',
+    de: 'Ihre Biografie ist vorerst nicht öffentlich: Wir haben eine Meldung erhalten und eine Person prüft sie. Sie müssen nichts tun.',
+  },
+  staffHidden: {
+    en: 'Urgent report: the biography is hidden until a person decides whether to remove it or publish it again.',
+    it: 'Segnalazione urgente: la biografia è nascosta finché una persona non decide se rimuoverla o ripubblicarla.',
+    fr: 'Signalement urgent : la biographie est masquée jusqu’à ce qu’une personne décide de la retirer ou de la republier.',
+    de: 'Dringende Meldung: Die Biografie ist verborgen, bis eine Person entscheidet, ob sie entfernt oder wieder veröffentlicht wird.',
   },
   staffNew: {
     en: 'A new report is waiting for a decision.',

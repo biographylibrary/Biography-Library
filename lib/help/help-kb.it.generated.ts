@@ -2,7 +2,7 @@
 
 export const HELP_KB_IT = `# Biography Library — Platform Knowledge Base
 
-Version: 1.38 — 2026-12-26
+Version: 1.39 — 2026-12-27
 
 ## account_and_biography_model
 
@@ -74,10 +74,11 @@ Il caso va a un revisore che legge la lingua del testo. Ricevi un’email e una 
 
 Dalla revisione del PDF puoi tornare a scrivere con «Torna alla scrittura»: il testo resta com'è e la revisione del PDF riparte dall'inizio. Una traduzione si può eliminare anche dopo la pubblicazione; l'originale e le sue foto non vengono toccati. Una biografia bloccata dalla piattaforma non si può inviare né pubblicare finché il blocco non viene tolto.
 
-Segnalazioni e ricorsi. Quando qualcuno segnala la tua biografia pubblicata ricevi un avviso, senza alcun dato su chi l’ha segnalata. Se una persona chiede modifiche o rimuove la biografia, vedi il motivo e puoi fare ricorso una volta, entro 14 giorni dalla decisione. Dopo una decisione così, il nuovo testo è sempre confermato da una persona.
+Segnalazioni e ricorsi. Quando qualcuno segnala la tua biografia pubblicata ricevi un avviso, senza alcun dato su chi l’ha segnalata. Se la segnalazione è molto grave, la biografia esce subito dal catalogo finché una persona non decide: nessuna segnalazione la rimuove da sola. Se una persona chiede modifiche o rimuove la biografia, vedi il motivo e puoi fare ricorso una volta, entro 14 giorni dalla decisione. Dopo una decisione così, il nuovo testo è sempre confermato da una persona.
 
 Coda dei revisori (/admin/review): si vede ogni biografia under_review con il motivo (segnalata, dubbi lievi con revisione chiesta dall’autore, foto non controllate, controllo non riuscito, testo cambiato, incompleto), l’assegnatario e un avviso se nessun revisore legge la lingua. «Ripeti il controllo» riesamina il testo attuale e lo pubblica se lo supera. Le lingue dei revisori si impostano in Amministrazione, Utenti; se mancano vale la lingua del profilo. Un caso non viene mai assegnato all’autore della biografia. Promemoria ai giorni 7, 21 e 28, poi ogni settimana. Una revisione rimasta due ore senza un caso aperto ne riceve uno dal lavoro quotidiano.
 Corsia dell’autore: solo gravità 1, nessun caso umano precedente, al massimo due ritorni, poi decide una persona (tabella publication_author_checks, riquadro nell’editor). Traduzione d’emergenza: nella pagina di lettura, solo per lo staff che non legge la lingua; se qualcuno la legge si vedono i nomi e serve una conferma; ogni uso resta scritto nel caso.
+Segnalazione di livello 1: la biografia diventa suspended_pending_verification e non si chiede un documento; una persona la rimuove o la ripubblica dal caso. Una rimozione dello staff senza segnalazioni crea un caso già deciso (origin staff), così l’autore può fare ricorso.
 Staff: /admin/moderation ha il filtro e l’etichetta «Ricorso in attesa»; i ricorsi in attesa si ricordano ogni settimana. Solo gli amministratori possono prendere un caso assegnato a un collega. Una biografia congelata va scongelata prima di approvarla. Una revisione scaduta si riapre da Amministrazione, Biografie: l’autore ha altri 30 giorni.
 
 ## memorial_review_window

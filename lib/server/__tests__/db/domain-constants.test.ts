@@ -29,7 +29,7 @@ const LISTS: Record<string, readonly string[]> = {
     sensitive_personal_data: true, defamation: true,
   }),
   moderation_reports_status_check: values<ReportStatus>({ unassigned: true, assigned: true, in_review: true, decided: true }),
-  moderation_reports_origin_check: values<ReportOrigin>({ in_app: true, email_channel: true, screening: true }),
+  moderation_reports_origin_check: values<ReportOrigin>({ in_app: true, email_channel: true, screening: true, staff: true }),
   moderation_reports_appeal_status_check: values<AppealStatus>({ pending: true, upheld: true, rejected: true }),
   moderation_reports_decision_check: values<ModerationDecision>({
     publish: true, publish_warning: true, returned: true, removed: true, hide: true, remove: true,

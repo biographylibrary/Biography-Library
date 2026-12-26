@@ -321,7 +321,7 @@ function getTemplateInner(
             'Hello,',
             'Welcome to Biography Library — a free, permanent, non-profit digital archive hosted in Switzerland where you can preserve your own story or that of a family member.',
             'HTML:<strong>Getting started</strong><br>1. Open the dashboard and create your biography.<br>2. Write on your single page — chapters are simply the titles you mark in the text — or talk to <strong>Echo</strong>, your AI guide (voice or text), who walks you through every step.',
-            'HTML:<strong>Privacy</strong><br>You choose visibility: public, link-only, family, or private.',
+            'HTML:<strong>Privacy</strong><br>You choose who can read it: only you, anyone who has the link, or everyone.',
             'HTML:<strong>Publishing</strong><br>When your text is ready, complete the final review by downloading the PDF draft → submit for approval → AI and human review → publication.',
             'HTML:<strong>Autobiography rules</strong><br>One biography per account. After the first published chapter, the next unlocks after 365 days.',
             `LINK:${v.workspaceUrl}|Go to workspace`,
@@ -333,7 +333,7 @@ function getTemplateInner(
             'Ciao,',
             'Benvenuto in Biography Library — un archivio digitale gratuito permanente e non profit, ospitato in Svizzera, dove puoi preservare la tua storia o quella di un familiare.',
             'HTML:<strong>Primi passi</strong><br>1. Apri la dashboard e crea la tua biografia.<br>2. Scrivi sul tuo foglio unico — i capitoli sono semplicemente i titoli che segni nel testo — oppure parla con <strong>Echo</strong>, la tua guida AI (voce o testo) che ti guida e aiuta passo passo.',
-            'HTML:<strong>Privacy</strong><br>Scegli tu la visibilità: pubblica, solo link, famiglia o privata.',
+            'HTML:<strong>Privacy</strong><br>Scegli tu chi può leggerla: solo tu, chi ha il link oppure tutti.',
             'HTML:<strong>Pubblicazione</strong><br>Quando il testo è pronto fai la revisione finale scaricando la bozza in PDF → manda in approvazione → controllo con AI e umani → pubblicazione.',
             'HTML:<strong>Regole autobiografia</strong><br>Una biografia per account. Dopo il primo capitolo pubblicato, il successivo si sblocca dopo 365 giorni.',
             `LINK:${v.workspaceUrl}|Vai al workspace`,
@@ -345,7 +345,7 @@ function getTemplateInner(
             'Bonjour,',
             'Bienvenue sur Biography Library — une archive numérique gratuite, permanente et à but non lucratif, hébergée en Suisse, où vous pouvez préserver votre histoire ou celle d\'un proche.',
             'HTML:<strong>Premiers pas</strong><br>1. Ouvrez le tableau de bord et créez votre biographie.<br>2. Écrivez sur votre page unique — les chapitres sont simplement les titres que vous marquez dans le texte — ou parlez à <strong>Echo</strong>, votre guide IA (voix ou texte), qui vous accompagne pas à pas.',
-            'HTML:<strong>Confidentialité</strong><br>Vous choisissez la visibilité : publique, lien uniquement, famille ou privée.',
+            'HTML:<strong>Confidentialité</strong><br>Vous choisissez qui peut la lire : vous uniquement, les personnes qui ont le lien ou tout le monde.',
             'HTML:<strong>Publication</strong><br>Quand le texte est prêt, effectuez la révision finale en téléchargeant le brouillon PDF → soumettez pour approbation → contrôle IA et humain → publication.',
             'HTML:<strong>Règles autobiographie</strong><br>Une biographie par compte. Après le premier chapitre publié, le suivant se débloque après 365 jours.',
             `LINK:${v.workspaceUrl}|Aller au workspace`,
@@ -357,7 +357,7 @@ function getTemplateInner(
             'Hallo,',
             'Willkommen bei Biography Library — einem kostenlosen, dauerhaften, gemeinnützigen digitalen Archiv in der Schweiz, in dem Sie Ihre Geschichte oder die eines Familienmitglieds bewahren können.',
             'HTML:<strong>Erste Schritte</strong><br>1. Öffnen Sie das Dashboard und erstellen Sie Ihre Biografie.<br>2. Schreiben Sie auf Ihrer einzigen Seite — Kapitel sind einfach die Titel, die Sie im Text setzen — oder sprechen Sie mit <strong>Echo</strong>, Ihrem KI-Guide (Sprache oder Text), der Sie Schritt für Schritt begleitet.',
-            'HTML:<strong>Datenschutz</strong><br>Sie wählen die Sichtbarkeit: öffentlich, nur Link, Familie oder privat.',
+            'HTML:<strong>Datenschutz</strong><br>Sie wählen, wer sie lesen kann: nur Sie, Personen mit dem Link oder alle.',
             'HTML:<strong>Veröffentlichung</strong><br>Wenn der Text bereit ist: Abschlussprüfung mit PDF-Entwurf → zur Freigabe einreichen → KI- und menschliche Prüfung → Veröffentlichung.',
             'HTML:<strong>Autobiografie-Regeln</strong><br>Eine Biografie pro Konto. Nach dem ersten veröffentlichten Kapitel wird das nächste nach 365 Tagen freigeschaltet.',
             `LINK:${v.workspaceUrl}|Zum Workspace`,
@@ -567,13 +567,6 @@ function getTemplateInner(
         fr: { subject: '{siteName} — Biographie remise en brouillon', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » a été remise en brouillon par un administrateur.', `LINK:${v.editorUrl}|Ouvrir l'éditeur`] },
         de: { subject: '{siteName} — Biografie als Entwurf zurückgesetzt', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" wurde von einem Administrator als Entwurf zurückgesetzt.', `LINK:${v.editorUrl}|Editor öffnen`] },
       });
-    case 'admin_bio_removed':
-      return inner(locale, {
-        en: { subject: '{siteName} — Biography removed by admin', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" has been removed by an administrator.', `LINK:${v.contactsUrl}|Contact support`] },
-        it: { subject: '{siteName} — Biografia rimossa dall\'admin', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" è stata rimossa da un amministratore.', `LINK:${v.contactsUrl}|Contatta il supporto`] },
-        fr: { subject: '{siteName} — Biographie supprimée par l\'admin', paragraphs: ['Bonjour,', 'Votre biographie « {biographyTitle} » a été supprimée par un administrateur.', `LINK:${v.contactsUrl}|Contacter le support`] },
-        de: { subject: '{siteName} — Biografie vom Admin entfernt', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" wurde von einem Administrator entfernt.', `LINK:${v.contactsUrl}|Support kontaktieren`] },
-      });
     case 'admin_bio_restored':
       return inner(locale, {
         en: { subject: '{siteName} — Biography restored', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" has been restored. You can review and republish it.', `LINK:${v.editorUrl}|Open editor`] },
@@ -603,6 +596,14 @@ function getTemplateInner(
         de: { subject: '{siteName} — Sie können das nächste Kapitel schreiben', paragraphs: ['Hallo,', 'Das nächste Kapitel von „{biographyTitle}" ist jetzt verfügbar (365-Tage-Regel).', v.availableDate ? `Verfügbar seit: ${v.availableDate}.` : '', `LINK:${v.editorUrl}|Nächstes Kapitel schreiben`] },
       });
     case 'report_immediate_author':
+      if (v.effect === 'hide') {
+        return inner(locale, {
+          en: { subject: '{siteName} — Your biography is being checked', paragraphs: ['Hello,', 'We received a report about "{biographyTitle}". For now the biography is not public: a person is checking it.', 'You do not need to do anything. We will write to you as soon as there is a decision. If the biography is removed, you can appeal once, within 14 days.', `LINK:${v.contactsUrl}|Contact support`] },
+          it: { subject: '{siteName} — Stiamo controllando la tua biografia', paragraphs: ['Ciao,', 'Abbiamo ricevuto una segnalazione su "{biographyTitle}". Per ora la biografia non è pubblica: una persona la sta controllando.', 'Non devi fare nulla. Ti scriveremo appena c’è una decisione. Se la biografia viene rimossa, puoi fare ricorso una sola volta, entro 14 giorni.', `LINK:${v.contactsUrl}|Contatta il supporto`] },
+          fr: { subject: '{siteName} — Nous examinons votre biographie', paragraphs: ['Bonjour,', 'Nous avons reçu un signalement sur « {biographyTitle} ». Pour l’instant, la biographie n’est pas publique : une personne l’examine.', 'Vous n’avez rien à faire. Nous vous écrirons dès qu’une décision sera prise. Si la biographie est retirée, vous pourrez former un recours une seule fois, dans les 14 jours.', `LINK:${v.contactsUrl}|Contacter le support`] },
+          de: { subject: '{siteName} — Wir prüfen Ihre Biografie', paragraphs: ['Hallo,', 'Wir haben eine Meldung zu „{biographyTitle}“ erhalten. Vorerst ist die Biografie nicht öffentlich: Eine Person prüft sie.', 'Sie müssen nichts tun. Wir schreiben Ihnen, sobald eine Entscheidung vorliegt. Wird die Biografie entfernt, können Sie einmal Einspruch einlegen, innerhalb von 14 Tagen.', `LINK:${v.contactsUrl}|Support kontaktieren`] },
+        });
+      }
       return inner(locale, {
         en: { subject: '{siteName} — Biography suspended: document needed in 14 days', paragraphs: ['Hello,', 'Your biography "{biographyTitle}" is no longer public.', 'Within 14 days, send a death certificate or an equivalent document to {supportEmail} and include the title of the biography. If we do not receive it, the biography stays out of the public catalog and a reviewer will decide.', `LINK:${v.contactsUrl}|Contact support`] },
         it: { subject: '{siteName} — Scheda sospesa: documento entro 14 giorni', paragraphs: ['Ciao,', 'La tua biografia "{biographyTitle}" non è più pubblica.', 'Entro 14 giorni invia un certificato di morte o un documento equivalente a {supportEmail}, indicando il titolo della biografia. Se non arriva, la scheda resta fuori dal catalogo e decide un revisore.', `LINK:${v.contactsUrl}|Contatta il supporto`] },
@@ -610,12 +611,12 @@ function getTemplateInner(
         de: { subject: '{siteName} — Biografie ausgesetzt: Dokument binnen 14 Tagen', paragraphs: ['Hallo,', 'Ihre Biografie „{biographyTitle}" ist nicht mehr öffentlich.', 'Senden Sie binnen 14 Tagen eine Sterbeurkunde oder ein gleichwertiges Dokument an {supportEmail} und geben Sie den Titel der Biografie an. Ohne Antwort bleibt die Biografie außerhalb des Katalogs und eine Prüferin oder ein Prüfer entscheidet.', `LINK:${v.contactsUrl}|Support kontaktieren`] },
       });
     case 'report_immediate_reviewer':
-      if (v.effect === 'remove') {
+      if (v.effect === 'hide') {
         return inner(locale, {
-          en: { subject: '{siteName} — Level 1 report: biography removed', paragraphs: ['Hello,', 'A level 1 report arrived about "{biographyTitle}". The biography was removed and is no longer public.', 'It is waiting for the decision of a reviewer.', `LINK:${v.caseUrl}|Open the case`] },
-          it: { subject: '{siteName} — Segnalazione di livello 1: scheda rimossa', paragraphs: ['Ciao,', 'È arrivata una segnalazione di livello 1 su "{biographyTitle}". La scheda è stata rimossa e non è più pubblica.', 'Aspetta la decisione di un revisore.', `LINK:${v.caseUrl}|Apri il caso`] },
-          fr: { subject: '{siteName} — Signalement de niveau 1 : fiche retirée', paragraphs: ['Bonjour,', 'Un signalement de niveau 1 est arrivé sur « {biographyTitle} ». La fiche a été retirée et n’est plus publique.', 'Elle attend la décision d’un réviseur.', `LINK:${v.caseUrl}|Ouvrir le cas`] },
-          de: { subject: '{siteName} — Meldung der Stufe 1: Biografie entfernt', paragraphs: ['Hallo,', 'Zu „{biographyTitle}“ ist eine Meldung der Stufe 1 eingegangen. Die Biografie wurde entfernt und ist nicht mehr öffentlich.', 'Sie wartet auf die Entscheidung einer Prüferin oder eines Prüfers.', `LINK:${v.caseUrl}|Fall öffnen`] },
+          en: { subject: '{siteName} — Urgent: level 1 report to decide', paragraphs: ['Hello,', 'A level 1 report arrived about "{biographyTitle}". The biography is hidden and no longer public.', 'Please decide as soon as possible: remove it if the report is right, publish it again if it is not. Until then it stays hidden.', `LINK:${v.caseUrl}|Open the case`] },
+          it: { subject: '{siteName} — Urgente: segnalazione di livello 1 da decidere', paragraphs: ['Ciao,', 'È arrivata una segnalazione di livello 1 su "{biographyTitle}". La biografia è nascosta e non è più pubblica.', 'Decidi appena puoi: rimuovila se la segnalazione è fondata, ripubblicala se non lo è. Fino ad allora resta nascosta.', `LINK:${v.caseUrl}|Apri il caso`] },
+          fr: { subject: '{siteName} — Urgent : signalement de niveau 1 à trancher', paragraphs: ['Bonjour,', 'Un signalement de niveau 1 est arrivé sur « {biographyTitle} ». La biographie est masquée et n’est plus publique.', 'Merci de décider dès que possible : retirez-la si le signalement est fondé, republiez-la s’il ne l’est pas. D’ici là, elle reste masquée.', `LINK:${v.caseUrl}|Ouvrir le cas`] },
+          de: { subject: '{siteName} — Dringend: Meldung der Stufe 1 zu entscheiden', paragraphs: ['Hallo,', 'Zu „{biographyTitle}“ ist eine Meldung der Stufe 1 eingegangen. Die Biografie ist verborgen und nicht mehr öffentlich.', 'Bitte entscheiden Sie so bald wie möglich: Entfernen Sie sie, wenn die Meldung zutrifft, sonst veröffentlichen Sie sie wieder. Bis dahin bleibt sie verborgen.', `LINK:${v.caseUrl}|Fall öffnen`] },
         });
       }
       if (v.effect === 'none') {

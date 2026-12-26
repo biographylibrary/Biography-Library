@@ -77,13 +77,22 @@ describe('email che chiedono di fare qualcosa', () => {
     }
   });
 
-  it('allo staff non si parla di sospensione se la scheda è stata rimossa o è ancora pubblica', () => {
+  it('allo staff non si parla di documenti se la scheda è solo nascosta o è ancora pubblica', () => {
     for (const locale of EMAIL_LOCALES) {
-      for (const effect of ['remove', 'none']) {
+      for (const effect of ['hide', 'none']) {
         const html = body('report_immediate_reviewer', locale, { effect, casePath: '/admin/moderation?report=r1' });
         expect(html).toContain('/admin/moderation?report=r1');
         expect(html).not.toContain('14');
       }
+    }
+  });
+
+  it('all’autore di una biografia nascosta non si chiede un documento', () => {
+    for (const locale of EMAIL_LOCALES) {
+      const html = body('report_immediate_author', locale, { effect: 'hide' });
+      expect(html).toContain('/contacts');
+      expect(html).not.toContain('support@biographylibrary.org');
+      expect(html).not.toBe(body('report_immediate_author', locale));
     }
   });
 

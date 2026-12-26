@@ -34,7 +34,6 @@ export type EmailTemplateId =
   | 'report_appeal_result'
   | 'admin_bio_force_published'
   | 'admin_bio_set_draft'
-  | 'admin_bio_removed'
   | 'admin_bio_restored'
   | 'admin_bio_frozen'
   | 'admin_bio_unfrozen'

@@ -13,7 +13,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 2.0 – 25 dicembre 2026"
+        "text": "Versione 2.1 – 27 dicembre 2026"
       },
       {
         "kind": "heading",
@@ -521,19 +521,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Solo Famiglia"
-      },
-      {
-        "kind": "paragraph",
-        "text": "Tu + i membri della famiglia che inviti esplicitamente"
-      },
-      {
-        "kind": "paragraph",
         "text": "Semi-privato"
       },
       {
         "kind": "paragraph",
-        "text": "Chiunque abbia il link diretto (non indicizzato dai motori di ricerca)"
+        "text": "Chiunque abbia il link diretto (non indicizzato dai motori di ricerca). Nell’app si chiama «Famiglia»."
       },
       {
         "kind": "paragraph",
@@ -697,7 +689,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Ogni biografia include un pulsante “Segnala” accessibile all'intera comunità. Le segnalazioni vengono gestite il prima possibile e in ogni caso entro 30 giorni. Per i contenuti di Livello 1, la rimozione è immediata e automatica. I dettagli completi del processo sono stabiliti nei Termini di Servizio."
+        "text": "Ogni biografia include un pulsante “Segnala” accessibile all'intera comunità. Le segnalazioni vengono gestite il prima possibile e in ogni caso entro 30 giorni. Se la segnalazione riguarda contenuti di Livello 1, la biografia esce subito dal pubblico e una persona decide se rimuoverla: nessuna segnalazione la rimuove da sola. I dettagli completi del processo sono stabiliti nei Termini di Servizio."
       },
       {
         "kind": "heading",
@@ -869,7 +861,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Cronologia delle versioni: v1.2 — 29 settembre 2026 — Foto, controllo automatico, identificativo UM, licenze, corsie di segnalazione, fornitori e cookie allineati al prodotto. v1.1 — 28 settembre 2026 — Durante la beta alcuni pezzi stanno ancora fuori dalla Svizzera, in modo temporaneo, e tornano in Svizzera con la pubblicazione al pubblico della versione 1 finale. v1.0 — 25 settembre 2026 — piattaforma in linea, primi 30 giorni, cookie dell’app"
+        "text": "Cronologia delle versioni: v2.1 — 27 dicembre 2026 — Nessuna segnalazione rimuove da sola una biografia: decide una persona, e contro ogni rimozione si può fare ricorso. Tolto il livello «Solo Famiglia», che nell’app non esiste. v1.2 — 29 settembre 2026 — Foto, controllo automatico, identificativo UM, licenze, corsie di segnalazione, fornitori e cookie allineati al prodotto. v1.1 — 28 settembre 2026 — Durante la beta alcuni pezzi stanno ancora fuori dalla Svizzera, in modo temporaneo, e tornano in Svizzera con la pubblicazione al pubblico della versione 1 finale. v1.0 — 25 settembre 2026 — piattaforma in linea, primi 30 giorni, cookie dell’app"
       },
       {
         "kind": "heading",
@@ -975,7 +967,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 2.0 – 25 December 2026"
+        "text": "Version 2.1 – 27 December 2026"
       },
       {
         "kind": "heading",
@@ -1483,19 +1475,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Family Only"
-      },
-      {
-        "kind": "paragraph",
-        "text": "You + family members you explicitly invite"
-      },
-      {
-        "kind": "paragraph",
         "text": "Semi-private"
       },
       {
         "kind": "paragraph",
-        "text": "Anyone with the direct link (not indexed by search engines)"
+        "text": "Anyone with the direct link (not indexed by search engines). In the app it is called “Family”."
       },
       {
         "kind": "paragraph",
@@ -1659,7 +1643,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Every biography includes a “Report” button accessible to the entire community. Reports are handled as soon as possible and in any case within 30 days. For Level 1 content, removal is immediate and automatic. Full process details are set out in the Terms of Service."
+        "text": "Every biography includes a “Report” button accessible to the entire community. Reports are handled as soon as possible and in any case within 30 days. If the report concerns Level 1 content, the biography leaves public view at once and a person decides whether to remove it: no report removes it on its own. Full process details are set out in the Terms of Service."
       },
       {
         "kind": "heading",
@@ -1831,7 +1815,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Version history: v1.2 — 29 September 2026 — Photos, automatic check, UM identifier, licences, report lanes, providers and cookies aligned with the product. v1.1 — 28 September 2026 — During the beta some parts are still outside Switzerland, temporarily, and move to Switzerland when version 1 is published to the public. v1.0 — 25 September 2026 — platform online, first 30 days, app cookies"
+        "text": "Version history: v2.1 — 27 December 2026 — No report removes a biography on its own: a person decides, and every removal can be appealed. Removed the “Family Only” level, which does not exist in the app. v1.2 — 29 September 2026 — Photos, automatic check, UM identifier, licences, report lanes, providers and cookies aligned with the product. v1.1 — 28 September 2026 — During the beta some parts are still outside Switzerland, temporarily, and move to Switzerland when version 1 is published to the public. v1.0 — 25 September 2026 — platform online, first 30 days, app cookies"
       },
       {
         "kind": "heading",
@@ -1937,7 +1921,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 2.0 – 25 décembre 2026"
+        "text": "Version 2.1 – 27 décembre 2026"
       },
       {
         "kind": "heading",
@@ -2445,19 +2429,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Famille uniquement"
-      },
-      {
-        "kind": "paragraph",
-        "text": "Vous + les membres de la famille que vous invitez explicitement"
-      },
-      {
-        "kind": "paragraph",
         "text": "Semi-privé"
       },
       {
         "kind": "paragraph",
-        "text": "Toute personne disposant du lien direct (non indexé par les moteurs de recherche)"
+        "text": "Toute personne disposant du lien direct (non indexé par les moteurs de recherche). Dans l’application, ce niveau s’appelle « Famille »."
       },
       {
         "kind": "paragraph",
@@ -2621,7 +2597,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Chaque biographie comprend un bouton “ Signaler ” accessible à l'ensemble de la communauté. Les signalements sont traités dans les plus brefs délais et en tout cas dans un délai de 30 jours. Pour le contenu de niveau 1, la suppression est immédiate et automatique. Les détails complets du processus sont énoncés dans les Conditions d'utilisation."
+        "text": "Chaque biographie comprend un bouton “ Signaler ” accessible à l'ensemble de la communauté. Les signalements sont traités dans les plus brefs délais et en tout cas dans un délai de 30 jours. Si le signalement concerne un contenu de niveau 1, la biographie n’est plus publique immédiatement et une personne décide de la retirer ou non : aucun signalement ne la retire à lui seul. Les détails complets du processus sont énoncés dans les Conditions d'utilisation."
       },
       {
         "kind": "heading",
@@ -2793,7 +2769,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Historique des versions : v1.2 — 29 septembre 2026 — Photos, contrôle automatique, identifiant UM, licences, voies de signalement, prestataires et cookies alignés sur le produit. v1.1 — 28 septembre 2026 — Pendant la bêta, certaines parties sont encore hors de Suisse, de façon temporaire, et reviennent en Suisse à la publication au public de la version 1 finale. v1.0 — 25 septembre 2026 — plateforme en ligne, 30 premiers jours, cookies de l’app"
+        "text": "Historique des versions : v2.1 — 27 décembre 2026 — Aucun signalement ne retire à lui seul une biographie : une personne décide, et chaque retrait peut faire l’objet d’un recours. Suppression du niveau « Famille uniquement », qui n’existe pas dans l’application. v1.2 — 29 septembre 2026 — Photos, contrôle automatique, identifiant UM, licences, voies de signalement, prestataires et cookies alignés sur le produit. v1.1 — 28 septembre 2026 — Pendant la bêta, certaines parties sont encore hors de Suisse, de façon temporaire, et reviennent en Suisse à la publication au public de la version 1 finale. v1.0 — 25 septembre 2026 — plateforme en ligne, 30 premiers jours, cookies de l’app"
       },
       {
         "kind": "heading",
@@ -2899,7 +2875,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 2.0 – 25. Dezember 2026"
+        "text": "Version 2.1 – 27. Dezember 2026"
       },
       {
         "kind": "heading",
@@ -3407,19 +3383,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Nur Familie"
-      },
-      {
-        "kind": "paragraph",
-        "text": "Sie + Familienmitglieder, die Sie ausdrücklich einladen"
-      },
-      {
-        "kind": "paragraph",
         "text": "Halbprivat"
       },
       {
         "kind": "paragraph",
-        "text": "Jeder mit dem direkten Link (nicht von Suchmaschinen indexiert)"
+        "text": "Jeder mit dem direkten Link (nicht von Suchmaschinen indexiert). In der App heisst diese Stufe «Familie»."
       },
       {
         "kind": "paragraph",
@@ -3583,7 +3551,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Jede Biografie enthält einen “Melden”-Button, der für die gesamte Community zugänglich ist. Meldungen werden so schnell wie möglich und in jedem Fall innerhalb von 30 Tagen bearbeitet. Bei Inhalten der Stufe 1 erfolgt die Entfernung sofort und automatisch. Vollständige Details zum Prozess sind in den Nutzungsbedingungen festgelegt."
+        "text": "Jede Biografie enthält einen “Melden”-Button, der für die gesamte Community zugänglich ist. Meldungen werden so schnell wie möglich und in jedem Fall innerhalb von 30 Tagen bearbeitet. Betrifft die Meldung Inhalte der Stufe 1, ist die Biografie sofort nicht mehr öffentlich und eine Person entscheidet, ob sie entfernt wird: Keine Meldung entfernt sie von selbst. Vollständige Details zum Prozess sind in den Nutzungsbedingungen festgelegt."
       },
       {
         "kind": "heading",
@@ -3755,7 +3723,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Versionsverlauf: v1.2 — 29. September 2026 — Fotos, automatische Prüfung, UM-Kennung, Lizenzen, Meldespuren, Anbieter und Cookies an das Produkt angepasst. v1.1 — 28. September 2026 — Während der Beta liegen einige Teile noch ausserhalb der Schweiz, vorübergehend, und kommen mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit in die Schweiz. v1.0 — 25. September 2026 — Plattform online, erste 30 Tage, Cookies der App"
+        "text": "Versionsverlauf: v2.1 — 27. Dezember 2026 — Keine Meldung entfernt eine Biografie von selbst: Eine Person entscheidet, und gegen jede Entfernung ist Einspruch möglich. Die Stufe «Nur Familie», die es in der App nicht gibt, wurde gestrichen. v1.2 — 29. September 2026 — Fotos, automatische Prüfung, UM-Kennung, Lizenzen, Meldespuren, Anbieter und Cookies an das Produkt angepasst. v1.1 — 28. September 2026 — Während der Beta liegen einige Teile noch ausserhalb der Schweiz, vorübergehend, und kommen mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit in die Schweiz. v1.0 — 25. September 2026 — Plattform online, erste 30 Tage, Cookies der App"
       },
       {
         "kind": "heading",
@@ -3863,7 +3831,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Versione 2.0 – 25 dicembre 2026"
+        "text": "Versione 2.1 – 27 dicembre 2026"
       },
       {
         "kind": "paragraph",
@@ -4119,7 +4087,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Per i contenuti di Livello 1 (Sezione 11), la rimozione è immediata e automatica."
+        "text": "Se la segnalazione riguarda contenuti di Livello 1 (Sezione 11), la biografia esce subito dal pubblico e una persona decide il prima possibile se rimuoverla o ripubblicarla."
       },
       {
         "kind": "heading",
@@ -4155,19 +4123,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
-        "text": "Solo Famiglia"
-      },
-      {
-        "kind": "paragraph",
-        "text": "Tu + i membri della famiglia che inviti esplicitamente"
-      },
-      {
-        "kind": "heading",
         "text": "Semi-privato"
       },
       {
         "kind": "paragraph",
-        "text": "Chiunque abbia il link diretto (non indicizzato)"
+        "text": "Chiunque abbia il link diretto (non indicizzato). Nell’app si chiama «Famiglia»."
       },
       {
         "kind": "heading",
@@ -4207,11 +4167,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
-        "text": "Livello 1 — Rimozione automatica immediata + Ban permanente"
+        "text": "Livello 1 — Rimozione + Ban permanente"
       },
       {
         "kind": "paragraph",
-        "text": "Rimozione istantanea, chiusura permanente dell'account e ban permanente sul nome associato all'account, senza diritto di appello:"
+        "text": "Alla prima segnalazione la biografia esce dal pubblico e una persona la controlla. Se la violazione è confermata: rimozione, chiusura permanente dell'account e ban permanente sul nome associato all'account. Contro la rimozione della biografia si può fare ricorso una sola volta, entro 14 giorni. Rientrano nel Livello 1:"
       },
       {
         "kind": "item",
@@ -4391,7 +4351,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Cronologia delle versioni: v1.2 — 29 settembre 2026 — Foto, controllo automatico, identificativo UM, licenze, corsie di segnalazione, fornitori e cookie allineati al prodotto. v1.1 — 28 settembre 2026 — Durante la beta alcuni pezzi stanno ancora fuori dalla Svizzera, in modo temporaneo, e tornano in Svizzera con la pubblicazione al pubblico della versione 1 finale. v1.0 — 25 settembre 2026 — piattaforma in linea, primi 30 giorni, cookie dell’app"
+        "text": "Cronologia delle versioni: v2.1 — 27 dicembre 2026 — Nessuna segnalazione rimuove da sola una biografia: decide una persona, e contro ogni rimozione si può fare ricorso. Tolto il livello «Solo Famiglia», che nell’app non esiste. v1.2 — 29 settembre 2026 — Foto, controllo automatico, identificativo UM, licenze, corsie di segnalazione, fornitori e cookie allineati al prodotto. v1.1 — 28 settembre 2026 — Durante la beta alcuni pezzi stanno ancora fuori dalla Svizzera, in modo temporaneo, e tornano in Svizzera con la pubblicazione al pubblico della versione 1 finale. v1.0 — 25 settembre 2026 — piattaforma in linea, primi 30 giorni, cookie dell’app"
       },
       {
         "kind": "heading",
@@ -4465,7 +4425,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 2.0 – 25 December 2026"
+        "text": "Version 2.1 – 27 December 2026"
       },
       {
         "kind": "paragraph",
@@ -4721,7 +4681,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "For Level 1 content (Section 11), removal is immediate and automatic."
+        "text": "If the report concerns Level 1 content (Section 11), the biography leaves public view at once and a person decides as soon as possible whether to remove it or publish it again."
       },
       {
         "kind": "heading",
@@ -4757,19 +4717,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
-        "text": "Family Only"
-      },
-      {
-        "kind": "paragraph",
-        "text": "You + family members you explicitly invite"
-      },
-      {
-        "kind": "heading",
         "text": "Semi-private"
       },
       {
         "kind": "paragraph",
-        "text": "Anyone with the direct link (not indexed)"
+        "text": "Anyone with the direct link (not indexed). In the app it is called “Family”."
       },
       {
         "kind": "heading",
@@ -4809,11 +4761,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
-        "text": "Level 1 — Immediate Automatic Removal + Permanent Ban"
+        "text": "Level 1 — Removal + Permanent Ban"
       },
       {
         "kind": "paragraph",
-        "text": "Instant removal, permanent account closure, and permanent ban on the name associated with the account, with no right of appeal:"
+        "text": "At the first report the biography leaves public view and a person checks it. If the violation is confirmed: removal, permanent account closure, and permanent ban on the name associated with the account. The removal of the biography can be appealed once, within 14 days. Level 1 covers:"
       },
       {
         "kind": "item",
@@ -4993,7 +4945,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Version history: v1.2 — 29 September 2026 — Photos, automatic check, UM identifier, licences, report lanes, providers and cookies aligned with the product. v1.1 — 28 September 2026 — During the beta some parts are still outside Switzerland, temporarily, and move to Switzerland when version 1 is published to the public. v1.0 — 25 September 2026 — platform online, first 30 days, app cookies"
+        "text": "Version history: v2.1 — 27 December 2026 — No report removes a biography on its own: a person decides, and every removal can be appealed. Removed the “Family Only” level, which does not exist in the app. v1.2 — 29 September 2026 — Photos, automatic check, UM identifier, licences, report lanes, providers and cookies aligned with the product. v1.1 — 28 September 2026 — During the beta some parts are still outside Switzerland, temporarily, and move to Switzerland when version 1 is published to the public. v1.0 — 25 September 2026 — platform online, first 30 days, app cookies"
       },
       {
         "kind": "heading",
@@ -5067,7 +5019,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 2.0 – 25 décembre 2026"
+        "text": "Version 2.1 – 27 décembre 2026"
       },
       {
         "kind": "paragraph",
@@ -5323,7 +5275,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Pour le contenu de Niveau 1 (Section 11), la suppression est immédiate et automatique."
+        "text": "Si le signalement concerne un contenu de Niveau 1 (Section 11), la biographie n’est plus publique immédiatement et une personne décide dès que possible de la retirer ou de la republier."
       },
       {
         "kind": "heading",
@@ -5359,19 +5311,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
-        "text": "Famille uniquement"
-      },
-      {
-        "kind": "paragraph",
-        "text": "Vous + les membres de la famille que vous invitez explicitement"
-      },
-      {
-        "kind": "heading",
         "text": "Semi-privé"
       },
       {
         "kind": "paragraph",
-        "text": "Toute personne disposant du lien direct (non indexé)"
+        "text": "Toute personne disposant du lien direct (non indexé). Dans l’application, ce niveau s’appelle « Famille »."
       },
       {
         "kind": "heading",
@@ -5411,11 +5355,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
-        "text": "Niveau 1 — Suppression automatique immédiate + Bannissement permanent"
+        "text": "Niveau 1 — Suppression + Bannissement permanent"
       },
       {
         "kind": "paragraph",
-        "text": "Suppression instantanée, fermeture définitive du compte et bannissement permanent du nom associé au compte, sans droit d'appel :"
+        "text": "Dès le premier signalement, la biographie n’est plus publique et une personne l’examine. Si la violation est confirmée : suppression, fermeture définitive du compte et bannissement permanent du nom associé au compte. La suppression de la biographie peut faire l’objet d’un seul recours, dans les 14 jours. Relèvent du Niveau 1 :"
       },
       {
         "kind": "item",
@@ -5595,7 +5539,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Historique des versions : v1.2 — 29 septembre 2026 — Photos, contrôle automatique, identifiant UM, licences, voies de signalement, prestataires et cookies alignés sur le produit. v1.1 — 28 septembre 2026 — Pendant la bêta, certaines parties sont encore hors de Suisse, de façon temporaire, et reviennent en Suisse à la publication au public de la version 1 finale. v1.0 — 25 septembre 2026 — plateforme en ligne, 30 premiers jours, cookies de l’app"
+        "text": "Historique des versions : v2.1 — 27 décembre 2026 — Aucun signalement ne retire à lui seul une biographie : une personne décide, et chaque retrait peut faire l’objet d’un recours. Suppression du niveau « Famille uniquement », qui n’existe pas dans l’application. v1.2 — 29 septembre 2026 — Photos, contrôle automatique, identifiant UM, licences, voies de signalement, prestataires et cookies alignés sur le produit. v1.1 — 28 septembre 2026 — Pendant la bêta, certaines parties sont encore hors de Suisse, de façon temporaire, et reviennent en Suisse à la publication au public de la version 1 finale. v1.0 — 25 septembre 2026 — plateforme en ligne, 30 premiers jours, cookies de l’app"
       },
       {
         "kind": "heading",
@@ -5669,7 +5613,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "version",
-        "text": "Version 2.0 – 25. Dezember 2026"
+        "text": "Version 2.1 – 27. Dezember 2026"
       },
       {
         "kind": "paragraph",
@@ -5925,7 +5869,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Bei Inhalten der Stufe 1 (Abschnitt 11) erfolgt die Entfernung sofort und automatisch."
+        "text": "Betrifft die Meldung Inhalte der Stufe 1 (Abschnitt 11), ist die Biografie sofort nicht mehr öffentlich und eine Person entscheidet so bald wie möglich, ob sie entfernt oder wieder veröffentlicht wird."
       },
       {
         "kind": "heading",
@@ -5961,19 +5905,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
-        "text": "Nur Familie"
-      },
-      {
-        "kind": "paragraph",
-        "text": "Sie + Familienmitglieder, die Sie ausdrücklich einladen"
-      },
-      {
-        "kind": "heading",
         "text": "Halbprivat"
       },
       {
         "kind": "paragraph",
-        "text": "Jeder mit dem direkten Link (nicht indexiert)"
+        "text": "Jeder mit dem direkten Link (nicht indexiert). In der App heisst diese Stufe «Familie»."
       },
       {
         "kind": "heading",
@@ -6013,11 +5949,11 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "heading",
-        "text": "Stufe 1 — Sofortige automatische Entfernung + Dauerhafte Sperre"
+        "text": "Stufe 1 — Entfernung + Dauerhafte Sperre"
       },
       {
         "kind": "paragraph",
-        "text": "Sofortige Entfernung, dauerhafte Kontoschließung und dauerhafte Sperre für den mit dem Konto verbundenen Namen, ohne Recht auf Einspruch:"
+        "text": "Ab der ersten Meldung ist die Biografie nicht mehr öffentlich und eine Person prüft sie. Bestätigt sich der Verstoss: Entfernung, dauerhafte Kontoschliessung und dauerhafte Sperre für den mit dem Konto verbundenen Namen. Gegen die Entfernung der Biografie ist einmal Einspruch möglich, innerhalb von 14 Tagen. Zur Stufe 1 gehören:"
       },
       {
         "kind": "item",
@@ -6197,7 +6133,7 @@ export const siteLegal: Record<LegalDocId, Record<'it' | 'en' | 'fr' | 'de', Leg
       },
       {
         "kind": "paragraph",
-        "text": "Versionsverlauf: v1.2 — 29. September 2026 — Fotos, automatische Prüfung, UM-Kennung, Lizenzen, Meldespuren, Anbieter und Cookies an das Produkt angepasst. v1.1 — 28. September 2026 — Während der Beta liegen einige Teile noch ausserhalb der Schweiz, vorübergehend, und kommen mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit in die Schweiz. v1.0 — 25. September 2026 — Plattform online, erste 30 Tage, Cookies der App"
+        "text": "Versionsverlauf: v2.1 — 27. Dezember 2026 — Keine Meldung entfernt eine Biografie von selbst: Eine Person entscheidet, und gegen jede Entfernung ist Einspruch möglich. Die Stufe «Nur Familie», die es in der App nicht gibt, wurde gestrichen. v1.2 — 29. September 2026 — Fotos, automatische Prüfung, UM-Kennung, Lizenzen, Meldespuren, Anbieter und Cookies an das Produkt angepasst. v1.1 — 28. September 2026 — Während der Beta liegen einige Teile noch ausserhalb der Schweiz, vorübergehend, und kommen mit der Veröffentlichung der finalen Version 1 für die Öffentlichkeit in die Schweiz. v1.0 — 25. September 2026 — Plattform online, erste 30 Tage, Cookies der App"
       },
       {
         "kind": "heading",

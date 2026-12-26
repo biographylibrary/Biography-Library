@@ -1,6 +1,6 @@
 # Biography Library — Platform Knowledge Base
 
-Version: 1.38 — 2026-12-26
+Version: 1.39 — 2026-12-27
 
 <!-- internal -->
 Reference language: English. Echo, Help, and platform assistants answer in the user's language using these facts. Update this file whenever product rules or UX change, then run `npm run kb:sync`.
@@ -118,11 +118,12 @@ The case goes to a reviewer who reads the language of the text. You receive an e
 
 From the PDF review you can go back to writing with “Back to writing”: the text stays as it is and the PDF review starts again from the beginning. A translation can also be deleted after it has been published; the original and its photos are not touched. A biography blocked by the platform cannot be sent or published until the block is removed.
 
-Reports and appeals. When someone reports your published biography you receive a notice, without any detail about who reported it. If a person asks for changes or removes the biography, you see the reason and can appeal once, within 14 days of the decision. After such a decision a person always confirms the new text.
+Reports and appeals. When someone reports your published biography you receive a notice, without any detail about who reported it. If the report is very serious, the biography leaves the catalogue at once until a person decides: no report removes it on its own. If a person asks for changes or removes the biography, you see the reason and can appeal once, within 14 days of the decision. After such a decision a person always confirms the new text.
 
 <!-- internal -->
 Reviewer queue (/admin/review): every under_review biography is visible with the reason (flagged, minor doubts with a review requested by the author, photos not checked, check failed, text changed, incomplete), the assignee and a badge when no reviewer reads the language. "Repeat the check" screens the current text again and publishes it if it passes. Reviewer languages are set in Admin, Users; without a setting, the profile language counts. A case is never assigned to the author of the biography. Reminders on days 7, 21 and 28, then weekly. A review left without an open case for two hours gets one from the daily job.
 Author lane: only severity 1, no human case before, at most two returns, then a person decides (table publication_author_checks, notice in the editor). Emergency translation: in the reading page, only for staff who do not read the language; if someone reads it, their names are shown and a confirmation is required; every use is written in the case.
+Level 1 report: the biography becomes suspended_pending_verification and no document is asked for; a person removes it or publishes it again from the case. A staff removal without any report creates an already decided case (origin staff), so that the author can appeal.
 Staff: /admin/moderation has the filter and label “Appeal pending”; pending appeals are recalled every week. Only administrators can take a case assigned to a colleague. A frozen biography must be unfrozen before it is approved. An overdue revision can be reopened from Admin, Biographies: the author gets 30 more days.
 <!-- /internal -->
 

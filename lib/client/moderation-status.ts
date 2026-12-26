@@ -4,6 +4,7 @@ export type AuthorModerationStatus = {
   status: string;
   canAppeal: boolean;
   appealPending: boolean;
+  documentNeeded: boolean;
   note: string | null;
   passages: Array<{ section_key: string; ai_reason: string }>;
 };
