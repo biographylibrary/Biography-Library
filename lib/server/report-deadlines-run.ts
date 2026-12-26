@@ -1,8 +1,8 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   AUTHOR_REMINDER_DAYS,
   AUTHOR_REVISION_DAYS,
   DOCUMENTATION_DAYS,
+  REVIEWER_OVERDUE_EVERY_DAYS,
   REVIEWER_REMINDER_DAYS,
   dueDayReminders,
   overdueReminderDay,
@@ -13,19 +13,22 @@ import {
   type ReviewerReminderDay,
 } from '@/lib/moderation/report-deadlines';
 import { notifyAuthorPublicationEmail } from '@/lib/server/email/publication-helpers';
-import { sendTemplateEmail } from '@/lib/server/email';
+import { sendTemplateEmail, type EmailTemplateId } from '@/lib/server/email';
 import { NOTICES, reportLink, reviewLink, revisionReminderNotice } from '@/lib/server/notifications';
+import { moveBiography } from '@/lib/server/publication-transition';
 import { openScreeningReport } from '@/lib/server/review-submit-pipeline';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
-import { PLATFORM_STAFF_ROLES } from '@/lib/server/staff-roles';
-
-type AnyClient = SupabaseClient<any, any, any>;
+import { listActiveStaff, type StaffPerson } from '@/lib/server/reviewer-assignment';
+import type { AnyClient } from '@/lib/server/service-client';
 
 type ReportRow = {
   id: string;
   biography_id: string;
   created_at: string;
+  reopened_at: string | null;
   decided_at: string | null;
+  appeal_status: string | null;
+  appeal_submitted_at: string | null;
   appeal_decided_at: string | null;
   status: string;
   report_type: string;
@@ -33,7 +36,6 @@ type ReportRow = {
   reporter_id: string | null;
   reporter_email: string | null;
   reporter_name: string | null;
-  assigned_to: string | null;
   receipt_sent_at: string | null;
   author_revision_requested_at: string | null;
   reviewer_reminder_7_sent_at: string | null;
@@ -64,21 +66,12 @@ const AUTHOR_COLUMNS: Record<AuthorReminderDay, string> = {
   25: 'author_reminder_25_sent_at',
 };
 
-async function staffPeople(svc: AnyClient): Promise<Array<{ id: string; email: string | null; language: string | null }>> {
-  const { data } = await svc
-    .from('profiles')
-    .select('id, email, language')
-    .in('role', [...PLATFORM_STAFF_ROLES])
-    .eq('account_status', 'active');
-  return (data ?? []) as Array<{ id: string; email: string | null; language: string | null }>;
-}
-
-async function mark(svc: AnyClient, id: string, column: string, now: string): Promise<void> {
-  const { error } = await svc.from('moderation_reports').update({ [column]: now }).eq('id', id);
+async function mark(svc: AnyClient, id: string, columns: string[], now: string): Promise<void> {
+  const { error } = await svc.from('moderation_reports').update(Object.fromEntries(columns.map((column) => [column, now]))).eq('id', id);
   if (error) throw new Error(error.message);
 }
 
-export async function runReportDeadlines(svc: AnyClient, now = new Date()): Promise<{
+type Summary = {
   receipts: number;
   reviewerReminders: number;
   authorReminders: number;
@@ -86,8 +79,38 @@ export async function runReportDeadlines(svc: AnyClient, now = new Date()): Prom
   documentationNoted: number;
   piiErased: number;
   repaired: number;
-}> {
-  const summary = {
+  /** Casi fermati da un errore: gli altri sono andati avanti, ma il lavoro va segnalato. */
+  failed: number;
+};
+
+const PAGE = 300;
+
+const COLUMNS = `
+  id, biography_id, created_at, reopened_at, decided_at, appeal_status, appeal_submitted_at, appeal_decided_at,
+  status, report_type, origin,
+  reporter_id, reporter_email, reporter_name, receipt_sent_at,
+  author_revision_requested_at,
+  reviewer_reminder_7_sent_at, reviewer_reminder_21_sent_at, reviewer_reminder_28_sent_at,
+  reviewer_overdue_reminder_at,
+  author_reminder_7_sent_at, author_reminder_25_sent_at,
+  documentation_overdue_noted_at, reporter_pii_erased_at,
+  biographies!biography_id ( status, user_id, title )
+`;
+
+/** Un caso vecchio conserva la sua data: i 30 giorni si contano dall'ultima richiesta sulla biografia. */
+async function askedAgainLater(svc: AnyClient, biographyId: string, requestedAt: string): Promise<boolean> {
+  const { data, error } = await svc
+    .from('moderation_reports')
+    .select('id')
+    .eq('biography_id', biographyId)
+    .gt('author_revision_requested_at', requestedAt)
+    .limit(1);
+  if (error) throw new Error(error.message);
+  return (data ?? []).length > 0;
+}
+
+export async function runReportDeadlines(svc: AnyClient, now = new Date()): Promise<Summary> {
+  const summary: Summary = {
     receipts: 0,
     reviewerReminders: 0,
     authorReminders: 0,
@@ -95,178 +118,193 @@ export async function runReportDeadlines(svc: AnyClient, now = new Date()): Prom
     documentationNoted: 0,
     piiErased: 0,
     repaired: 0,
+    failed: 0,
   };
-  const nowIso = now.toISOString();
-  const staff = await staffPeople(svc);
+  const staff = await listActiveStaff(svc);
   summary.repaired = await reopenForgottenReviews(svc, now);
 
-  const { data, error } = await svc
-    .from('moderation_reports')
-    .select(`
-      id, biography_id, created_at, decided_at, appeal_decided_at, status, report_type, origin,
-      reporter_id, reporter_email, reporter_name, assigned_to, receipt_sent_at,
-      author_revision_requested_at,
-      reviewer_reminder_7_sent_at, reviewer_reminder_21_sent_at, reviewer_reminder_28_sent_at,
-      reviewer_overdue_reminder_at,
-      author_reminder_7_sent_at, author_reminder_25_sent_at,
-      documentation_overdue_noted_at, reporter_pii_erased_at,
-      biographies!biography_id ( status, user_id, title )
-    `)
-    .order('created_at', { ascending: true })
-    .limit(300);
-  if (error) throw new Error(error.message);
-
-  for (const raw of (data ?? []) as ReportRow[]) {
-    const bio = bioOf(raw);
-    const senderId = raw.assigned_to || bio?.user_id;
-    if (!senderId) continue;
-
-    if (!raw.receipt_sent_at) {
-      const sent = await sendReceipt(svc, raw);
-      if (sent) {
-        await mark(svc, raw.id, 'receipt_sent_at', nowIso);
-        await writeModerationMessage(svc, {
-          reportId: raw.id,
-          senderId,
-          recipientId: raw.reporter_id,
-          internal: true,
-          message: 'Receipt sent to the reporter.',
-        });
-        summary.receipts += 1;
+  let last: string | null = null;
+  for (;;) {
+    let query = svc.from('moderation_reports').select(COLUMNS).order('id', { ascending: true }).limit(PAGE);
+    if (last) query = query.gt('id', last);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as unknown as ReportRow[];
+    for (const row of rows) {
+      try {
+        await runCase(svc, staff, row, now, summary);
+      } catch (err) {
+        summary.failed += 1;
+        console.error('[report-deadlines] case', row.id, err);
       }
     }
+    if (rows.length < PAGE) return summary;
+    last = rows[rows.length - 1].id;
+  }
+}
 
-    if (raw.status !== 'decided') {
-      const sentFlags = [
-        Boolean(raw.reviewer_reminder_7_sent_at),
-        Boolean(raw.reviewer_reminder_21_sent_at),
-        Boolean(raw.reviewer_reminder_28_sent_at),
-      ];
-      const due = dueDayReminders(raw.created_at, now, REVIEWER_REMINDER_DAYS, sentFlags);
-      for (const day of due) {
-        await remindReviewers(staff, raw, day as ReviewerReminderDay);
-        await mark(svc, raw.id, REVIEWER_COLUMNS[day as ReviewerReminderDay], nowIso);
-        await writeModerationMessage(svc, {
-          reportId: raw.id,
-          senderId,
-          internal: true,
-          message: `Reviewer reminder sent at day ${day} of 30.`,
-        });
-        summary.reviewerReminders += 1;
-      }
-      const overdueDay = overdueReminderDay(
-        raw.created_at,
-        now,
-        raw.reviewer_reminder_28_sent_at,
-        raw.reviewer_overdue_reminder_at,
-      );
-      if (overdueDay !== null) {
-        await remindReviewers(staff, raw, overdueDay);
-        await mark(svc, raw.id, 'reviewer_overdue_reminder_at', nowIso);
-        summary.reviewerReminders += 1;
-      }
+/** I messaggi del lavoro automatico non hanno un mittente: nessuno li ha scritti. */
+async function runCase(
+  svc: AnyClient,
+  staff: StaffPerson[],
+  raw: ReportRow,
+  now: Date,
+  summary: Summary,
+): Promise<void> {
+  const nowIso = now.toISOString();
+  const bio = bioOf(raw);
+
+  if (!raw.receipt_sent_at && (await sendReceipt(svc, raw))) {
+    await mark(svc, raw.id, ['receipt_sent_at'], nowIso);
+    await writeModerationMessage(svc, {
+      reportId: raw.id,
+      senderId: null,
+      recipientId: raw.reporter_id,
+      internal: true,
+      message: 'Receipt sent to the reporter.',
+    });
+    summary.receipts += 1;
+  }
+
+  if (raw.status !== 'decided') {
+    // Una correzione rimandata dall'autore ha il suo mese per la decisione.
+    const openedAt = raw.reopened_at ?? raw.created_at;
+    const due = dueDayReminders(openedAt, now, REVIEWER_REMINDER_DAYS, [
+      Boolean(raw.reviewer_reminder_7_sent_at),
+      Boolean(raw.reviewer_reminder_21_sent_at),
+      Boolean(raw.reviewer_reminder_28_sent_at),
+    ]) as ReviewerReminderDay[];
+    if (due.length > 0) {
+      // Dopo giorni di fermo ne possono scadere più insieme: parte solo l'ultimo.
+      const day = due[due.length - 1];
+      await remindReviewers(staff, raw, day);
+      await mark(svc, raw.id, due.map((d) => REVIEWER_COLUMNS[d]), nowIso);
+      await writeModerationMessage(svc, {
+        reportId: raw.id,
+        senderId: null,
+        internal: true,
+        message: `Reviewer reminder sent at day ${day} of 30.`,
+      });
+      summary.reviewerReminders += 1;
     }
+    const overdueDay = overdueReminderDay(
+      openedAt,
+      now,
+      raw.reviewer_reminder_28_sent_at,
+      raw.reviewer_overdue_reminder_at,
+    );
+    if (overdueDay !== null) {
+      await remindReviewers(staff, raw, overdueDay);
+      await mark(svc, raw.id, ['reviewer_overdue_reminder_at'], nowIso);
+      summary.reviewerReminders += 1;
+    }
+  }
 
-    if (bio?.status === 'revision_requested' && raw.author_revision_requested_at && bio.user_id) {
-      if (isPastDays(raw.author_revision_requested_at, now, AUTHOR_REVISION_DAYS)) {
-        const { data: moved, error: statusErr } = await svc
-          .from('biographies')
-          .update({ status: 'revision_overdue' })
-          .eq('id', raw.biography_id)
-          .eq('status', 'revision_requested')
-          .select('id');
-        if (statusErr) throw new Error(statusErr.message);
-        if (moved?.length) {
+  if (appealReminderDue(raw, now)) {
+    await emailStaff(staff, raw, 'report_appeal_opened', {}, `appeal-${nowIso.slice(0, 10)}`);
+    await mark(svc, raw.id, ['reviewer_overdue_reminder_at'], nowIso);
+    summary.reviewerReminders += 1;
+  }
+
+  if (
+    bio?.status === 'revision_requested' &&
+    raw.author_revision_requested_at &&
+    bio.user_id &&
+    !(await askedAgainLater(svc, raw.biography_id, raw.author_revision_requested_at))
+  ) {
+    if (isPastDays(raw.author_revision_requested_at, now, AUTHOR_REVISION_DAYS)) {
+      const moved = await moveBiography(svc, raw.biography_id, ['revision_requested'], { status: 'revision_overdue' });
+      if (moved) {
         await writeModerationMessage(svc, {
           reportId: raw.id,
-          senderId,
+          senderId: null,
           recipientId: bio.user_id,
           message: 'The 30 days to send the revision passed. The biography stays out of the public catalog.',
         });
-        try {
-          await notifyAuthorPublicationEmail({
-            client: svc,
-            authorId: bio.user_id,
-            biographyId: raw.biography_id,
-            templateId: 'report_revision_overdue',
-            notificationMessage: NOTICES.revisionOverdue,
-          });
-        } catch (err) {
-          console.error('[report-deadlines] overdue email', err);
-        }
+        await notifyAuthorPublicationEmail({
+          client: svc,
+          authorId: bio.user_id,
+          biographyId: raw.biography_id,
+          templateId: 'report_revision_overdue',
+          notificationMessage: NOTICES.revisionOverdue,
+        });
         summary.overdue += 1;
-        }
-      } else {
-        const sentFlags = [Boolean(raw.author_reminder_7_sent_at), Boolean(raw.author_reminder_25_sent_at)];
-        const due = dueDayReminders(raw.author_revision_requested_at, now, AUTHOR_REMINDER_DAYS, sentFlags);
-        for (const day of due) {
-          try {
-            await notifyAuthorPublicationEmail({
-              client: svc,
-              authorId: bio.user_id,
-              biographyId: raw.biography_id,
-              templateId: 'report_author_revision_reminder',
-              vars: { day: String(day) },
-              notificationMessage: revisionReminderNotice(day),
-              idempotencyKey: `report-author-reminder/${raw.id}/${day}`,
-            });
-          } catch (err) {
-            console.error('[report-deadlines] author reminder', err);
-          }
-          await mark(svc, raw.id, AUTHOR_COLUMNS[day as AuthorReminderDay], nowIso);
-          await writeModerationMessage(svc, {
-            reportId: raw.id,
-            senderId,
-            recipientId: bio.user_id,
-            internal: true,
-            message: `Author reminder sent at day ${day} of 30.`,
-          });
-          summary.authorReminders += 1;
-        }
       }
-    }
-
-    if (
-      bio?.status === 'suspended_pending_verification' &&
-      !raw.documentation_overdue_noted_at &&
-      (raw.report_type === 'living_person' || raw.report_type === 'illegal_content') &&
-      isPastDays(raw.created_at, now, DOCUMENTATION_DAYS)
-    ) {
-      await mark(svc, raw.id, 'documentation_overdue_noted_at', nowIso);
-      await writeModerationMessage(svc, {
-        reportId: raw.id,
-        senderId,
-        recipientId: bio.user_id,
-        message: '14 days passed without the requested document. The biography stays out of the public catalog for a reviewer decision.',
-      });
-      await remindReviewers(staff, raw, 14);
-      summary.documentationNoted += 1;
-    }
-
-    if (!raw.reporter_id && (raw.reporter_email || raw.reporter_name)) {
-      const closed = reportClosedAt(raw.decided_at, raw.appeal_decided_at);
-      if (reporterPiiDue(closed, now, Boolean(raw.reporter_pii_erased_at))) {
-        const { error: wipeErr } = await svc
-          .from('moderation_reports')
-          .update({
-            reporter_email: null,
-            reporter_name: null,
-            reporter_pii_erased_at: nowIso,
-          })
-          .eq('id', raw.id);
-        if (wipeErr) throw new Error(wipeErr.message);
+    } else {
+      const due = dueDayReminders(raw.author_revision_requested_at, now, AUTHOR_REMINDER_DAYS, [
+        Boolean(raw.author_reminder_7_sent_at),
+        Boolean(raw.author_reminder_25_sent_at),
+      ]) as AuthorReminderDay[];
+      if (due.length > 0) {
+        const day = due[due.length - 1];
+        await notifyAuthorPublicationEmail({
+          client: svc,
+          authorId: bio.user_id,
+          biographyId: raw.biography_id,
+          templateId: 'report_author_revision_reminder',
+          vars: { day: String(day) },
+          notificationMessage: revisionReminderNotice(day),
+          idempotencyKey: `report-author-reminder/${raw.id}/${day}`,
+        });
+        await mark(svc, raw.id, due.map((d) => AUTHOR_COLUMNS[d]), nowIso);
         await writeModerationMessage(svc, {
           reportId: raw.id,
-          senderId,
+          senderId: null,
+          recipientId: bio.user_id,
           internal: true,
-          message: 'Name and email of the unregistered reporter were deleted 12 months after the case closed. The decision stays on record.',
+          message: `Author reminder sent at day ${day} of 30.`,
         });
-        summary.piiErased += 1;
+        summary.authorReminders += 1;
       }
     }
   }
 
-  return summary;
+  if (
+    bio?.status === 'suspended_pending_verification' &&
+    !raw.documentation_overdue_noted_at &&
+    (raw.report_type === 'living_person' || raw.report_type === 'illegal_content') &&
+    isPastDays(raw.created_at, now, DOCUMENTATION_DAYS)
+  ) {
+    await mark(svc, raw.id, ['documentation_overdue_noted_at'], nowIso);
+    await writeModerationMessage(svc, {
+      reportId: raw.id,
+      senderId: null,
+      recipientId: bio.user_id,
+      message: '14 days passed without the requested document. The biography stays out of the public catalog for a reviewer decision.',
+    });
+    await remindReviewers(staff, raw, 14);
+    summary.documentationNoted += 1;
+  }
+
+  if (!raw.reporter_id && (raw.reporter_email || raw.reporter_name)) {
+    const closed = reportClosedAt(raw.decided_at, raw.appeal_decided_at);
+    if (reporterPiiDue(closed, now, Boolean(raw.reporter_pii_erased_at))) {
+      const { error: wipeErr } = await svc
+        .from('moderation_reports')
+        .update({
+          reporter_email: null,
+          reporter_name: null,
+          reporter_pii_erased_at: nowIso,
+        })
+        .eq('id', raw.id);
+      if (wipeErr) throw new Error(wipeErr.message);
+      await writeModerationMessage(svc, {
+        reportId: raw.id,
+        senderId: null,
+        internal: true,
+        message: 'Name and email of the unregistered reporter were deleted 12 months after the case closed. The decision stays on record.',
+      });
+      summary.piiErased += 1;
+    }
+  }
+}
+
+/** Un ricorso in attesa si ricorda ogni settimana, come un caso oltre i 30 giorni. */
+function appealReminderDue(row: ReportRow, now: Date): boolean {
+  if (row.appeal_status !== 'pending' || !row.appeal_submitted_at || row.status !== 'decided') return false;
+  const reminded = row.reviewer_overdue_reminder_at;
+  const since = reminded && reminded > row.appeal_submitted_at ? reminded : row.appeal_submitted_at;
+  return isPastDays(since, now, REVIEWER_OVERDUE_EVERY_DAYS);
 }
 
 /** Uno screening normale finisce in pochi minuti: dopo due ore senza esito si è perso. */
@@ -354,27 +392,36 @@ async function sendReceipt(svc: AnyClient, row: ReportRow): Promise<boolean> {
   }
 }
 
-async function remindReviewers(
-  staff: Array<{ id: string; email: string | null; language: string | null }>,
+async function remindReviewers(staff: StaffPerson[], row: ReportRow, day: number): Promise<void> {
+  // Una correzione rimandata ripete gli stessi giorni: la chiave deve cambiare.
+  const round = row.reopened_at ? `${day}-${row.reopened_at.slice(0, 10)}` : String(day);
+  await emailStaff(staff, row, 'report_reviewer_reminder', { day: String(day) }, round);
+}
+
+async function emailStaff(
+  staff: StaffPerson[],
   row: ReportRow,
-  day: number,
+  templateId: EmailTemplateId,
+  vars: Record<string, string>,
+  round: string,
 ): Promise<void> {
+  const bio = bioOf(row);
   for (const person of staff) {
     if (!person.email) continue;
     try {
       await sendTemplateEmail({
         to: person.email,
-        templateId: 'report_reviewer_reminder',
+        templateId,
         locale: person.language,
         vars: {
-          day: String(day),
-          biographyTitle: bioOf(row)?.title ?? '',
+          ...vars,
+          biographyTitle: bio?.title ?? '',
           casePath:
-            row.origin === 'screening' && bioOf(row)?.status === 'under_review'
+            row.origin === 'screening' && bio?.status === 'under_review'
               ? reviewLink(row.biography_id)
               : reportLink(row.id),
         },
-        idempotencyKey: `report-reviewer-reminder/${row.id}/${person.id}/${day}`,
+        idempotencyKey: `report-reviewer-reminder/${row.id}/${person.id}/${round}`,
       });
     } catch (err) {
       console.error('[report-deadlines] reviewer reminder', err);

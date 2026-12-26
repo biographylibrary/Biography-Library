@@ -1,4 +1,4 @@
-import { stripHtmlTags } from '@/lib/export-utils';
+import { storedToPlainText } from '@/lib/archive-markdown';
 
 /** Testo semplice per confrontare traduzione e originale: NFC, spazi collassati, trim. */
 export function normalizeComparableText(raw: string | null | undefined): string {
@@ -9,7 +9,7 @@ export function normalizeComparableText(raw: string | null | undefined): string 
 }
 
 export function plainFromStored(raw: string | null | undefined): string {
-  return stripHtmlTags(raw ?? '');
+  return storedToPlainText(raw ?? '', { listNumbers: true });
 }
 
 type SectionLike = { text?: string | null } | string | null | undefined;

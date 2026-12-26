@@ -52,7 +52,7 @@
 
 .driver-popover-prev-btn:hover,
 .driver-popover-close-btn:hover {
-  background: var(--bg-main, #edebe7) !important;
+  background: var(--bg-main, #ece9e4) !important;
 }
 
 .driver-popover-next-btn {

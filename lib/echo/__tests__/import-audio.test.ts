@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUDIO_IMPORT_CHUNK_BYTES, AUDIO_IMPORT_MAX_BYTES } from '@/lib/audio-import-limits';
+
+const store = vi.hoisted(() => ({ createRecordingWriter: vi.fn(), deleteRecording: vi.fn(async () => {}) }));
+vi.mock('@/lib/echo/recording-store', () => store);
+
 import { importAudioFile } from '@/lib/echo/import-audio';
 
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
@@ -40,6 +44,8 @@ const run = (file: File, signal = new AbortController().signal, onStep = vi.fn()
 
 beforeEach(() => {
   vi.useFakeTimers();
+  store.deleteRecording.mockClear();
+  store.createRecordingWriter.mockReset().mockReturnValue({ id: 'r1', append: vi.fn(), flush: async () => true });
   vi.stubGlobal('fetch', fetchMock.mockReset());
   // Node 20, usato dai controlli automatici, non ha `navigator`.
   vi.stubGlobal('navigator', {});
@@ -55,7 +61,10 @@ describe('importazione di un file audio', () => {
     const size = AUDIO_IMPORT_CHUNK_BYTES * 2 + 10;
     const result = run(audio(size));
     await vi.runAllTimersAsync();
-    const { parts } = await result;
+    const { parts, savedId } = await result;
+    expect(savedId).toBe('r1');
+    expect(store.createRecordingWriter).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'nonna.m4a' }));
+    expect(store.deleteRecording).not.toHaveBeenCalled();
     expect(received()).toBe(size);
     expect(parts.map((p) => p.index)).toEqual([0, 1]);
     expect(fetchMock.mock.lastCall?.[1]?.method).toBe('DELETE');
@@ -76,6 +85,18 @@ describe('importazione di un file audio', () => {
     await vi.runAllTimersAsync();
     await expect(result).rejects.toMatchObject({ code: 'too_long' });
     expect(fetchMock.mock.lastCall?.[1]?.method).toBe('DELETE');
+  });
+
+  it('se una parte non arriva, sul telefono non resta una copia a metà', async () => {
+    server({ state: { state: 'ready', parts: [240, 30] } });
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url, init) =>
+      url.includes('part=1') ? json({ error: 'not_found' }, 404) : answer(url, init)
+    );
+    const result = run(audio(10));
+    await vi.runAllTimersAsync();
+    await expect(result).rejects.toMatchObject({ code: 'failed' });
+    expect(store.deleteRecording).toHaveBeenCalledWith('r1');
   });
 
   it('senza rete si arrende dopo qualche tentativo', async () => {

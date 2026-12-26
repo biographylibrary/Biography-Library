@@ -1,36 +1,20 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import JSZip from 'jszip';
 import mammoth from 'mammoth';
-
-const saved: Array<{ blob: Blob; name: string }> = [];
-vi.mock('file-saver', () => ({ saveAs: (blob: Blob, name: string) => saved.push({ blob, name }) }));
-
-import { exportAsDOCX, exportAsPlainText } from '@/lib/export-utils';
 import { exportFileBase } from '@/lib/export-file-name';
-
-function bytes(blob: Blob): Promise<Buffer> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(Buffer.from(new Uint8Array(reader.result as ArrayBuffer)));
-    reader.readAsArrayBuffer(blob);
-  });
-}
+import { wordFile } from './helpers/word-export';
 
 const biography = {
   title: 'Größe & città',
   author_name: 'Anna Bianchi',
   created_at: '2026-11-02T10:00:00Z',
-  biography_mode: 'freeflow' as const,
-  content: {},
   content_freeflow: 'Vedi [il sito](https://example.org/foto).\n\n> Citazione\n\n8. otto\n9. nove',
   record_language_tag: 'it-CH',
 };
 
-async function word(overrides = {}, parts?: Parameters<typeof exportAsDOCX>[3]) {
-  await exportAsDOCX({ ...biography, ...overrides }, [], false, parts);
-  const { blob, name } = saved[0];
-  const buffer = await bytes(blob);
+async function word(overrides = {}, parts?: Parameters<typeof wordFile>[1]) {
+  const { name, buffer } = await wordFile({ ...biography, ...overrides }, parts);
   const zip = await JSZip.loadAsync(buffer);
   return {
     name,
@@ -40,10 +24,6 @@ async function word(overrides = {}, parts?: Parameters<typeof exportAsDOCX>[3]) 
     numbering: await zip.file('word/numbering.xml')!.async('string'),
   };
 }
-
-beforeEach(() => {
-  saved.length = 0;
-});
 
 describe('file Word scaricato', () => {
   it('scrive autore e data nella lingua del testo, senza «By»', async () => {
@@ -88,14 +68,5 @@ describe('file Word scaricato', () => {
     expect(exportFileBase('Моя жизнь')).toBe('моя-жизнь');
     expect(exportFileBase('  «?» ')).toBe('biography');
     expect(exportFileBase('山田の人生')).toBe('山田の人生');
-  });
-
-  it('anche il testo semplice ha autore e data nella lingua del testo', async () => {
-    await exportAsPlainText({ ...biography, record_language_tag: 'fr' }, [], false);
-    const text = (await bytes(saved[0].blob)).toString('utf8');
-    expect(text).toContain('Anna Bianchi\n2 novembre 2026');
-    expect(text).not.toMatch(/By |Created:/);
-    // Il numero di una voce può essere un anno: nel testo semplice non deve sparire.
-    expect(text).toMatch(/8\. otto\n+9\. nove/);
   });
 });

@@ -165,7 +165,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
   if (!isStaff) {
     if (await isOverMinuteLimit(service, userId)) {
       return NextResponse.json(
-        { error: 'Rate limit exceeded. Please wait a moment before trying again.' },
+        { error: 'rate_limit_burst' },
         { status: 429 }
       );
     }
@@ -229,7 +229,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
       aiFailed = true;
       if (err instanceof Error && err.message.includes('INFOMANIAK_AI_TOKEN')) {
         if (!isStaff) await releaseUsage(service, userId, 1);
-        return NextResponse.json({ error: 'AI service is not configured yet.' }, { status: 502 });
+        return NextResponse.json({ error: 'ai_not_configured' }, { status: 502 });
       }
       break;
     }
@@ -243,11 +243,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
     // Un errore della IA non consuma il tetto giornaliero e settimanale dell'autore.
     if (!isStaff) await releaseUsage(service, userId, 1);
     return NextResponse.json(
-      {
-        error: aiFailed
-          ? 'AI service error. Please try again.'
-          : 'AI returned an invalid response. Please try again.',
-      },
+      { error: aiFailed ? 'ai_failed' : 'ai_invalid_response' },
       { status: 502 }
     );
   }

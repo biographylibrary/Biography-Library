@@ -10,6 +10,54 @@ import { forgetVoiceClipsState, voiceRequest } from '@/lib/client/voice-clips';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import type { VoiceClipsState } from '@/lib/voice-clips';
 
+/** Un brano: l'audio si chiede solo quando si vuole ascoltare. */
+function Clip({ id, label, accessToken }: { id: string; label: string; accessToken: string }) {
+  const { t } = useTranslation();
+  const [url, setUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => () => {
+    if (url) URL.revokeObjectURL(url);
+  }, [url]);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/voice?clip=${id}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!res.ok) throw new Error('clip_unavailable');
+      setUrl(URL.createObjectURL(await res.blob()));
+    } catch {
+      toast.error(t.voiceClips.failed);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return url ? (
+    <audio
+      controls
+      autoPlay
+      src={url}
+      aria-label={label}
+      className="min-w-0 flex-1 basis-52"
+      onError={() => {
+        setUrl(null);
+        toast.error(t.voiceClips.cannotPlay);
+      }}
+    />
+  ) : (
+    <Button
+      variant="outline"
+      className="min-h-11"
+      disabled={loading}
+      aria-label={`${t.voiceClips.listen}: ${label}`}
+      onClick={() => void load()}
+    >
+      {t.voiceClips.listen}
+    </Button>
+  );
+}
+
 /** Consenso scritto a conservare pochi brani di voce: si riascoltano, si eliminano, si ritira tutto. */
 export function VoiceClips({ heading }: { heading: ReactNode }) {
   const { session } = useAuth();
@@ -58,15 +106,11 @@ export function VoiceClips({ heading }: { heading: ReactNode }) {
             {clips.length === 0 && <p className="text-sm">{t.voiceClips.empty}</p>}
             {clips.map((clip, i) => (
               <div key={clip.id} className="flex flex-wrap items-center gap-3">
-                {clip.url && (
-                  <audio
-                    controls
-                    preload="none"
-                    src={clip.url}
-                    aria-label={t.voiceClips.clip.replace('{n}', String(i + 1))}
-                    className="min-w-0 flex-1 basis-52"
-                  />
-                )}
+                <Clip
+                  id={clip.id}
+                  label={t.voiceClips.clip.replace('{n}', String(i + 1))}
+                  accessToken={accessToken}
+                />
                 <Button
                   variant="outline"
                   className="min-h-11"

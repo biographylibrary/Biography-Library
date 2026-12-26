@@ -28,7 +28,6 @@ const SERVER_FILES = [...walk(join(ROOT, 'app', 'api')), ...walk(join(ROOT, 'lib
 /** I quattro percorsi che pubblicano dal server. */
 const GATED_PATHS = [
   'lib/server/review-submit-pipeline.ts',
-  'lib/server/admin-biography-actions.ts',
   'lib/server/moderation-decide-pipeline.ts',
   'app/api/admin/moderation/appeal/route.ts',
 ];

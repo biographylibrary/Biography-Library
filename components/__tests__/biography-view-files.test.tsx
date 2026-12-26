@@ -27,14 +27,15 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 vi.mock('@/lib/i18n/i18n-context', () => ({ useTranslation: () => ({ t, language: 'it' }) }));
-vi.mock('@/lib/pdf-export', () => ({
-  generateBiographyPDF: generate,
+vi.mock('@/lib/pdf-export', () => ({ generateBiographyPDF: generate }));
+vi.mock('@/lib/pdf-readiness', async (original) => ({
+  ...(await original<typeof import('@/lib/pdf-readiness')>()),
   checkBiographyPdfReadiness: async () => ({ ok: true, issues: [] }),
 }));
 const { empty } = vi.hoisted(() => ({ empty: () => null }));
 vi.mock('@/components/logo', () => ({ Logo: empty }));
 vi.mock('@/components/theme-toggle', () => ({ ThemeToggle: empty }));
-vi.mock('@/components/ui/toaster', () => ({ Toaster: empty }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/components/editor/ReportBiographyModal', () => ({ ReportBiographyModal: empty }));
 vi.mock('@/components/biography/BiographyViewGallery', () => ({ BiographyViewGallery: empty }));
 vi.mock('@/components/biography/BookParts', () => ({ BookParts: empty }));

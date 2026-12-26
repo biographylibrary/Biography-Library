@@ -13,8 +13,7 @@ vi.mock('@/lib/server/analysis-jobs', () => ({
   getLatestJob: (...a: unknown[]) => getLatestJob(...a),
 }));
 
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
-  STAFF_ROLES: new Set(['reviewer', 'admin', 'super_admin']),
+vi.mock('@/lib/server/service-client', () => ({
   buildServiceClient: () => ({
     from: (table: string) => ({
       select: () => {

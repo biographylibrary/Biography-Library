@@ -1,7 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { LanguageGateModal } from '@/components/onboarding/LanguageGateModal';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { PhotoGalleryPanel } from '@/components/editor/PhotoGalleryPanel';
 import { translations } from '@/lib/i18n/translations';
 
@@ -76,34 +75,6 @@ afterEach(() => {
 });
 
 describe('choice cards: 1px a riposo, ring-1 se selezionato', () => {
-  it('LanguageGateModal: non selezionato border+border-border senza border-2; selezionato border-primary ring-1', () => {
-    render(
-      <LanguageGateModal
-        open
-        browserTag="it"
-        initialSelection="en"
-        onConfirm={async () => {}}
-      />
-    );
-    const buttons = screen.getAllByRole('button').filter((b) =>
-      b.className.includes('rounded-lg')
-    );
-    expect(buttons.length).toBeGreaterThanOrEqual(2);
-    const selected = buttons.find((b) => b.className.includes('border-primary'));
-    const unselected = buttons.find(
-      (b) => b.className.includes('border-border') && !b.className.includes('border-primary')
-    );
-    expect(selected).toBeTruthy();
-    expect(unselected).toBeTruthy();
-    expect(selected!.className).toMatch(/\bborder-primary\b/);
-    expect(selected!.className).toMatch(/\bring-1\b/);
-    expect(selected!.className).not.toMatch(/\bborder-2\b/);
-    expect(unselected!.className).toMatch(/\bborder\b/);
-    expect(unselected!.className).toMatch(/\bborder-border\b/);
-    expect(unselected!.className).not.toMatch(/\bborder-2\b/);
-    expect(unselected!.className).not.toMatch(/\bring-1\b/);
-  });
-
   it('PhotoGalleryPanel miniatura: non selezionata border-border; selezionata border-primary ring-1, senza border-2', async () => {
     const { container } = render(<PhotoGalleryPanel biographyId="bio-1" embedded />);
     await act(async () => {

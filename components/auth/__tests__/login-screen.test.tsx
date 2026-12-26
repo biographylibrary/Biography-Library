@@ -208,6 +208,22 @@ describe('LoginScreen', () => {
     });
   });
 
+  it('sessione scaduta: spiega perché si è qui', () => {
+    searchParams = new URLSearchParams('session_expired=1&returnTo=/biography/b1/edit');
+    render(<LoginScreen />);
+    expect(screen.getByRole('status').textContent).toBe(t.auth.sessionExpired);
+  });
+
+  it.each(['//evil.example', '/\\evil.example', 'https://evil.example'])(
+    'un ritorno verso un altro sito (%s) porta alla dashboard',
+    async (target) => {
+      searchParams = new URLSearchParams({ returnTo: target });
+      authState.user = { id: 'u1', email: 'user@example.com' };
+      render(<LoginScreen />);
+      await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard'));
+    }
+  );
+
   it('senza parametri e utente già presente reindirizza alla dashboard', async () => {
     authState.user = { id: 'u1', email: 'user@example.com' };
     authState.accountStatus = 'active';

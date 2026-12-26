@@ -88,6 +88,17 @@ describe('log-error handler', () => {
     expect(inserted?.user_id).toBeNull();
   });
 
+  it('nessuno può spacciarsi per il server', async () => {
+    const sources: unknown[] = [];
+    for (const source of ['server', 'editor']) {
+      await handleLogError(post({ message: 'files_left_after_deletion', source }, 'anon-key'), {
+        adminClient: mockAdmin({ onInsert: (r) => sources.push(r.source) }),
+        anonKey: 'anon-key',
+      });
+    }
+    expect(sources).toEqual([null, 'editor']);
+  });
+
   it('salva user_id solo se getUser sul JWT di sessione riesce', async () => {
     let inserted: Record<string, unknown> | undefined;
     const res = await handleLogError(post({ message: 'boom', userId: 'spoofed' }, 'user-jwt'), {
@@ -149,4 +160,26 @@ describe('log-error handler', () => {
     expect(String(inserted?.message).length).toBe(MAX_MESSAGE_LEN);
     expect(inserted?.metadata).toBeNull();
   });
+
+  it('salva la pagina senza parametri né frammento, anche dalle app aperte prima della modifica', async () => {
+    let inserted: Record<string, unknown> | undefined;
+    await handleLogError(
+      post({ message: 'x', url: 'https://app.biographylibrary.org/biography/b1/view?token=segreto#t' }, 'anon-key'),
+      { adminClient: mockAdmin({ onInsert: (r) => { inserted = r; } }), anonKey: 'anon-key' }
+    );
+    expect(inserted?.url).toBe('https://app.biographylibrary.org/biography/b1/view');
+  });
+
+  it.each(['http://localhost:3000/dashboard', 'http://127.0.0.1/', 'http://[::1]:3000/x'])(
+    'non scrive gli errori di %s',
+    async (url) => {
+      const onInsert = vi.fn();
+      const res = await handleLogError(post({ message: 'x', url }, 'anon-key'), {
+        adminClient: mockAdmin({ onInsert }),
+        anonKey: 'anon-key',
+      });
+      expect(res.status).toBe(200);
+      expect(onInsert).not.toHaveBeenCalled();
+    }
+  );
 });

@@ -42,7 +42,6 @@ const preparedBase: PreparedAgentTurn = {
   userMessage: 'Help me write childhood section',
   systemPrompt: 'You are Echo',
   role: 'coach',
-  agentType: 'echo',
   tools: [{ type: 'function', function: { name: 'propose_draft', description: 'draft', parameters: {} } }],
   biographyId: 'bio-1',
   userId: 'user-1',
@@ -263,6 +262,25 @@ describe('runStreamingAgentTurn', () => {
     expect(events.filter((e) => e.event === 'tool_result')).toHaveLength(1);
     const shown = events.filter((e) => e.event === 'token').map((e) => (e.data as { content: string }).content).join('');
     expect(shown).not.toContain('non è cambiato');
+  });
+
+  it('una risposta interrotta a metà fallisce: non si salva come se fosse completa', async () => {
+    chat.mockReset();
+    chat.mockResolvedValueOnce({ content: '', tool_calls: [{ id: 'c1', type: 'function', function: { name: 'read_section', arguments: '{}' } }] });
+    chat.mockResolvedValue({ content: '' });
+    executeEchoTool.mockResolvedValue({ content: '{"text":"x"}' });
+    async function* broken() {
+      yield { type: 'token' as const, content: 'Ecco la prima metà' };
+      throw new Error('interrupted');
+    }
+    chatStream.mockReturnValue(broken());
+    appendMessage.mockClear();
+    const seen: string[] = [];
+    await expect(
+      runStreamingAgentTurn(preparedBase, {} as SupabaseClient, (event) => void seen.push(event))
+    ).rejects.toThrow('interrupted');
+    expect(seen).not.toContain('done');
+    expect(appendMessage.mock.calls.some(([, , m]) => m.content.includes('prima metà'))).toBe(false);
   });
 
   it('uses draft acknowledgment when model returns only propose_draft tool without text', async () => {

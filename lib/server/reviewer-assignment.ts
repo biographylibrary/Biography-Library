@@ -11,6 +11,19 @@ export interface ReviewerChoice {
   languageMatch: boolean;
 }
 
+export type StaffPerson = { id: string; email: string | null; language: string | null };
+
+/** Chi riceve gli avvisi dello staff: revisori e amministratori con l'account attivo. */
+export async function listActiveStaff(client: AnyClient): Promise<StaffPerson[]> {
+  const { data, error } = await client
+    .from('profiles')
+    .select('id, email, language')
+    .in('role', [...PLATFORM_STAFF_ROLES])
+    .eq('account_status', 'active');
+  if (error) console.error('[reviewer-assignment] active staff', error.message);
+  return (data ?? []) as StaffPerson[];
+}
+
 /** «it-CH» e «it» sono la stessa lingua per chi deve leggere. */
 export function baseLanguage(tag: string | null | undefined): string {
   return (tag ?? '').trim().split('-')[0].toLowerCase();

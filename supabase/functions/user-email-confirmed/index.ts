@@ -14,7 +14,6 @@ type WebhookBody = {
   type?: string;
   record?: {
     id?: string;
-    email?: string;
     email_confirmed_at?: string | null;
     raw_user_meta_data?: Record<string, unknown>;
   };
@@ -36,7 +35,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const webhookSecret = Deno.env.get("CRON_SECRET");
-  if (webhookSecret && req.headers.get("x-webhook-secret") !== webhookSecret) {
+  if (!webhookSecret || req.headers.get("x-webhook-secret") !== webhookSecret) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -55,7 +54,7 @@ Deno.serve(async (req: Request) => {
 
   const record = body.record;
   const oldRecord = body.old_record;
-  if (!record?.id || !record.email) {
+  if (!record?.id) {
     return new Response(JSON.stringify({ ok: true, skipped: true }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -83,15 +82,20 @@ Deno.serve(async (req: Request) => {
     .eq("id", record.id)
     .maybeSingle();
 
-  if (profile?.welcome_email_sent_at) {
-    return new Response(JSON.stringify({ ok: true, skipped: true, reason: "already_sent" }), {
+  // L'indirizzo è quello dell'account, mai quello scritto nel corpo della richiesta.
+  const { data: account } = await supabase.auth.admin.getUserById(record.id);
+  const email = account?.user?.email;
+
+  if (!profile || !email || profile.welcome_email_sent_at) {
+    const reason = profile?.welcome_email_sent_at ? "already_sent" : "no_account";
+    return new Response(JSON.stringify({ ok: true, skipped: true, reason }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 
   const locale = resolveUserEmailLocale({
-    profileLanguage: profile?.language,
+    profileLanguage: profile.language,
     signupLanguage:
       typeof record.raw_user_meta_data?.language === "string"
         ? record.raw_user_meta_data.language
@@ -99,13 +103,13 @@ Deno.serve(async (req: Request) => {
   });
 
   const templateId =
-    (profile as { account_status?: string } | null)?.account_status === "waitlist"
+    profile.account_status === "waitlist"
       ? "welcome_waitlist"
       : "welcome";
 
   try {
-    await sendTransactionalEmail({
-      to: record.email,
+    const result = await sendTransactionalEmail({
+      to: email,
       templateId,
       locale,
       idempotencyKey: `${templateId}/${record.id}`,
@@ -116,6 +120,8 @@ Deno.serve(async (req: Request) => {
         siteUrl: Deno.env.get("SITE_URL") ?? "https://app.biographylibrary.org",
       },
     });
+
+    if (!result.sent) throw new Error("RESEND_API_KEY or RESEND_FROM_EMAIL missing");
 
     await supabase
       .from("profiles")

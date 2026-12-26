@@ -7,7 +7,7 @@ const DOC = join(__dirname, '../../docs/DESIGN.md');
 describe('docs/DESIGN.md §1 tipografia', () => {
   it('documenta peso 400, ambiti del grassetto e famiglie editor/lettura', () => {
     const src = readFileSync(DOC, 'utf8');
-    expect(src).toContain('Ultimo aggiornamento: ottobre 2026');
+    expect(src).toContain('Ultimo aggiornamento: dicembre 2026');
     expect(src).toContain('nessun peso bold globale (tutto a `font-weight: 400`)');
     expect(src).toContain(
       'il grassetto (700) esiste solo nel testo scritto dall\'autore (`.ProseMirror` e `.rich-text`) e nelle risposte di Echo (`.echo-reply`)'

@@ -1,6 +1,6 @@
 # Inventario delle migrazioni: storia di produzione e repository
 
-**Nota (dal 23 ottobre 2026):** il database di produzione è su **Zurigo** (`frycyhvhuifznxzamenn`). La storia registrata lì contiene una sola riga (`20261022000000`, istantanea `baseline_zurich` — vedi `supabase/baseline/`). Lo storico dettagliato di questo documento riguarda l’**Irlanda** (`gckmusbozgbclokvbnwx`), in pausa da conservare per 30 giorni, e resta valido come **archivio**.
+**Archivio, non si aggiorna più.** Dal 23 ottobre 2026 la produzione è su **Zurigo** (`frycyhvhuifznxzamenn`): la sua storia comincia da `20261022000000` (istantanea in `supabase/baseline/`) e prosegue con i file successivi. Per sapere che cosa è applicato fa fede la tabella `supabase_migrations.schema_migrations`, letta con `list_migrations`. Quello che segue riguarda il vecchio progetto in **Irlanda** (`gckmusbozgbclokvbnwx`).
 
 *Stato al 1 ottobre 2026. Letto dalla tabella `supabase_migrations.schema_migrations` del progetto Irlanda `gckmusbozgbclokvbnwx` (94 voci) e da `supabase/migrations/` (110 file).*
 
@@ -97,7 +97,7 @@ Registrate con la regola nuova (applicazione e allineamento della versione nello
 
 ## 7. Migrazioni successive al blocco 1
 
-Stessa regola: applicazione e allineamento della versione nello stesso passaggio, dopo conferma.
+Stessa regola: applicazione e allineamento della versione nello stesso passaggio, dopo conferma. L'elenco si ferma al 6 ottobre 2026: per le migrazioni successive vale `supabase/baseline/README.md`.
 
 | File | Stato |
 |---|---|

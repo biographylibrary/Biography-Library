@@ -6,6 +6,8 @@ import { BookOpen, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { countLabel } from '@/lib/i18n/count-label';
 import { supabase } from '@/lib/supabase';
+import { fetchPeople } from '@/lib/admin/people-client';
+import { BIOGRAPHY_STATUS_VALUES, type BiographyPublicationStatus } from '@/lib/publication-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -15,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { BiographyStatusBadge, biographyStatusLabel } from '@/components/admin/BiographyStatusBadge';
 import {
   BiographyDetailPanel,
   AdminBiographyRow,
@@ -22,42 +25,9 @@ import {
 
 const PAGE_SIZE = 50;
 
-type StatusFilter = 'all' | 'draft' | 'published' | 'under_review' | 'removed' | 'parse_error';
+type StatusFilter = 'all' | BiographyPublicationStatus | 'parse_error';
 type TypeFilter = 'all' | 'autobiography' | 'deceased';
 type SortFilter = 'newest' | 'oldest' | 'recently_published' | 'most_views';
-
-function StatusBadge({ status, t }: { status: string; t: any }) {
-  const map: Record<string, string> = {
-    draft: 'bg-brand-beigeBg text-brand-ink border-brand-greenDark/25 dark:bg-brand-ink/30 dark:text-brand-beigeLight dark:border-brand-greenDark/40',
-    published: 'tone-success',
-    under_review: 'tone-warning',
-    pdf_draft: 'tone-warning',
-    locked_pending_screening: 'tone-info',
-    removed: 'tone-danger',
-    suspended_pending_verification: 'tone-danger',
-    revision_requested: 'tone-warning',
-    revision_pending_review: 'tone-warning',
-    revision_overdue: 'tone-danger',
-  };
-  const labels: Record<string, string> = {
-    draft: t.admin.bioStatusDraft,
-    published: t.admin.bioStatusPublished,
-    under_review: t.admin.bioStatusUnderReview,
-    pdf_draft: t.admin.bioStatusPdfDraft,
-    locked_pending_screening: t.admin.bioStatusLockedPendingScreening,
-    removed: t.admin.bioStatusRemoved,
-    suspended_pending_verification: t.admin.bioStatusSuspendedPendingVerification,
-    revision_requested: t.admin.bioStatusRevisionRequested,
-    revision_pending_review: t.admin.bioStatusRevisionPendingReview,
-    revision_overdue: t.admin.bioStatusRevisionOverdue,
-  };
-  const cls = map[status] ?? map['draft'];
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs border whitespace-nowrap ${cls}`}>
-      {labels[status] ?? status}
-    </span>
-  );
-}
 
 function fmtDate(iso: string | null) {
   if (!iso) return '—';
@@ -113,24 +83,14 @@ function AdminBiographiesContent() {
 
       const bios = data ?? [];
 
-      const userIds = Array.from(new Set(bios.map((b: any) => b.user_id).filter(Boolean)));
-      let emailMap: Record<string, string> = {};
-      if (userIds.length > 0) {
-        const { data: profileData } = await supabase
-          .from('profiles')
-          .select('id, email')
-          .in('id', userIds);
-        (profileData ?? []).forEach((p: any) => {
-          emailMap[p.id] = p.email;
-        });
-      }
+      const people = await fetchPeople(bios.map((b: any) => b.user_id));
 
       const rows: AdminBiographyRow[] = bios.map((b: any) => ({
         id: b.id,
         title: b.title ?? '',
         author_id: b.user_id,
-        author_name: b.author_name || null,
-        author_email: emailMap[b.user_id] ?? null,
+        author_name: b.author_name || people[b.user_id]?.name || null,
+        author_email: people[b.user_id]?.email ?? null,
         type: b.biography_type === 'memorial' ? 'deceased' : 'autobiography',
         status: b.status ?? 'draft',
         visibility: b.visibility ?? 'private',
@@ -241,11 +201,10 @@ function AdminBiographiesContent() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t.admin.bioFilterAll}</SelectItem>
-              <SelectItem value="draft">{t.admin.bioStatusDraft}</SelectItem>
-              <SelectItem value="published">{t.admin.bioStatusPublished}</SelectItem>
-              <SelectItem value="under_review">{t.admin.bioStatusUnderReview}</SelectItem>
-              <SelectItem value="removed">{t.admin.bioStatusRemoved}</SelectItem>
-              <SelectItem value="parse_error">AI parse error</SelectItem>
+              {BIOGRAPHY_STATUS_VALUES.map((status) => (
+                <SelectItem key={status} value={status}>{biographyStatusLabel(status, t)}</SelectItem>
+              ))}
+              <SelectItem value="parse_error">{t.admin.bioScreeningUnreadable}</SelectItem>
             </SelectContent>
           </Select>
 
@@ -353,7 +312,7 @@ function AdminBiographiesContent() {
                         {bio.type === 'autobiography' ? t.admin.bioTypeAutobiography : t.admin.bioTypeDeceased}
                       </td>
                       <td className="px-4 py-3">
-                        <StatusBadge status={bio.status} t={t} />
+                        <BiographyStatusBadge status={bio.status} />
                       </td>
                       <td className="px-4 py-3 hidden sm:table-cell text-right tabular-nums text-sm text-foreground">
                         {bio.view_count.toLocaleString()}

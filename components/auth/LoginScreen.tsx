@@ -12,6 +12,7 @@ import { Logo } from '@/components/logo';
 import { Loader as Loader2, CircleAlert as AlertCircle } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { postLoginPath } from '@/lib/waitlist';
+import { safeInternalPath } from '@/lib/safe-internal-path';
 import { markBetaLoginNotice } from '@/lib/beta-login-notice';
 import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/lib/supabase';
@@ -28,7 +29,7 @@ export function LoginScreen() {
   const { signIn, user, loading, profileReady, accountStatus, role } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnToParam = searchParams.get('returnTo');
+  const returnToParam = safeInternalPath(searchParams.get('returnTo'));
   const returnTo =
     returnToParam === '/echo' || returnToParam === '/echo/'
       ? '/dashboard'
@@ -40,7 +41,7 @@ export function LoginScreen() {
 
   useEffect(() => {
     if (!loading && profileReady && user && redirectAllowed) {
-      router.push(returnTo && returnTo.startsWith('/') && accountStatus !== 'waitlist'
+      router.push(returnTo && accountStatus !== 'waitlist'
         ? returnTo
         : postLoginPath({ accountStatus, role }));
     }
@@ -120,8 +121,13 @@ export function LoginScreen() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {sessionExpired && !error && (
+              <p role="status" className="notice tone-info p-3 text-sm">
+                {t.auth.sessionExpired}
+              </p>
+            )}
             {error && (
-              <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+              <div role="alert" className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>

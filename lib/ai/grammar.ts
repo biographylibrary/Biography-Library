@@ -7,6 +7,8 @@
 
 import { FAITHFUL_WRITING_RULES } from '@/lib/agents/prompts/plain-meaning';
 
+export { grammarModelChain } from '@/lib/agents/models';
+
 const LANGUAGE_NAMES: Record<string, string> = {
   en: 'English',
   it: 'Italian',
@@ -50,15 +52,6 @@ export const GRAMMAR_MODEL_PARAMS = {
   timeoutMs: 45_000,
   retry: { attempts: 3, baseDelayMs: 500 },
 } as const;
-
-/** Apertus 1.5 per primo, poi Gemma, poi Mistral: stessi nomi di variabile dell'edge function. */
-export function grammarModelChain(): string[] {
-  const primary = process.env.INFOMANIAK_AI_MODEL_PRIMARY ?? 'google/gemma-4-31B-it';
-  const fallback =
-    process.env.INFOMANIAK_AI_MODEL_FALLBACK ?? 'mistralai/Mistral-Small-4-119B-2603';
-  const grammar = process.env.INFOMANIAK_AI_MODEL_GRAMMAR ?? 'swiss-ai/Apertus-v1.5-70B';
-  return [grammar, primary, fallback].filter((model, index, all) => all.indexOf(model) === index);
-}
 
 export function stripHtmlToPlain(html: string): string {
   return html

@@ -29,8 +29,8 @@ vi.mock('@/lib/server/analysis-jobs', () => ({
   startAnalysisJob: (...a: unknown[]) =>
     (startAnalysisJob as (...x: unknown[]) => Promise<unknown>)(...a),
 }));
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
-  buildServiceClient: () => db.client,
+vi.mock('@/lib/server/service-client', () => ({ buildServiceClient: () => db.client }));
+vi.mock('@/lib/server/submit-throttle', () => ({
   checkPerUserThrottle: (...a: unknown[]) =>
     (checkPerUserThrottle as (...x: unknown[]) => Promise<boolean>)(...a),
 }));
@@ -192,6 +192,27 @@ describe('POST /api/moderation/resubmit', () => {
     Object.assign(db.tables.biographies[0], { biography_mode: 'freeflow', content_freeflow: 'corretto', final_version: 'di prima' });
     expect((await POST(req())).status).toBe(200);
     expect(db.tables.biographies[0].final_version).toBe('corretto');
+  });
+
+  it('se il testo non si allinea torna da correggere, ma non se intanto lo staff ha deciso', async () => {
+    const rows = [{ id: 'b1', user_id: 'owner-1', status: 'revision_requested', content_freeflow: 'corretto', final_version: 'prima' }];
+    let staffDecides = false;
+    const failing = () => {
+      db = createFakeDb({ biographies: rows.map((r) => ({ ...r })) }, {
+        failUpdate: (table, patch) => {
+          if (table !== 'biographies' || 'status' in patch) return null;
+          if (staffDecides) db.tables.biographies[0].status = 'removed';
+          return { message: 'boom' };
+        },
+      });
+    };
+    failing();
+    expect((await POST(req())).status).toBe(500);
+    expect(db.tables.biographies[0].status).toBe('revision_requested');
+    staffDecides = true;
+    failing();
+    expect((await POST(req())).status).toBe(500);
+    expect(db.tables.biographies[0].status).toBe('removed');
   });
 
   it('biografia bloccata: 409 e nessuna scrittura', async () => {

@@ -17,8 +17,10 @@ vi.mock('@supabase/supabase-js', () => ({
   }),
 }));
 
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
+vi.mock('@/lib/server/service-client', () => ({
   buildServiceClient: () => ({ from: (...a: unknown[]) => from(...a) }),
+}));
+vi.mock('@/lib/server/submit-throttle', () => ({
   checkPerUserThrottle: (...a: unknown[]) => checkPerUserThrottle(...a),
 }));
 

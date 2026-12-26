@@ -4,18 +4,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { deliverRecording, type Delivery } from '@/lib/echo/deliver-recording';
 import { formatEchoClock } from '@/lib/echo/recording-limits';
 import {
   RECORDINGS_CHANGED_EVENT,
   deleteRecording,
+  isSilentRecording,
   listRecoverable,
   loadRecordingParts,
-  saveRecordingText,
-  setRecordingBusy,
   type StoredRecording,
 } from '@/lib/echo/recording-store';
 import { transcriptionErrorText } from '@/lib/echo/voice-notice';
-import { transcribeParts } from '@/lib/echo/transcribe-parts';
+import { LEFT_PAGE } from '@/lib/echo/whisper-stt';
+import { useWorkInProgress } from '@/lib/work-in-progress';
 import type { EchoVoiceNotice } from './EchoVoiceSession';
 
 interface EchoSavedRecordingsProps {
@@ -24,7 +25,12 @@ interface EchoSavedRecordingsProps {
   accessToken?: string;
   speechLanguage?: string | null;
   disabled?: boolean;
-  onTranscript: (text: string) => void;
+  /** Quali mostrare; assente = tutti quelli della biografia. */
+  accepts?: (recording: StoredRecording) => boolean;
+  /** Riparte da sola quando torna la rete. */
+  autoResume?: boolean;
+  /** Con `false` la copia resta dov'è. */
+  onTranscript: (text: string, recording: StoredRecording) => Delivery;
   onNotice: (notice: EchoVoiceNotice | null) => void;
 }
 
@@ -35,6 +41,8 @@ export function EchoSavedRecordings({
   accessToken,
   speechLanguage,
   disabled,
+  accepts,
+  autoResume = true,
   onTranscript,
   onNotice,
 }: EchoSavedRecordingsProps) {
@@ -42,9 +50,12 @@ export function EchoSavedRecordings({
   const [recordings, setRecordings] = useState<StoredRecording[]>([]);
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const workingRef = useRef(false);
+  const workingRef = useRef<AbortController | null>(null);
   const accessTokenRef = useRef(accessToken);
   accessTokenRef.current = accessToken;
+
+  useWorkInProgress(workingId !== null);
+  useEffect(() => () => workingRef.current?.abort(LEFT_PAGE), []);
 
   useEffect(() => {
     let active = true;
@@ -72,32 +83,40 @@ export function EchoSavedRecordings({
   const transcribe = useCallback(
     async (recording: StoredRecording) => {
       if (!accessToken || disabled || workingRef.current) return;
-      workingRef.current = true;
+      const controller = new AbortController();
+      workingRef.current = controller;
       setWorkingId(recording.id);
       onNotice(null);
       try {
-        await setRecordingBusy(recording.id, true);
-        const text = await transcribeParts(await loadRecordingParts(recording), {
+        const saved = await loadRecordingParts(recording);
+        await deliverRecording({
+          // Chi riprova una registrazione risultata muta vuole che si ascolti di nuovo.
+          parts: isSilentRecording(recording) ? saved.map(({ index, blob }) => ({ index, blob })) : saved,
+          savedId: recording.id,
           speechLanguage,
+          paragraphs: recording.fileName !== undefined,
           getAccessToken: () => accessTokenRef.current,
-          beforePart: () => setRecordingBusy(recording.id, true),
-          onPartText: (part) => saveRecordingText(recording.id, part.index, part.text ?? ''),
+          signal: controller.signal,
+          onText: (text) => onTranscript(text, recording),
         });
-        onTranscript(text);
-        await deleteRecording(recording.id);
       } catch (err) {
-        onNotice({ kind: 'error', text: transcriptionErrorText(err, t.echo) });
-        await setRecordingBusy(recording.id, false).catch(() => {});
+        // Chi è già passato ad altro non deve leggere un errore che non riguarda ciò che fa.
+        const text = controller.signal.aborted ? null : transcriptionErrorText(err, t);
+        if (text) onNotice({ kind: 'error', text });
       } finally {
-        workingRef.current = false;
+        workingRef.current = null;
         setWorkingId(null);
       }
     },
     [accessToken, disabled, onNotice, onTranscript, speechLanguage, t]
   );
 
-  // Appena torna la rete si riparte da soli, dal racconto più vecchio.
-  const next = recordings[0];
+  const shown = accepts ? recordings.filter(accepts) : recordings;
+  // Appena torna la rete si riparte da soli, dal racconto più vecchio. Una correzione no:
+  // cambierebbe schermata a chi sta facendo altro.
+  const next = autoResume
+    ? shown.find((recording) => !recording.context?.block && !isSilentRecording(recording))
+    : undefined;
   useEffect(() => {
     if (!next) return;
     const onOnline = () => void transcribe(next);
@@ -105,11 +124,11 @@ export function EchoSavedRecordings({
     return () => window.removeEventListener('online', onOnline);
   }, [next, transcribe]);
 
-  if (!recordings.length) return null;
+  if (!shown.length) return null;
 
   return (
     <div className="space-y-2" data-testid="echo-saved-recordings">
-      {recordings.map((recording) => {
+      {shown.map((recording) => {
         const working = workingId === recording.id;
         const confirming = confirmDeleteId === recording.id;
         const when = new Date(recording.startedAt).toLocaleString(language, {
@@ -129,9 +148,10 @@ export function EchoSavedRecordings({
             <p className="text-sm text-muted-foreground">
               {confirming
                 ? t.echo.savedRecordingDeleteConfirm
-                : t.echo.savedRecordingDetail
+                : (recording.fileName ? t.echo.savedImportDetail : t.echo.savedRecordingDetail)
                     .replace('{when}', when)
-                    .replace('{length}', formatEchoClock(recording.seconds))}
+                    .replace('{length}', formatEchoClock(recording.seconds))
+                    .replace('{name}', () => recording.fileName ?? '')}
             </p>
             <div className="flex flex-wrap gap-2">
               {confirming ? (

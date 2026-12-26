@@ -5,28 +5,10 @@
  * Usage: npm run demo:enrich
  */
 
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { stopOnProduction } from './lib/dev-only.mjs';
 
-function loadEnv(): Record<string, string> {
-  const envPath = resolve(process.cwd(), '.env.local');
-  const raw = readFileSync(envPath, 'utf8');
-  const env: Record<string, string> = {};
-  for (const line of raw.split('\n')) {
-    const t = line.trim();
-    if (!t || t.startsWith('#')) continue;
-    const i = t.indexOf('=');
-    if (i === -1) continue;
-    env[t.slice(0, i).trim()] = t.slice(i + 1).trim().replace(/^["']|["']$/g, '');
-  }
-  return env;
-}
-
-const env = loadEnv();
-for (const [key, value] of Object.entries(env)) {
-  if (process.env[key] === undefined) process.env[key] = value;
-}
+process.loadEnvFile('.env.local');
 
 const AUTOBIO_DEMO_SLUGS = [
   'demo-mia-storia-it',
@@ -409,10 +391,11 @@ async function upsertBookStructure(
 
 async function main() {
   const { generateUploadFinalPdf } = await import('@/lib/server/final-pdf-artifacts');
-  const { generateAndStoreExports } = await import('@/lib/server/review-submit-pipeline');
+  const { generateAndStorePermanenceTextExports } = await import('@/lib/server/permanence-stored-exports');
 
-  const url = env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  stopOnProduction(url);
   if (!url || !key) {
     console.error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local');
     process.exit(1);
@@ -443,7 +426,11 @@ async function main() {
 
     const lang = (bio.record_language_tag as string) || 'en';
     const { finalPdfUrl, listingCoverUrl } = await generateUploadFinalPdf(supabase, bio.id, lang);
-    await generateAndStoreExports(supabase, bio.id);
+    try {
+      await generateAndStorePermanenceTextExports(supabase, bio.id);
+    } catch (err) {
+      console.error('text exports failed', err);
+    }
 
     const listingFinal = listingCoverUrl ?? picsum(`${coverSeed}-listing`, 400, 560);
 

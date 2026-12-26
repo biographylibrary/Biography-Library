@@ -7,9 +7,8 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useTheme } from 'next-themes';
 import { supabase } from '@/lib/supabase';
 import { FontSizeControl } from '@/components/accessibility/font-size-control';
-import { DeleteAccountDialog } from '@/components/settings/delete-account-dialog';
+import { DeleteAccount } from '@/components/settings/DeleteAccount';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Language, languageNames, languageFlags } from '@/lib/i18n/translations';
 import { toast } from 'sonner';
@@ -18,7 +17,6 @@ import {
   Sun,
   Moon,
   Type,
-  UserX,
   LogOut,
   ChevronRight,
   BookOpen,
@@ -28,8 +26,6 @@ import { patchOnboarding } from '@/lib/onboarding/onboarding-client';
 import { AppVersion } from '@/components/settings/AppVersion';
 import { VoiceClips } from '@/components/settings/VoiceClips';
 import { TrustedDevices } from '@/components/settings/TrustedDevices';
-import { deleteAccount } from '@/lib/biographies';
-import { deleteAllRecordings } from '@/lib/echo/recording-store';
 import { useOnboardingGate } from '@/components/onboarding/OnboardingGateProvider';
 import {
   interpretAiFeaturesToggleResponse,
@@ -58,25 +54,29 @@ function SettingsRow({
   children?: React.ReactNode;
   onClick?: () => void;
 }) {
-  return (
-    <div
-      className={cn(
-        'flex items-center justify-between gap-4 px-4 py-3.5 rounded-xl bg-card border border-border',
-        onClick && 'cursor-pointer hover:bg-muted/40 transition-colors'
-      )}
-      onClick={onClick}
-    >
-      <div className="flex items-center gap-3 min-w-0">
+  const className =
+    'flex w-full items-center justify-between gap-4 px-4 py-3.5 rounded-xl bg-card border border-border text-left';
+  const content = (
+    <>
+      <span className="flex items-center gap-3 min-w-0">
         <span className="text-muted-foreground shrink-0">{icon}</span>
-        <div className="min-w-0">
-          <p className="text-sm text-foreground leading-tight">{label}</p>
+        <span className="min-w-0">
+          <span className="block text-sm text-foreground leading-tight">{label}</span>
           {description && (
-            <p className="text-xs text-muted-foreground mt-0.5 leading-tight">{description}</p>
+            <span className="block text-xs text-muted-foreground mt-0.5 leading-tight">{description}</span>
           )}
-        </div>
-      </div>
-      <div className="shrink-0">{children}</div>
-    </div>
+        </span>
+      </span>
+      <span className="shrink-0">{children}</span>
+    </>
+  );
+  // Le righe con un interruttore restano contenitori: un comando non può stare dentro un altro.
+  return onClick ? (
+    <button type="button" className={cn(className, 'hover:bg-muted/40 transition-colors')} onClick={onClick}>
+      {content}
+    </button>
+  ) : (
+    <div className={className}>{content}</div>
   );
 }
 
@@ -88,9 +88,7 @@ export default function SettingsPage() {
   const router = useRouter();
 
   const [mounted, setMounted] = useState(false);
-  const [biographyCount, setBiographyCount] = useState(0);
   const [latestBiographyId, setLatestBiographyId] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiToggleBusy, setAiToggleBusy] = useState(false);
 
@@ -105,14 +103,7 @@ export default function SettingsPage() {
       return;
     }
 
-    const fetchBiographyCount = async () => {
-      const { count } = await supabase
-        .from('biographies')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .is('translation_of', null);
-      setBiographyCount(count ?? 0);
-
+    const loadSettings = async () => {
       const { data: latest } = await supabase
         .from('biographies')
         .select('id')
@@ -131,7 +122,7 @@ export default function SettingsPage() {
       setAiEnabled(Boolean(profile?.ai_features_enabled));
     };
 
-    fetchBiographyCount();
+    void loadSettings();
   }, [user, loading, router]);
 
   const handleAiFeaturesToggle = async (next: boolean) => {
@@ -170,19 +161,14 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteAccount = async () => {
-    if (!user) return;
-    setIsDeleting(true);
-    try {
-      const { error } = await deleteAccount(user.id);
-      if (error) throw error;
-      await deleteAllRecordings(user.id).catch(() => {});
-      await signOut({ redirectToLogin: true });
-    } catch {
-      toast.error(t.toast.error);
-    } finally {
-      setIsDeleting(false);
+  const handleReviewIntro = async () => {
+    const { error } = await patchOnboarding({ action: latestBiographyId ? 'restart_tour' : 'restart_intro' });
+    if (error) {
+      toast.error(t.toast.requestFailed);
+      return;
     }
+    await refreshOnboarding();
+    router.push(latestBiographyId ? `/biography/${latestBiographyId}/edit?tour=1` : '/onboarding');
   };
 
   const handleSignOut = async () => {
@@ -201,7 +187,7 @@ export default function SettingsPage() {
   if (!user) return null;
 
   return (
-    <main className="min-h-full bg-background">
+    <div className="min-h-full bg-background">
       <div className="max-w-lg mx-auto px-4 py-10 space-y-8">
         <div>
           <h1 className="text-2xl tracking-tight text-foreground">
@@ -260,19 +246,7 @@ export default function SettingsPage() {
             icon={<BookOpen className="h-4 w-4" />}
             label={t.onboardingWizard.reviewIntro}
             description={t.onboardingWizard.resumeIntroDescription}
-            onClick={() => {
-              void (async () => {
-                if (latestBiographyId) {
-                  await patchOnboarding({ action: 'restart_tour' });
-                  await refreshOnboarding();
-                  router.push(`/biography/${latestBiographyId}/edit?tour=1`);
-                  return;
-                }
-                await patchOnboarding({ action: 'restart_intro' });
-                await refreshOnboarding();
-                router.push('/onboarding');
-              })();
-            }}
+            onClick={() => void handleReviewIntro()}
           >
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
           </SettingsRow>
@@ -306,7 +280,7 @@ export default function SettingsPage() {
           <SettingsRow
             icon={<LogOut className="h-4 w-4" />}
             label={t.nav.signOut}
-            onClick={handleSignOut}
+            onClick={() => void handleSignOut()}
           >
             <ChevronRight className="h-4 w-4 text-muted-foreground" />
           </SettingsRow>
@@ -315,26 +289,7 @@ export default function SettingsPage() {
         <section className="space-y-2">
           <SectionHeading>{t.accountSettings.dangerZone}</SectionHeading>
 
-          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <UserX className="h-4 w-4 text-destructive shrink-0" />
-              <div>
-                <p className="text-sm text-foreground leading-tight">
-                  {t.deleteDialog.deleteAccountLink}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5 leading-tight">
-                  {t.deleteDialog.accountModal1Message}
-                </p>
-              </div>
-            </div>
-            <div className="shrink-0">
-              <DeleteAccountDialog
-                biographyCount={biographyCount}
-                isDeleting={isDeleting}
-                onConfirm={handleDeleteAccount}
-              />
-            </div>
-          </div>
+          <DeleteAccount />
         </section>
 
         <section className="space-y-2">
@@ -342,6 +297,6 @@ export default function SettingsPage() {
           <AppVersion />
         </section>
       </div>
-    </main>
+    </div>
   );
 }

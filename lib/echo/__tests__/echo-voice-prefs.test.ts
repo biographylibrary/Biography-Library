@@ -65,6 +65,20 @@ describe('di default Echo non legge e non chiama il servizio vocale', () => {
     expect(speak).not.toHaveBeenCalled();
   });
 
+  it('se il servizio vocale non risponde, usa solo una voce del dispositivo: il testo non esce', async () => {
+    setEchoVoiceOutputEnabled(true);
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('rete')));
+    const speak = vi.fn((u: { onend: (() => void) | null }) => u.onend?.());
+    const voices = [{ lang: 'it-IT', localService: false, name: 'Google italiano' }];
+    vi.stubGlobal('SpeechSynthesisUtterance', class { onend = null; onerror = null; });
+    vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn(), getVoices: () => voices });
+    expect(await speakEchoReply('Ciao.', 'it', { accessToken: 'token' })).toBe('none');
+    expect(speak).not.toHaveBeenCalled();
+    voices.push({ lang: 'it-IT', localService: true, name: 'Alice' });
+    expect(await speakEchoReply('Ciao.', 'it', { accessToken: 'token' })).toBe('browser');
+    expect((speak.mock.calls[0][0] as unknown as { voice: { name: string } }).voice.name).toBe('Alice');
+  });
+
   it('con la voce accesa dal pulsante, la richiesta al servizio vocale parte', async () => {
     setEchoVoiceOutputEnabled(true);
     const fetchMock = vi.fn().mockResolvedValue({

@@ -16,7 +16,6 @@ import {
 
 const ROOT = join(__dirname, '../..');
 const CSS_PATH = join(ROOT, 'app/globals.css');
-const TW_PATH = join(ROOT, 'tailwind.config.ts');
 
 function extractThemeBlock(css: string, scope: 'root' | 'dark'): string {
   const block =
@@ -62,7 +61,6 @@ const TONES = ['info', 'success', 'warning', 'danger'] as const;
 
 describe('theme token contrast (WCAG)', () => {
   const css = readFileSync(CSS_PATH, 'utf8');
-  const tw = readFileSync(TW_PATH, 'utf8');
   const root = extractThemeBlock(css, 'root');
   const dark = extractThemeBlock(css, 'dark');
 
@@ -129,17 +127,6 @@ describe('theme token contrast (WCAG)', () => {
     const ratio = contrast(composed, surface);
     expect(ratio, `text-secondary on bg-surface: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
   });
-
-  it("tailwind dark-bg-surface e dark-text-secondary allineati a --bg-surface e --text-secondary", () => {
-    const surfaceRaw = readRaw(dark, 'bg-surface');
-    const textRaw = readRaw(dark, 'text-secondary');
-    expect(tw).toMatch(
-      new RegExp(`['"]dark-bg-surface['"]\\s*:\\s*['"]${escapeRe(surfaceRaw)}['"]`)
-    );
-    expect(tw).toMatch(
-      new RegExp(`['"]dark-text-secondary['"]\\s*:\\s*['"]${escapeRe(textRaw)}['"]`)
-    );
-  });
 });
 
 describe('tone-on-image contrast', () => {
@@ -198,7 +185,3 @@ describe('tone-on-image contrast', () => {
     expect(failures, failures.join('\n')).toEqual([]);
   });
 });
-
-function escapeRe(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}

@@ -8,10 +8,8 @@ import { NOTICES, insertNotification, reportLink, textFor } from '@/lib/server/n
 import { normalizeEmailLocale } from '@shared/email/locale';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
 import { screenRevisionAndAttach } from '@/lib/server/revision-screening';
-import {
-  buildServiceClient,
-  checkPerUserThrottle,
-} from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
+import { checkPerUserThrottle } from '@/lib/server/submit-throttle';
 import { editionOriginalBlock } from '@/lib/server/edition-publish';
 import { prepareSubmittedText } from '@/lib/server/publication-text';
 
@@ -67,7 +65,11 @@ export async function POST(req: NextRequest) {
   // Il libro e i file pubblicati riportano ancora il testo contestato: valgono solo dopo la correzione.
   const finalError = await prepareSubmittedText(svc, biographyId, 'revision_requested');
   if (finalError) {
-    await svc.from('biographies').update({ status: 'revision_requested' }).eq('id', biographyId);
+    await svc
+      .from('biographies')
+      .update({ status: 'revision_requested' })
+      .eq('id', biographyId)
+      .eq('status', 'revision_pending_review');
     return NextResponse.json({ error: 'server_error' }, { status: 500 });
   }
 
@@ -100,6 +102,12 @@ export async function POST(req: NextRequest) {
         reviewed_at: null,
         author_reminder_7_sent_at: null,
         author_reminder_25_sent_at: null,
+        // Il termine per decidere riparte da qui, non da quando è arrivata la segnalazione.
+        reopened_at: new Date().toISOString(),
+        reviewer_reminder_7_sent_at: null,
+        reviewer_reminder_21_sent_at: null,
+        reviewer_reminder_28_sent_at: null,
+        reviewer_overdue_reminder_at: null,
         ...(report.appeal_status === 'pending' ? {} : { appeal_status: null, appeal_decided_at: null }),
       })
       .eq('id', reportId);

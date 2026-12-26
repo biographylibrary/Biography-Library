@@ -9,8 +9,6 @@ interface EchoIcebreakersProps {
   items: EchoIcebreakerItem[];
   onSelect: (text: string) => void;
   onRecallUsageGuide: () => void;
-  className?: string;
-  centered?: boolean;
 }
 
 export function EchoIcebreakers({
@@ -19,8 +17,6 @@ export function EchoIcebreakers({
   items,
   onSelect,
   onRecallUsageGuide,
-  className,
-  centered = false,
 }: EchoIcebreakersProps) {
   if (items.length === 0) return null;
 
@@ -28,17 +24,11 @@ export function EchoIcebreakers({
   const guideItem = items.find((item) => item.kind === 'usage-guide');
 
   return (
-    <div
-      className={cn(
-        'py-2 space-y-2',
-        centered ? 'text-center' : 'text-left',
-        className
-      )}
-    >
+    <div className="py-2 space-y-2 text-left">
       {dynamicItems.length > 0 && (
         <>
           <p className="text-xs text-muted-foreground italic">{hint}</p>
-          <ul className={cn('space-y-1.5', centered && 'flex flex-col items-center')}>
+          <ul className="space-y-1.5">
             {dynamicItems.map((item) => (
               <li key={item.text}>
                 <button
@@ -47,8 +37,7 @@ export function EchoIcebreakers({
                   className={cn(
                     'text-sm text-muted-foreground italic',
                     'hover:text-foreground/90 hover:underline underline-offset-2',
-                    'transition-colors text-left max-w-full',
-                    centered && 'text-center'
+                    'transition-colors text-left max-w-full'
                   )}
                 >
                   «{item.text}»
@@ -60,7 +49,7 @@ export function EchoIcebreakers({
       )}
 
       {guideItem && (
-        <div className={cn('pt-1', centered && 'flex flex-col items-center')}>
+        <div className="pt-1">
           <p className="text-xs text-muted-foreground not-italic">
             {guideHint}
           </p>
@@ -70,8 +59,7 @@ export function EchoIcebreakers({
             className={cn(
               'mt-1 text-sm text-primary/90 not-italic',
               'hover:text-primary hover:underline underline-offset-2',
-              'transition-colors text-left max-w-full',
-              centered && 'text-center'
+              'transition-colors text-left max-w-full'
             )}
           >
             «{guideItem.text}»

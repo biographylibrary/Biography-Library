@@ -8,7 +8,8 @@ function nfc(value: string | null | undefined): string {
 export type CreateBiographyBody = {
   title?: string;
   visibility?: 'private' | 'link-only' | 'public';
-  biographyMode?: 'sections' | 'freeflow';
+  /** Lo mandano ancora le app aperte da prima: si accetta e si ignora, il testo è un foglio solo. */
+  biographyMode?: string;
   authorName?: string;
   biographyType?: 'autobiography' | 'memorial';
   contentLanguage?: string;
@@ -34,7 +35,6 @@ export function buildBiographyInsertPayload(
 ): CreateBiographyPayloadResult {
   const biographyType = body.biographyType === 'memorial' ? 'memorial' : 'autobiography';
   const visibility = body.visibility ?? 'private';
-  const biographyMode = body.biographyMode === 'freeflow' ? 'freeflow' : 'sections';
   const language = textLanguageIdentity(body.contentLanguage) ?? textLanguageIdentity('en');
   if (!language) {
     return { ok: false, status: 400, error: 'Invalid text language' };
@@ -67,7 +67,7 @@ export function buildBiographyInsertPayload(
     visibility,
     status: 'draft',
     content: {},
-    biography_mode: biographyMode,
+    biography_mode: 'freeflow',
     biography_type: biographyType,
     author_name: authorName,
     schema_version: 2,

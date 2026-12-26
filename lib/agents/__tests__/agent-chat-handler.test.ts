@@ -4,28 +4,19 @@ const checkAgentRateLimit = vi.fn();
 const verifyBiographyOwnership = vi.fn();
 const getOrCreateThread = vi.fn();
 const buildAgentContext = vi.fn();
-const indexBiography = vi.fn();
-const retrieveBiographyContext = vi.fn();
 const ensureHelpKbIndexed = vi.fn();
 const retrieveKbContext = vi.fn();
 
-/**
- * Finto client di servizio. La rotta legge `profiles.role` per decidere se
- * saltare il limite di frequenza allo staff: senza `.from` il mock esplode
- * prima di arrivare al caso sotto test.
- */
-const serviceClientStub = () => ({
-  from: () => ({
-    select: () => ({
-      eq: () => ({
-        maybeSingle: async () => ({ data: null, error: null }),
-      }),
-    }),
-  }),
-});
+const getUser = vi.fn();
+let profile: Record<string, unknown> | null = null;
 
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
-  buildServiceClient: () => serviceClientStub(),
+vi.mock('@/lib/server/service-client', () => ({
+  buildServiceClient: () => createFakeDb({ profiles: profile ? [{ id: 'user-1', ...profile }] : [] }).client,
+}));
+
+vi.mock('@/lib/server/admin-api-auth', () => ({
+  getBearerJwt: () => 'jwt',
+  buildUserClient: () => ({ auth: { getUser: () => getUser() } }),
 }));
 
 vi.mock('@/lib/agents/thread-service', () => ({
@@ -38,18 +29,13 @@ vi.mock('@/lib/agents/thread-memory', () => ({
   buildAgentContext: (...args: unknown[]) => buildAgentContext(...args),
 }));
 
-vi.mock('@/lib/agents/rag/biography-rag', () => ({
-  indexBiography: (...args: unknown[]) => indexBiography(...args),
-  retrieveBiographyContext: (...args: unknown[]) => retrieveBiographyContext(...args),
-}));
-
 vi.mock('@/lib/agents/rag/kb-rag', () => ({
   ensureHelpKbIndexed: (...args: unknown[]) => ensureHelpKbIndexed(...args),
   retrieveKbContext: (...args: unknown[]) => retrieveKbContext(...args),
 }));
 
 vi.mock('@/lib/agents/tools/echo-tools', () => ({
-  getEchoToolsForContext: () => [],
+  ECHO_TOOL_DEFINITIONS: [],
   executeEchoTool: vi.fn(),
 }));
 
@@ -60,7 +46,62 @@ vi.mock('@/lib/server/require-ai-features', () => ({
   AI_FEATURES_DISABLED_ERROR: 'ai_features_disabled',
 }));
 
-import { prepareAgentTurn } from '@/lib/agents/agent-chat-handler';
+import { NextRequest } from 'next/server';
+import { createFakeDb } from '@/lib/server/__tests__/helpers/fake-supabase';
+import {
+  authenticateAgentRequest,
+  parseAgentChatBody,
+  prepareAgentTurn,
+} from '@/lib/agents/agent-chat-handler';
+
+const AUTHOR = { userId: 'user-1', isStaff: false };
+
+describe('chi può usare Echo', () => {
+  const authenticate = () => authenticateAgentRequest(new NextRequest('http://localhost/api/agents/chat/stream'));
+  beforeEach(() => getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }));
+
+  it.each(['suspended', 'waitlist'])('un account %s ha una sessione valida ma riceve 403', async (account_status) => {
+    profile = { role: 'user', account_status };
+    expect(await authenticate()).toEqual({ ok: false, status: 403, error: 'account_not_active' });
+  });
+
+  it('un account attivo passa, lo staff passa sempre ed è segnato come tale', async () => {
+    profile = { role: 'user', account_status: 'active' };
+    expect(await authenticate()).toMatchObject({ ok: true, isStaff: false });
+    profile = { role: 'admin', account_status: 'waitlist' };
+    expect(await authenticate()).toMatchObject({ ok: true, isStaff: true });
+  });
+
+  it('senza profilo non si passa', async () => {
+    profile = null;
+    expect(await authenticate()).toMatchObject({ ok: false, status: 403 });
+  });
+});
+
+describe('parseAgentChatBody', () => {
+  const parse = (body: unknown) =>
+    parseAgentChatBody(new NextRequest('http://localhost', { method: 'POST', body: JSON.stringify(body) }));
+
+  it('accetta la richiesta dell\'app già aperta, con i campi che non servono più', async () => {
+    expect(
+      await parse({
+        agentType: 'echo',
+        message: ' Ciao ',
+        biographyId: 'bio-1',
+        language: 'it',
+        activeSection: 'freeflow',
+        threadId: 't-1',
+        echoPage: 'editor_freeflow',
+        onboardingIncomplete: false,
+      })
+    ).toEqual({ agentType: 'echo', message: 'Ciao', biographyId: 'bio-1', language: 'it' });
+  });
+
+  it('rifiuta un messaggio vuoto o senza biografia', async () => {
+    expect(await parse({ agentType: 'echo', message: '  ', biographyId: 'b' })).toHaveProperty('error');
+    expect(await parse({ agentType: 'echo', message: 'Ciao' })).toHaveProperty('error');
+  });
+});
 
 describe('prepareAgentTurn memorial context', () => {
   beforeEach(() => {
@@ -69,10 +110,8 @@ describe('prepareAgentTurn memorial context', () => {
     checkAgentRateLimit.mockResolvedValue({ allowed: true });
     getOrCreateThread.mockResolvedValue({ id: 'thread-1' });
     buildAgentContext.mockResolvedValue({ history: [], memoryBlock: '' });
-    indexBiography.mockResolvedValue(undefined);
-    retrieveBiographyContext.mockResolvedValue('');
     ensureHelpKbIndexed.mockResolvedValue(undefined);
-    retrieveKbContext.mockResolvedValue('');
+    retrieveKbContext.mockResolvedValue({ context: '', sources: [] });
   });
 
   it('Echo: 403 ai_features_disabled quando le funzioni IA sono spente (prova di rottura)', async () => {
@@ -81,11 +120,11 @@ describe('prepareAgentTurn memorial context', () => {
       status: 403,
       error: 'ai_features_disabled',
     });
-    const result = await prepareAgentTurn('user-1', {
+    const result = await prepareAgentTurn(AUTHOR, {
       agentType: 'echo',
       message: 'Help',
+      biographyId: 'bio-1',
       language: 'en',
-      echoPage: 'hub',
     });
     expect(result).toEqual({
       ok: false,
@@ -102,7 +141,6 @@ describe('prepareAgentTurn memorial context', () => {
   it('injects memorial block and subject name into Echo system prompt', async () => {
     verifyBiographyOwnership.mockResolvedValue({
       ok: true,
-      biography_mode: 'sections',
       status: 'draft',
       narrative: {
         biographyType: 'memorial',
@@ -111,13 +149,11 @@ describe('prepareAgentTurn memorial context', () => {
       },
     });
 
-    const result = await prepareAgentTurn('user-1', {
+    const result = await prepareAgentTurn(AUTHOR, {
       agentType: 'echo',
       message: 'Help me with childhood',
       biographyId: 'bio-1',
       language: 'it',
-      echoPage: 'editor_sections',
-      activeSection: 'childhood',
     });
 
     expect(result.ok).toBe(true);
@@ -125,24 +161,21 @@ describe('prepareAgentTurn memorial context', () => {
 
     expect(result.systemPrompt).toContain('Francesco');
     expect(result.systemPrompt).toContain('BIOGRAFIA MEMORIAL');
-    expect(result.systemPrompt).toContain('documenting Francesco');
-    expect(result.systemPrompt).toContain('ACTIVE SECTION');
+    expect(result.role).toBe('coach');
   });
 
   it('edizione: 403 echo_not_available_for_edition senza thread né indice', async () => {
     verifyBiographyOwnership.mockResolvedValue({
       ok: true,
       isEdition: true,
-      biography_mode: 'freeflow',
       status: 'draft',
     });
 
-    const result = await prepareAgentTurn('user-1', {
+    const result = await prepareAgentTurn(AUTHOR, {
       agentType: 'echo',
       message: 'Aiutami',
       biographyId: 'edition-1',
       language: 'it',
-      echoPage: 'editor_freeflow',
     });
 
     expect(result).toEqual({
@@ -151,6 +184,5 @@ describe('prepareAgentTurn memorial context', () => {
       error: 'echo_not_available_for_edition',
     });
     expect(getOrCreateThread).not.toHaveBeenCalled();
-    expect(indexBiography).not.toHaveBeenCalled();
   });
 });

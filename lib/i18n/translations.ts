@@ -33,6 +33,7 @@ export interface Translations {
     reviewer: string;
     notifications: string;
     darkMode: string;
+    accountMenu: string;
     decreaseFontSize: string;
     increaseFontSize: string;
     signOut: string;
@@ -91,8 +92,8 @@ export interface Translations {
     verifyEmailDetail: string;
     verifyEmailLinkSent: string;
     verifyEmailAutoUpdate: string;
-    verifyEmailChecking: string;
     verifyEmailAlreadyConfirmed: string;
+    sessionExpired: string;
     verifyEmailConfirmedTitle: string;
     verifyEmailConfirmedDetail: string;
     verifyEmailFailedTitle: string;
@@ -169,7 +170,6 @@ export interface Translations {
     createBiography: string;
     noBiographies: string;
     noBiographiesSubtitle: string;
-    totalBiographies: string;
     wordsWritten: string;
     completedSections: string;
     lastUpdated: string;
@@ -184,7 +184,6 @@ export interface Translations {
     yourWorkspace: string;
     yourBiographies: string;
     tryAgain: string;
-    drafts: string;
     status: string;
     visibility: string;
     progress: string;
@@ -209,17 +208,18 @@ export interface Translations {
     nextChapterCooldownDays: string;
   };
   biography: {
+    onlyYouCanAccess: string;
+    shareWithFamily: string;
+    anyoneWithLink: string;
     newBiography: string;
     biographyTitle: string;
     titlePlaceholder: string;
     selectLanguage: string;
     privacyLevel: string;
     createButton: string;
-    creating: string;
     deleteTitle: string;
     deleteMessage: string;
     deleting: string;
-    sections: string;
     todos: string;
     notes: string;
     aiSuggestions: string;
@@ -227,14 +227,8 @@ export interface Translations {
     shareLink: string;
     export: string;
     exporting: string;
-    continueWriting: string;
     untitled: string;
-    updated: string;
     startDescription: string;
-    onlyYouCanAccess: string;
-    shareWithFamily: string;
-    anyoneWithLink: string;
-    enterTitle: string;
     failedToCreate: string;
     notFound: string;
     returnToDashboard: string;
@@ -250,39 +244,7 @@ export interface Translations {
     addAuthorName: string;
   };
   writingModeOnboarding: {
-    stepTitle: string;
-    stepSubtitle: string;
-    writeHereTitle: string;
-    writeHereDescription: string;
-    guidedChaptersLabel: string;
-    guidedChaptersDescription: string;
-    freewritingLabel: string;
-    freewritingDescription: string;
-    importTitle: string;
-    importDescription: string;
     continueButton: string;
-    backButton: string;
-  };
-  modeSwitchWarning: {
-    step1Title: string;
-    step1Message: string;
-    step1Confirm: string;
-    step2Title: string;
-    step2Message: string;
-    step2ExportButton: string;
-    step2SkipButton: string;
-    step2Exporting: string;
-    step3Title: string;
-    step3Message: string;
-    step3Checkbox: string;
-    step3Confirm: string;
-    step3Cancel: string;
-    step3Deleting: string;
-    fromSections: string;
-    fromFreeflow: string;
-    toSections: string;
-    toFreeflow: string;
-    goBack: string;
   };
   exportDialog: {
     title: string;
@@ -291,29 +253,16 @@ export interface Translations {
     pdfPreview: string;
     previewAction: string;
     previewGenerating: string;
-    pdfNotice: string;
     formatLabel: string;
-    contentLabel: string;
-    allSections: string;
-    completedSections: string;
-    customSections: string;
-    additionalOptions: string;
-    separateFiles: string;
-    includeNotesTodos: string;
     cancel: string;
     export: string;
     exporting: string;
-    noSectionsError: string;
     exportError: string;
     fontLoadError: string;
-    pdfFormat: string;
     pdfB5Standard: string;
     txtFormat: string;
-    rtfFormat: string;
     docxFormat: string;
-    emptySection: string;
     createdWith: string;
-    allRightsReserved: string;
     preface: string;
     epilogue: string;
     acknowledgements: string;
@@ -329,6 +278,11 @@ export interface Translations {
     photoUnavailable: string;
     bookPartsUnavailable: string;
     noCoverPhotoWarning: string;
+    coverUnreachable: string;
+    missingTitle: string;
+    missingAuthor: string;
+    missingText: string;
+    recordUnavailable: string;
     pdfDraftNotice: string;
     draftIterationNone: string;
     pdfLayoutProofNotice: string;
@@ -337,8 +291,6 @@ export interface Translations {
     draftLimitReached: string;
     /** Must enter pdf_draft status before watermarked draft downloads */
     draftPhaseRequiredBeforeDraft: string;
-    finalDraftConfirmTitle: string;
-    finalDraftConfirmDescription: string;
     draftAiReviewTitle: string;
     draftAiQuality: string;
     draftAiUnavailable: string;
@@ -512,6 +464,33 @@ export interface Translations {
     /** Load guard: saved text ≠ editor rebuild — read-only, nothing lost. */
     loadTextLostReadOnly: string;
     textLockedForStatus: string;
+    loadFailed: string;
+    visibilityUnchanged: string;
+    statusChanged: string;
+    finalTextMissing: string;
+    finalTextPrepared: string;
+    pdfReviewStarted: string;
+    publishedAfterScreening: string;
+    screeningUnreadable: string;
+    screeningUnavailable: string;
+    screeningRetryHint: string;
+    screeningRetry: string;
+    exportLocked: string;
+    finalVersionTitle: string;
+    finalVersionPublished: string;
+    finalVersionHint: string;
+    finalVersionBack: string;
+    finalVersionPlaceholder: string;
+    moderation: {
+      hidden: string;
+      resubmit: string;
+      appeal: string;
+      sent: string;
+      reason: string;
+      pending: string;
+      appealClosed: string;
+      sendDocument: string;
+    };
     reopenForNewChapter: string;
     reopenDialogTitle: string;
     reopenDialogBody: string;
@@ -543,9 +522,6 @@ export interface Translations {
       lockedPendingScreeningHint: string;
       screeningPendingHint: string;
       revisionFlaggedHint: string;
-      stepChapterOrderTitle: string;
-      stepChapterOrderDesc: string;
-      stepChapterOrderButton: string;
       stepFreeflowPrepareTitle: string;
       stepFreeflowPrepareDesc: string;
       stepFreeflowPrepareButton: string;
@@ -568,7 +544,6 @@ export interface Translations {
       backToWritingDone: string;
       textChanged: string;
       finalPdfFailed: string;
-      severity3BlockHint: string;
       publishedTitle: string;
       publishedDesc: string;
       draftProgress: string;
@@ -614,12 +589,7 @@ export interface Translations {
   };
   status: {
     biographyCompleted: string;
-    markedComplete: string;
     draftBiography: string;
-    markCompleteWhenFinished: string;
-    markComplete: string;
-    markIncomplete: string;
-    sectionCompletedHint: string;
     markAsDraft: string;
     updating: string;
     confirmCompleteTitle: string;
@@ -810,6 +780,7 @@ export interface Translations {
     resume: string;
     writing: string;
     writingDetail: string;
+    writingLater: string;
     yourWords: string;
     keep: string;
     addMore: string;
@@ -851,6 +822,7 @@ export interface Translations {
     fixFailed: string;
     fixLimit: string;
     fixTooLong: string;
+    fixTextGone: string;
     textChanged: string;
     textChangedDraft: string;
     remove: string;
@@ -907,6 +879,8 @@ export interface Translations {
     granted: string;
     empty: string;
     clip: string;
+    listen: string;
+    cannotPlay: string;
     remove: string;
     revoke: string;
     revokeHint: string;
@@ -1022,6 +996,11 @@ export interface Translations {
     zefixLabel: string;
     umHeading: string;
   };
+  notFoundPage: {
+    title: string;
+    body: string;
+    home: string;
+  };
   umId: {
     label: string;
     yearWord: string;
@@ -1126,12 +1105,6 @@ export interface Translations {
     upgradeBody: string;
     upgradeConfirm: string;
   };
-  welcome: {
-    title: string;
-    subtitle: string;
-    selectLanguage: string;
-    continue: string;
-  };
   toast: {
     biographySaved: string;
     biographyCreated: string;
@@ -1147,26 +1120,9 @@ export interface Translations {
     goodMorning: string;
     goodAfternoon: string;
     goodEvening: string;
-    wordsWritten: string;
-    inSections: string;
-    progressComplete: string;
-    lastActivity: string;
-    daysAgo: string;
-    today: string;
-    yesterday: string;
-    readyWhenYouAre: string;
-    almostDone: string;
     wantToFinish: string;
-    readyToStart: string;
     guideFirstStory: string;
-    conversationPending: string;
-    continueConversation: string;
-    continueWriting: string;
     startNewSection: string;
-    quickSession: string;
-    firstHundredWords: string;
-    firstSectionComplete: string;
-    biographyComplete: string;
     dailyPrompt: string;
     of: string;
     sections: string;
@@ -1284,6 +1240,7 @@ export interface Translations {
     loading: string;
     fileTooLarge: string;
     pdfTooLarge: string;
+    pdfTooManyPages: string;
     pdfPhoto: string;
     pdfOneAtATime: string;
     keepCoverQuestion: string;
@@ -1479,6 +1436,7 @@ export interface Translations {
     usersSupporterRemove: string;
     usersSupporter: string;
     bioActionExtendDeadline: string;
+    bioActionReopenRevision: string;
     bioDueDate: string;
     moderationTitle: string;
     moderationSubtitle: string;
@@ -1492,6 +1450,7 @@ export interface Translations {
     emailReportSuccess: string;
     emailReportError: string;
     moderationUnassignedBadge: string;
+    moderationAppealsBadge: string;
     filterStatus: string;
     filterType: string;
     filterSort: string;
@@ -1500,6 +1459,7 @@ export interface Translations {
     statusAssigned: string;
     statusInReview: string;
     statusDecided: string;
+    appealPending: string;
     sortNewest: string;
     sortOldest: string;
     typeLevel1: string;
@@ -1548,6 +1508,10 @@ export interface Translations {
     reportLockedByOther: string;
     reportLockedByOtherFallback: string;
     moderationConflictError: string;
+    moderationDecision: string;
+    moderationDecisions: Record<string, string>;
+    moderationFrozen: string;
+    moderationOriginalNotPublished: string;
     moderationActionError: string;
     moderationReaderReportHint: string;
     dismissReportKeepPublished: string;
@@ -1587,10 +1551,6 @@ export interface Translations {
     saveNotes: string;
     savingNotes: string;
     notesSaved: string;
-    notifyPublished: string;
-    notifyPublishedWarning: string;
-    notifyReturned: string;
-    notifyRemoved: string;
     assignedToYou: string;
     assignedToOther: string;
     usersTitle: string;
@@ -1636,6 +1596,8 @@ export interface Translations {
     usersGrantConfirmTitle: string;
     usersGrantConfirmDetail: string;
     usersToastGranted: string;
+    usersToastGrantFailed: string;
+    usersToastGrantEmailFailed: string;
     usersGrantNoneSelected: string;
     usersSuspend: string;
     usersReinstate: string;
@@ -1698,13 +1660,15 @@ export interface Translations {
     aiStatsFilterAllTime: string;
     aiStatsTotalRequests: string;
     aiStatsUniqueUsers: string;
-    aiStatsMostUsedAction: string;
-    aiStatsAvgPerUser: string;
+    aiStatsTokens: string;
+    aiStatsErrors: string;
+    aiStatsErrorsHigh: string;
     aiStatsSection1: string;
     aiStatsSection2: string;
     aiStatsSection3: string;
     aiStatsSection4: string;
     aiStatsColAction: string;
+    aiStatsColModel: string;
     aiStatsColCount: string;
     aiStatsColName: string;
     aiStatsColEmail: string;
@@ -1714,7 +1678,6 @@ export interface Translations {
     aiStatsColUniqueUsers: string;
     aiStatsNoData: string;
     aiStatsLoadError: string;
-    aiStatsNever: string;
     statTotalUsers: string;
     statNewThisWeek: string;
     statActiveThisMonth: string;
@@ -1818,6 +1781,8 @@ export interface Translations {
     bioFilterSort: string;
     bioFilterAll: string;
     bioStatusDraft: string;
+    bioStatusSectionsComplete: string;
+    bioStatusFinalVersion: string;
     bioStatusPublished: string;
     bioStatusUnderReview: string;
     bioStatusPdfDraft: string;
@@ -1827,6 +1792,7 @@ export interface Translations {
     bioStatusRevisionRequested: string;
     bioStatusRevisionPendingReview: string;
     bioStatusRevisionOverdue: string;
+    bioScreeningUnreadable: string;
     bioTypeAll: string;
     bioTypeAutobiography: string;
     bioTypeDeceased: string;
@@ -1883,10 +1849,6 @@ export interface Translations {
     bioActionRestoreDetail: string;
     bioActionConfirm: string;
     bioActionCancel: string;
-    bioNotifyForcePublished: string;
-    bioNotifySetDraft: string;
-    bioNotifyRemoved: string;
-    bioNotifyRestored: string;
     bioActionSuccess: string;
     bioActionError: string;
     bioActionFreeze: string;
@@ -1895,8 +1857,6 @@ export interface Translations {
     bioActionFreezeDetail: string;
     bioActionUnfreezeConfirm: string;
     bioActionUnfreezeDetail: string;
-    bioNotifyFrozen: string;
-    bioNotifyUnfrozen: string;
     bioStatusFrozen: string;
   };
   publicBiographies: {
@@ -1957,6 +1917,7 @@ export interface Translations {
     title: string;
     description: string;
     tryAgain: string;
+    appUpdated: string;
     goToDashboard: string;
   };
   settings: {
@@ -1985,6 +1946,7 @@ export interface Translations {
     typeSubtitle: string;
     accountModelInfo: string;
     legalSubtitle: string;
+    declarationRequired: string;
     pathTitle: string;
     pathSubtitle: string;
     pathHint: string;
@@ -2055,19 +2017,16 @@ export interface Translations {
     permanenceMemorialDesc: string;
   };
   echo: {
+    statusListening: string;
+    statusSpeaking: string;
+    statusThinking: string;
     hubEmpty: string;
     resumeBiography: string;
     resumeButton: string;
     newGuided: string;
     newImport: string;
     newPublishOnly: string;
-    myBiographies: string;
-    pickBiography: string;
-    untitledBiography: string;
     inputPlaceholder: string;
-    statusListening: string;
-    statusSpeaking: string;
-    statusThinking: string;
     statusFormulatingReply: string;
     statusWelcome: string;
     statusReady: string;
@@ -2086,8 +2045,8 @@ export interface Translations {
     goToSettings: string;
     errorRateLimitBurst: string;
     errorRateLimitDaily: string;
+    errorAccountNotActive: string;
     errorNotAvailableForEdition: string;
-    openEcho: string;
     closeEcho: string;
     assistantBar: string;
     panelEnlarge: string;
@@ -2096,12 +2055,7 @@ export interface Translations {
     panelClose: string;
     aiToolsMenu: string;
     changePath: string;
-    changePathTitle: string;
-    changePathDescription: string;
-    exportBeforeChange: string;
-    confirmPathChange: string;
     onboardingWelcome: string;
-    pathChanged: string;
     concentrationMode: string;
     exitConcentration: string;
     consultEcho: string;
@@ -2114,6 +2068,7 @@ export interface Translations {
     recordingLimitReached: string;
     voiceRetryTranscription: string;
     voiceErrorPermission: string;
+    voiceErrorMicrophone: string;
     voiceErrorEmpty: string;
     voiceErrorNetwork: string;
     voiceErrorServer: string;
@@ -2123,17 +2078,15 @@ export interface Translations {
     voiceErrorLimitDaily: string;
     savedRecordingTitle: string;
     savedRecordingDetail: string;
+    savedImportDetail: string;
     savedRecordingDelete: string;
     savedRecordingDeleteConfirm: string;
     savedRecordingKeep: string;
     muteVoice: string;
     unmuteVoice: string;
     speakingBanner: string;
-    activeSectionContext: string;
-    sectionSwitchPrefix: string;
     icebreakerHint: string;
     icebreakerGuideHint: string;
-    icebreakerDefaultSection: string;
     usageGuide: string;
     usageGuideIcebreaker: string;
     insertDraftPrompt: string;
@@ -2146,7 +2099,6 @@ export interface Translations {
     insertDraftShowPreview: string;
     insertDraftHidePreview: string;
     insertDraftReady: string;
-    insertDraftSectionMismatch: string;
     insertDraftSuccessTitle: string;
     insertDraftSuccessBody: string;
     insertDraftOpenEditor: string;
@@ -2173,7 +2125,6 @@ export interface Translations {
   textLanguage: {
     label: string;
     hint: string;
-    interfaceLabel: string;
     searchPlaceholder: string;
     regionLabel: string;
     regionHint: string;
@@ -2256,7 +2207,6 @@ export const translations: Record<Language, Translations> = {
       toolbarButton: 'Language',
       toolbarAria: 'Language of the text: {name}',
       hint: 'The language this biography is written in. It is not the language of the menus.',
-      interfaceLabel: 'Interface language',
       searchPlaceholder: 'Search by name or code',
       regionLabel: 'Region (optional)',
       regionHint: 'For example BR for Brazilian Portuguese.',
@@ -2335,6 +2285,7 @@ export const translations: Record<Language, Translations> = {
       reviewer: 'Reviewer',
       notifications: 'Notifications',
       darkMode: 'Dark mode',
+      accountMenu: 'Account menu',
       decreaseFontSize: 'Decrease font size',
       increaseFontSize: 'Increase font size',
       signOut: 'Sign out',
@@ -2392,9 +2343,9 @@ export const translations: Record<Language, Translations> = {
       verifySentTo: 'We sent a confirmation link to',
       verifyEmailDetail: 'Didn\'t receive the email? Check your spam folder or resend it below.',
       verifyEmailLinkSent: 'We\'ve sent you a confirmation link. Click the link in the email to activate your account.',
-      verifyEmailAutoUpdate: 'This page will update automatically once confirmed.',
-      verifyEmailChecking: 'Checking...',
+      verifyEmailAutoUpdate: 'If you open the link in this browser, this page updates by itself. From another device, sign in here afterwards.',
       verifyEmailAlreadyConfirmed: 'I\'ve already confirmed, sign me in',
+      sessionExpired: 'Your session has expired. Sign in again to pick up where you left off.',
       verifyEmailConfirmedTitle: 'Email confirmed!',
       verifyEmailConfirmedDetail: 'Your account has been verified. Redirecting to Home...',
       verifyEmailFailedTitle: 'Verification failed',
@@ -2481,7 +2432,6 @@ export const translations: Record<Language, Translations> = {
       createBiography: 'Create New Biography',
       noBiographies: 'Start preserving your story',
       noBiographiesSubtitle: 'Create your first biography to get started',
-      totalBiographies: 'Total Biographies',
       wordsWritten: 'Words Written',
       completedSections: 'Completed Sections',
       lastUpdated: 'Last Updated',
@@ -2496,7 +2446,6 @@ export const translations: Record<Language, Translations> = {
       yourWorkspace: 'Your biography workspace',
       yourBiographies: 'Your Biographies',
       tryAgain: 'Try Again',
-      drafts: 'Drafts',
       status: 'Status',
       visibility: 'Visibility',
       progress: 'Progress',
@@ -2521,17 +2470,18 @@ export const translations: Record<Language, Translations> = {
       nextChapterCooldownDays: '{days} days until you can add a new chapter.',
     },
     biography: {
+      onlyYouCanAccess: 'Only you can access',
+      shareWithFamily: 'Anyone with the link can read it, no account needed',
+      anyoneWithLink: 'Once published it is in the catalogue, open to everyone',
       newBiography: 'New Biography',
       biographyTitle: 'Biography Title',
       titlePlaceholder: 'e.g., My story — you can change the title later',
       selectLanguage: 'Content Language',
       privacyLevel: 'Privacy Level',
       createButton: 'Create Biography',
-      creating: 'Creating...',
       deleteTitle: 'Delete Biography',
       deleteMessage: 'Are you sure you want to delete this biography? This action cannot be undone.',
       deleting: 'Deleting...',
-      sections: 'Sections',
       todos: 'To-Do',
       notes: 'Notes',
       aiSuggestions: 'AI Suggestions',
@@ -2539,14 +2489,8 @@ export const translations: Record<Language, Translations> = {
       shareLink: 'Share Link',
       export: 'Export',
       exporting: 'Exporting...',
-      continueWriting: 'Continue Writing',
       untitled: 'Untitled',
-      updated: 'Updated',
       startDescription: 'Start a new biography to capture and preserve a life story.',
-      onlyYouCanAccess: 'Only you can access',
-      shareWithFamily: 'Share with verified family members',
-      anyoneWithLink: 'Anyone with link can view',
-      enterTitle: 'Please enter a title',
       failedToCreate: 'Failed to create biography',
       notFound: 'Biography not found.',
       returnToDashboard: 'Return to Home',
@@ -2562,39 +2506,7 @@ export const translations: Record<Language, Translations> = {
       addAuthorName: 'Add author name…',
     },
     writingModeOnboarding: {
-      stepTitle: 'How would you like to write?',
-      stepSubtitle: 'Choose how you want to start your biography. You can always export and re-import your content later.',
-      writeHereTitle: 'Write inside Biography Library',
-      writeHereDescription: 'Compose your biography directly here. We will guide you through chapters, or you can write freely.',
-      guidedChaptersLabel: 'Guide me through chapters',
-      guidedChaptersDescription: 'Structured approach: childhood, family, education, career, and more — one chapter at a time.',
-      freewritingLabel: 'I\'ll write freely',
-      freewritingDescription: 'Open writing. No fixed structure. Write or dictate in your own style.',
-      importTitle: 'Import an existing text',
-      importDescription: 'You already have a written biography or document. Import it and use Biography Library as your archive.',
       continueButton: 'Start Writing',
-      backButton: 'Back',
-    },
-    modeSwitchWarning: {
-      step1Title: 'Warning: switching mode will delete your current content',
-      step1Message: 'If you switch from {from} to {to}, all the text you have written in {from} will be permanently deleted. This action cannot be undone.',
-      step1Confirm: 'I understand, continue',
-      step2Title: 'Export your content before switching',
-      step2Message: 'Before deleting your {from} content, we strongly recommend exporting it. You can then re-import it into the new mode.',
-      step2ExportButton: 'Export my content now (.txt and .docx)',
-      step2SkipButton: 'I already have a copy, skip export',
-      step2Exporting: 'Exporting...',
-      step3Title: 'Permanently delete {from} content?',
-      step3Message: 'You are about to permanently delete all your {from} content. This cannot be recovered.',
-      step3Checkbox: 'I understand that my content will be deleted and this cannot be undone.',
-      step3Confirm: 'Delete and switch mode',
-      step3Cancel: 'Keep my content, go back',
-      step3Deleting: 'Deleting...',
-      fromSections: 'sections',
-      fromFreeflow: 'free writing',
-      toSections: 'sections',
-      toFreeflow: 'free writing',
-      goBack: 'Go back',
     },
     exportDialog: {
       title: 'Export Biography',
@@ -2603,29 +2515,16 @@ export const translations: Record<Language, Translations> = {
       pdfPreview: 'PDF preview',
       previewAction: 'Preview',
       previewGenerating: 'Generating preview...',
-      pdfNotice: 'PDF export is only available once the biography has been completed and approved. You can export in TXT, RTF, and DOCX formats in the meantime.',
       formatLabel: 'Export format',
-      contentLabel: 'Content selection',
-      allSections: 'Full biography (all sections)',
-      completedSections: 'Completed sections only',
-      customSections: 'Select specific sections',
-      additionalOptions: 'Additional options',
-      separateFiles: 'Split into separate files per section (.zip archive)',
-      includeNotesTodos: 'Include notes and reminders',
       cancel: 'Cancel',
       export: 'Export',
       exporting: 'Exporting...',
-      noSectionsError: 'No sections to export.',
       exportError: 'Export error. Please try again.',
       fontLoadError: 'Font not available — export aborted. Please reload the page and try again.',
-      pdfFormat: 'PDF - Complete formatted document',
       pdfB5Standard: 'PDF B5 (176×250mm)',
       txtFormat: 'TXT - Plain text without formatting',
-      rtfFormat: 'RTF - Text with basic formatting',
       docxFormat: 'DOCX - Word document',
-      emptySection: '(empty)',
       createdWith: 'Created with Biography Library',
-      allRightsReserved: '© {year} all rights reserved',
       preface: 'Preface',
       epilogue: 'Epilogue',
       acknowledgements: 'Acknowledgements',
@@ -2644,6 +2543,11 @@ export const translations: Record<Language, Translations> = {
       photoUnavailable: "A photo could not be downloaded, so the book was not created. Check your connection and try again. If it happens again, upload the photo once more in the Photos section.",
       bookPartsUnavailable: "The dedication, preface or other parts of the book could not be read, so the book was not created. Please try again.",
       noCoverPhotoWarning: 'A cover photo is required to generate the PDF. Upload a photo and tag it as cover in the Photos section.',
+      coverUnreachable: 'The cover photo cannot be opened. Upload it again in the Photos section.',
+      missingTitle: 'The biography has no title yet. Add one and try again.',
+      missingAuthor: 'The author’s name is missing. Add it and try again.',
+      missingText: 'The text is still empty. Write something and try again.',
+      recordUnavailable: 'The biography’s record, with its identifier and rights, could not be read, so the file was not created. Please try again.',
       pdfDraftNotice: 'This is a draft proof PDF. It reflects the current state of your biography and lets you verify layout and content before submitting for review.',
       draftIterationNone: 'No draft PDF generated yet. Exporting will create your first draft.',
       pdfLayoutProofNotice: 'This PDF is a layout proof: use it to check layout and content. It is not saved as a review draft and does not count as a round.',
@@ -2652,8 +2556,6 @@ export const translations: Record<Language, Translations> = {
       draftLimitReached: 'You have reached the maximum number of draft PDFs for this biography. Submit for review before generating more.',
       draftPhaseRequiredBeforeDraft:
         'Start the PDF review phase from the editor (Start PDF review) before downloading watermarked drafts.',
-      finalDraftConfirmTitle: 'Generate Third and Final Draft',
-      finalDraftConfirmDescription: 'This is your third and final draft. No further draft revisions will be allowed after this export. Make sure your biography is ready before proceeding.',
       draftAiReviewTitle: 'Final check before print',
       draftAiQuality: 'Quality: {n}/5',
       draftAiUnavailable: 'Final check unavailable. You can still approve the PDF; compliance screening will run separately.',
@@ -2827,6 +2729,33 @@ export const translations: Record<Language, Translations> = {
       loadTextLostReadOnly:
         'The saved text does not match what the editor rebuilt. Nothing was lost. Reload the page; if it happens again, write to support.',
       textLockedForStatus: 'The text can\'t be changed while the biography is in this state.',
+      loadFailed: 'We couldn\'t open the biography. Check your connection and try again.',
+      visibilityUnchanged: 'The visibility has not changed. Please try again.',
+      statusChanged: 'The biography has changed state in the meantime. Reload the page.',
+      finalTextMissing: 'The final text is missing or too short.',
+      finalTextPrepared: 'Final text prepared. You can start PDF review.',
+      pdfReviewStarted: 'PDF review started.',
+      publishedAfterScreening: 'Published after automatic screening.',
+      screeningUnreadable: 'The answer of the automatic screening could not be read. Your biography was sent for human review.',
+      screeningUnavailable: 'The automatic screening could not be completed because the service is temporarily unavailable. Your biography was sent for human review.',
+      screeningRetryHint: 'You can retry the automatic screening in a few minutes, or wait for the reviewer.',
+      screeningRetry: 'Retry screening',
+      exportLocked: 'You can\'t export while the biography is under review.',
+      finalVersionTitle: 'Final version',
+      finalVersionPublished: 'This biography is published, so its text is locked.',
+      finalVersionHint: 'This is the final text. You can keep correcting it until you are happy with it.',
+      finalVersionBack: 'Back to editing',
+      finalVersionPlaceholder: 'The final text will appear here…',
+      moderation: {
+        hidden: 'This biography is not in the public catalog.',
+        resubmit: 'I\'m done, send it back for review',
+        appeal: 'File an appeal',
+        sent: 'Sent.',
+        reason: 'Why you are appealing',
+        pending: 'Your appeal is being reviewed.',
+        appealClosed: 'The time to appeal is over.',
+        sendDocument: 'Within 14 days, send the requested document to support@biographylibrary.org and include the title of the biography.',
+      },
       reopenForNewChapter: 'Reopen to write a new chapter',
       reopenDialogTitle: 'Reopen your biography?',
       reopenDialogBody: 'While you write the new chapter your biography is not published: it disappears from the public catalog and from its public page until the new version passes the check and is published again.',
@@ -2860,11 +2789,7 @@ export const translations: Record<Language, Translations> = {
         screeningPendingHint:
           'Analysis is in progress. You can close this page: we will write to you when it is ready. If after twenty minutes you have no news, reopen the page: you will be able to run the analysis again.',
         revisionFlaggedHint:
-          'Some passages were flagged. Edit the highlighted sections in the editor, then resubmit for screening when ready.',
-        stepChapterOrderTitle: 'Prepare the final version',
-        stepChapterOrderDesc:
-          'Combine your chapters in chronological order into the final version you will review as a PDF.',
-        stepChapterOrderButton: 'Prepare the final version',
+          'A person is checking some passages. The text stays locked until the review ends: we\'ll let you know.',
         stepFreeflowPrepareTitle: 'Prepare final text for PDF',
         stepFreeflowPrepareDesc:
           'Save the text on the page as the final version so you can start watermarked PDF drafts.',
@@ -2893,8 +2818,6 @@ export const translations: Record<Language, Translations> = {
         finalPdfFailed: 'The final PDF could not be created. Please try again.',
         approveAiSuggestionsHint:
           'AI suggested improvements in Export. You can still approve if you are satisfied with this draft.',
-        severity3BlockHint:
-          'This draft contains critical issues flagged by AI. Review the feedback and export a new draft before approving.',
         publishedTitle: 'Published',
         publishedDesc: 'Your biography passed screening. You can export the final PDF at any time.',
         draftProgress: 'Drafts generated: {count}',
@@ -2940,12 +2863,7 @@ export const translations: Record<Language, Translations> = {
     },
     status: {
       biographyCompleted: 'Biography Completed',
-      markedComplete: 'This biography is marked as complete',
       draftBiography: 'Draft Biography',
-      markCompleteWhenFinished: 'Mark as complete when finished',
-      markComplete: 'Mark Complete',
-      markIncomplete: 'Reopen for editing',
-      sectionCompletedHint: 'This section is marked complete. Click «Reopen for editing» to change it again.',
       markAsDraft: 'Mark as Draft',
       updating: 'Updating...',
       confirmCompleteTitle: 'Mark Biography as Complete?',
@@ -3061,7 +2979,7 @@ export const translations: Record<Language, Translations> = {
     },
     helpDialog: {
       title: 'Help',
-      description: 'Ask Echo, or download the platform manual to read offline or load into any AI assistant.',
+      description: 'Download the platform manual to read offline or load into any AI assistant.',
       askEcho: 'Ask Echo',
       requestAccess: 'Request access',
       downloadManual: 'Download the manual',
@@ -3146,6 +3064,7 @@ export const translations: Record<Language, Translations> = {
       resume: 'Carry on',
       writing: 'I’m writing down your words',
       writingDetail: 'It takes a moment. Your story is safe.',
+      writingLater: 'I’ll do it later',
       yourWords: 'Here are your words',
       keep: 'That’s fine',
       addMore: 'Add more',
@@ -3187,6 +3106,7 @@ export const translations: Record<Language, Translations> = {
       fixFailed: 'The correction did not work. Please try again.',
       fixLimit: 'Corrections for this period are used up. Please try again tomorrow.',
       fixTooLong: 'This text is too long to correct by voice. Someone who helps you can do it in “Write and tell”.',
+      fixTextGone: 'The text you wanted to correct has changed in the meantime. You had said: “{text}”',
       textChanged: 'This text has changed in the meantime. Go back and open the chapter again.',
       textChangedDraft: 'The text has changed in the meantime. If you choose “That’s fine”, your words are added as a new story.',
       remove: 'Delete this story',
@@ -3248,6 +3168,8 @@ export const translations: Record<Language, Translations> = {
       granted: 'Consent signed by {name} on {date}.',
       empty: 'There are no clips yet. They will be taken from your next recordings.',
       clip: 'Clip {n}',
+      listen: 'Listen',
+      cannotPlay: 'This device cannot play this clip. Try from another phone or computer.',
       remove: 'Delete',
       revoke: 'Withdraw consent and delete all clips',
       revokeHint: 'Clips are deleted straight away and cannot be recovered.',
@@ -3380,6 +3302,11 @@ export const translations: Record<Language, Translations> = {
       zefixLabel: 'Zefix record',
       umHeading: 'Universal Memory year',
     },
+    notFoundPage: {
+      title: 'Page not found',
+      body: 'The address may be wrong, or the page may no longer exist.',
+      home: 'Back to Home',
+    },
     umId: {
       label: 'Permanent identifier',
       yearWord: 'Year',
@@ -3494,12 +3421,6 @@ export const translations: Record<Language, Translations> = {
         'You can move from the first to the second whenever you want. You cannot go back from the second, because anyone who already copied it can keep it.',
       upgradeConfirm: 'Yes, open to everyone',
     },
-    welcome: {
-      title: 'Welcome to Biography Library',
-      subtitle: 'Please select your preferred language',
-      selectLanguage: 'Select Language',
-      continue: 'Continue',
-    },
     toast: {
       biographySaved: 'Biography saved successfully',
       biographyCreated: 'Biography created successfully',
@@ -3515,26 +3436,9 @@ export const translations: Record<Language, Translations> = {
       goodMorning: 'Good morning',
       goodAfternoon: 'Good afternoon',
       goodEvening: 'Good evening',
-      wordsWritten: 'words written',
-      inSections: 'in {count} sections',
-      progressComplete: 'progress complete',
-      lastActivity: 'Last activity',
-      daysAgo: '{count} days ago',
-      today: 'today',
-      yesterday: 'yesterday',
-      readyWhenYouAre: 'I\'m here when you\'re ready to continue',
-      almostDone: 'You\'re almost done with {section}! Want to finish it?',
       wantToFinish: 'Want to finish it?',
-      readyToStart: 'Ready to start? I\'ll guide you through your first story.',
       guideFirstStory: 'I\'ll guide you through your first story.',
-      conversationPending: 'You have a session in progress. Continue?',
-      continueConversation: 'Continue',
-      continueWriting: 'Continue where you left off',
       startNewSection: 'Start new section',
-      quickSession: 'Quick session (5 min)',
-      firstHundredWords: 'First 100 words',
-      firstSectionComplete: 'First section complete',
-      biographyComplete: 'Biography complete',
       dailyPrompt: 'Daily prompt',
       of: 'of',
       sections: 'sections',
@@ -3653,6 +3557,7 @@ export const translations: Record<Language, Translations> = {
       loading: 'Loading...',
       fileTooLarge: 'File too large. Maximum size: 5MB',
       pdfTooLarge: 'The PDF is too large. Maximum size: 30MB',
+      pdfTooManyPages: 'The PDF has too many pages. The maximum is 1000.',
       pdfPhoto: 'This PDF is a photograph of the pages: the text cannot be selected. Use the Word file, or a PDF whose text can be copied. Handwriting and scans are not read.',
       pdfOneAtATime: 'Import one PDF at a time.',
       keepCoverQuestion: 'Do you want to keep the original cover?',
@@ -3849,6 +3754,7 @@ export const translations: Record<Language, Translations> = {
       usersSupporterRemove: 'Remove supporter mark',
       usersSupporter: 'Supporter',
       bioActionExtendDeadline: 'Give 6 more months',
+      bioActionReopenRevision: 'Give 30 more days for the revision',
       bioDueDate: 'To finish by',
       moderationTitle: 'Moderation',
       moderationSubtitle: 'User reports and flagged content — for AI author review use Review',
@@ -3862,6 +3768,7 @@ export const translations: Record<Language, Translations> = {
       emailReportSuccess: 'Case opened',
       emailReportError: 'Could not open the case',
       moderationUnassignedBadge: 'unassigned',
+      moderationAppealsBadge: 'appeals waiting',
       filterStatus: 'Status',
       filterType: 'Type',
       filterSort: 'Sort',
@@ -3870,6 +3777,7 @@ export const translations: Record<Language, Translations> = {
       statusAssigned: 'Assigned',
       statusInReview: 'In review',
       statusDecided: 'Decided',
+      appealPending: 'Appeal waiting',
       sortNewest: 'Newest first',
       sortOldest: 'Oldest first',
       typeLevel1: 'Level 1 – Blocked',
@@ -3918,6 +3826,16 @@ export const translations: Record<Language, Translations> = {
       reportLockedByOther: 'This report is being reviewed by {name}.',
       reportLockedByOtherFallback: 'another reviewer',
       moderationConflictError: 'Another reviewer submitted a decision while you were reviewing. Please reload.',
+      moderationDecision: 'Decision',
+      moderationDecisions: {
+        publish: 'Published',
+        publish_warning: 'Published with a warning',
+        request_edit: 'Changes requested',
+        removed: 'Removed',
+        no_action: 'No action',
+      },
+      moderationFrozen: 'Not published: this biography is frozen. Unfreeze it first in the biography list.',
+      moderationOriginalNotPublished: 'Not published: this is a translation, and its original is not published.',
       moderationActionError: 'Could not complete moderation action.',
       moderationReaderReportHint: 'Reader reports do not unpublish the biography. It stays visible until you freeze it or remove it.',
       dismissReportKeepPublished: 'Dismiss report (keep published)',
@@ -3957,10 +3875,6 @@ export const translations: Record<Language, Translations> = {
       saveNotes: 'Save notes',
       savingNotes: 'Saving…',
       notesSaved: 'Notes saved',
-      notifyPublished: 'Your biography has been reviewed and published.',
-      notifyPublishedWarning: 'Your biography has been published. Please review our content guidelines for future reference.',
-      notifyReturned: 'Your biography has been returned for revision.',
-      notifyRemoved: 'Your biography has been removed for violating our content guidelines.',
       assignedToYou: 'Assigned to you',
       assignedToOther: 'Assigned to another reviewer',
       usersTitle: 'User Management',
@@ -4007,6 +3921,8 @@ export const translations: Record<Language, Translations> = {
       usersGrantConfirmDetail:
         '{count} people will be able to sign in and write. Each will receive an email. Already-active accounts are skipped.',
       usersToastGranted: 'Access granted: {granted}. Skipped (already active): {skippedActive}.',
+      usersToastGrantFailed: 'Not granted because of an error: {failed}. Try again.',
+      usersToastGrantEmailFailed: '{count} have access but the email did not go out.',
       usersGrantNoneSelected: 'Select at least one waitlist account.',
       usersSuspend: 'Suspend',
       usersReinstate: 'Reinstate',
@@ -4065,20 +3981,22 @@ export const translations: Record<Language, Translations> = {
       reviewAiReason: 'AI reason',
       aiStatsPageTitle: 'AI Usage Statistics',
       aiStatsPageSubtitle: 'Monitor AI feature usage across all users',
-      aiStatsDataNote: 'Note: usage data is retained for 30 days.',
+      aiStatsDataNote: 'Every call to a model counts, including failed attempts. Days are in UTC (Coordinated Universal Time).',
       aiStatsFilterToday: 'Today',
       aiStatsFilterLast7: 'Last 7 days',
       aiStatsFilterLast30: 'Last 30 days',
       aiStatsFilterAllTime: 'All time',
       aiStatsTotalRequests: 'Total AI requests',
       aiStatsUniqueUsers: 'Unique users',
-      aiStatsMostUsedAction: 'Most used action',
-      aiStatsAvgPerUser: 'Avg requests / user',
+      aiStatsTokens: 'Tokens',
+      aiStatsErrors: 'Errors',
+      aiStatsErrorsHigh: 'High error rate: {items}. Check the model names and the provider account.',
       aiStatsSection1: 'Summary',
-      aiStatsSection2: 'Usage by action type',
+      aiStatsSection2: 'Usage by function and model',
       aiStatsSection3: 'Top users by AI usage',
       aiStatsSection4: 'Daily usage (last 14 days)',
-      aiStatsColAction: 'Action',
+      aiStatsColAction: 'Function',
+      aiStatsColModel: 'Model',
       aiStatsColCount: 'Requests',
       aiStatsColName: 'Name',
       aiStatsColEmail: 'Email',
@@ -4088,7 +4006,6 @@ export const translations: Record<Language, Translations> = {
       aiStatsColUniqueUsers: 'Unique users',
       aiStatsNoData: 'No data for this period.',
       aiStatsLoadError: 'Failed to load AI statistics.',
-      aiStatsNever: 'Never',
       statTotalUsers: 'Total Users',
       statNewThisWeek: 'New this week',
       statActiveThisMonth: 'Active this month',
@@ -4113,7 +4030,7 @@ export const translations: Record<Language, Translations> = {
       guardRedirectingIn: 'Redirecting in {seconds}s…',
       overviewPeriodLast7Days: 'Last 7 days',
       overviewPeriodLast30Days: 'Last 30 days',
-      overviewParseErrorBanner: '{count} {count, plural, one {biography} other {biographies}} published in the last 7 days bypassed AI screening due to a parse error. These may require manual review.',
+      overviewParseErrorBanner: 'Biographies published after an unreadable automatic check, in the last 7 days: {count}',
       overviewKbDriftBanner:
         'Echo is on knowledge base version {indexed}, the deployed manual is {build}. Re-seed so answers match the manual.',
       overviewKbSeedAction: 'Re-seed Echo knowledge',
@@ -4207,6 +4124,8 @@ export const translations: Record<Language, Translations> = {
       bioFilterSort: 'Sort',
       bioFilterAll: 'All',
       bioStatusDraft: 'Draft',
+      bioStatusSectionsComplete: 'Sections complete',
+      bioStatusFinalVersion: 'Final version',
       bioStatusPublished: 'Published',
       bioStatusUnderReview: 'Under Review',
       bioStatusPdfDraft: 'PDF draft',
@@ -4216,6 +4135,7 @@ export const translations: Record<Language, Translations> = {
       bioStatusRevisionRequested: 'Revision requested',
       bioStatusRevisionPendingReview: 'Revision pending review',
       bioStatusRevisionOverdue: 'Revision overdue',
+      bioScreeningUnreadable: 'Automatic check unreadable',
       bioTypeAll: 'All types',
       bioTypeAutobiography: 'Autobiography',
       bioTypeDeceased: 'Deceased',
@@ -4272,10 +4192,6 @@ export const translations: Record<Language, Translations> = {
       bioActionRestoreDetail: 'The biography will be restored to draft and the author can review and republish it.',
       bioActionConfirm: 'Confirm',
       bioActionCancel: 'Cancel',
-      bioNotifyForcePublished: 'Your biography has been published by an administrator.',
-      bioNotifySetDraft: 'Your biography has been returned to draft by an administrator.',
-      bioNotifyRemoved: 'Your biography has been removed by an administrator.',
-      bioNotifyRestored: 'Your biography has been restored. You can review and republish it.',
       bioActionSuccess: 'Action completed successfully.',
       bioActionError: 'Failed to complete action.',
       bioActionFreeze: 'Freeze biography',
@@ -4284,8 +4200,6 @@ export const translations: Record<Language, Translations> = {
       bioActionFreezeDetail: 'The biography will become read-only for the author. The author will be notified. This action can be reversed.',
       bioActionUnfreezeConfirm: 'Unfreeze this biography?',
       bioActionUnfreezeDetail: 'The author will regain full editing access. The author will be notified.',
-      bioNotifyFrozen: 'Your biography has been frozen by an administrator and is now read-only.',
-      bioNotifyUnfrozen: 'Your biography has been unfrozen by an administrator. You can now edit it again.',
       bioStatusFrozen: 'Frozen',
     },
     publicBiographies: {
@@ -4344,6 +4258,7 @@ export const translations: Record<Language, Translations> = {
       title: 'Something went wrong',
       description: 'An unexpected error occurred. Your work has been saved automatically.',
       tryAgain: 'Try again',
+      appUpdated: 'The app has been updated in the meantime. Reload the page and try again.',
       goToDashboard: 'Go to Home',
     },
     settings: {
@@ -4373,6 +4288,7 @@ export const translations: Record<Language, Translations> = {
       accountModelInfo:
         'Each account manages one biography only (autobiography or memorial — choose carefully). To write another biography later (e.g. your own story and a family memorial), create a separate account with a different email. Other relatives can write their own perspective on the same person with their own accounts. Once the original is published, you can add translations of it as editions: they do not need another account.',
       legalSubtitle: 'Please read and confirm each statement to continue.',
+      declarationRequired: 'We need your declaration for this biography first. Confirm it here, then continue.',
       pathTitle: 'How would you like to work?',
       pathSubtitle: 'Choose your starting path. You can change approach later.',
       pathHint: 'After this step you will get a short guided tour of the editor in your chosen language.',
@@ -4461,19 +4377,16 @@ export const translations: Record<Language, Translations> = {
         'Open this to record their name, birth and death, the places they lived, and the people connected to this life. This is not the story text. It stays with the record.',
     },
     echo: {
+      statusListening: 'Listening…',
+      statusSpeaking: 'Speaking…',
+      statusThinking: 'I\'m thinking…',
       hubEmpty: 'Hello! I\'m Echo. I\'ll guide you through writing your biography — by voice or text.',
       resumeBiography: 'Continue: {title}',
       resumeButton: 'Resume biography',
       newGuided: 'Tell your story with Echo, your personal AI guide, step by step.',
       newImport: 'I already have text to import',
       newPublishOnly: 'Prepare an existing text for publication',
-      myBiographies: 'My biographies',
-      pickBiography: 'Select biography',
-      untitledBiography: 'Untitled',
       inputPlaceholder: 'Type or use the microphone…',
-      statusListening: 'Listening…',
-      statusSpeaking: 'Speaking…',
-      statusThinking: 'I\'m thinking…',
       statusFormulatingReply: 'I\'m reading what you wrote…',
       statusWelcome: 'Write or use the mic — I\'m here to guide you',
       statusReady: 'Ready for your next question',
@@ -4500,8 +4413,8 @@ export const translations: Record<Language, Translations> = {
       goToSettings: 'Go to Settings',
       errorRateLimitBurst: 'Too many requests in a short time. Please wait a moment and try again.',
       errorRateLimitDaily: 'You have reached today’s limit for Echo. It resets at midnight UTC.',
+      errorAccountNotActive: 'Your account is not active, so the AI features are not available.',
       errorNotAvailableForEdition: 'Echo is not available on a translation edition.',
-      openEcho: 'Ask Echo',
       assistantBar: 'Echo — your writing assistant',
       panelEnlarge: 'Enlarge',
       panelReduce: 'Reduce',
@@ -4510,12 +4423,7 @@ export const translations: Record<Language, Translations> = {
       closeEcho: 'Close',
       aiToolsMenu: 'AI tools',
       changePath: 'Change writing path',
-      changePathTitle: 'Change writing path',
-      changePathDescription: 'Your content will be preserved. You can export first if you prefer.',
-      exportBeforeChange: 'Export copy first',
-      confirmPathChange: 'Convert and continue',
       onboardingWelcome: 'Welcome to Biography Library. I\'m Echo — let\'s get started.',
-      pathChanged: 'Writing path updated.',
       concentrationMode: 'Concentration mode',
       exitConcentration: 'Exit concentration mode',
       consultEcho: 'Echo',
@@ -4528,6 +4436,7 @@ export const translations: Record<Language, Translations> = {
       recordingLimitReached: 'The {minutes}-minute limit was reached: your recording has been sent.',
       voiceRetryTranscription: 'Retry transcription',
       voiceErrorPermission: 'Microphone access denied. Allow the microphone in your browser settings and reload the page.',
+      voiceErrorMicrophone: 'The microphone did not start. Close other apps that are using it and try again.',
       voiceErrorEmpty: 'No speech detected. Please try again.',
       voiceErrorNetwork: 'Connection problem during transcription. Your recording is kept: tap retry.',
       voiceErrorServer: 'Transcription failed. Your recording is kept: tap retry.',
@@ -4537,16 +4446,14 @@ export const translations: Record<Language, Translations> = {
       voiceErrorLimitDaily: 'You have reached the limit for voice recordings over 24 hours. You can keep writing with the keyboard and use the voice again later.',
       savedRecordingTitle: 'We kept your story',
       savedRecordingDetail: 'Recorded on {when}, {length} long. It is on this device and still has to be turned into text.',
+      savedImportDetail: '“{name}”, {length} long, chosen on {when}. It is on this device and still has to be turned into text.',
       savedRecordingDelete: 'Delete',
       savedRecordingDeleteConfirm: 'Delete this recording? You will not be able to get it back.',
       savedRecordingKeep: 'Keep it',
       muteVoice: 'Mute Echo voice',
       unmuteVoice: 'Unmute Echo voice',
       speakingBanner: 'Echo is reading aloud…',
-      activeSectionContext: 'Now working on: {section}',
-      sectionSwitchPrefix: '[Now on section «{section}»]',
       icebreakerHint: 'You could ask, for example:',
-      icebreakerDefaultSection: 'this chapter',
       insertDraftPrompt: 'Insert this text into the editor?',
       insertDraftConfirm: 'Insert in editor',
       insertDraftDismiss: 'Later',
@@ -4557,7 +4464,6 @@ export const translations: Record<Language, Translations> = {
       insertDraftShowPreview: 'Show full preview',
       insertDraftHidePreview: 'Collapse preview',
       insertDraftReady: 'Draft ready',
-      insertDraftSectionMismatch: 'Will be inserted in: {section} (not the chapter you are viewing now).',
       insertDraftSuccessTitle: 'Text inserted',
       insertDraftSuccessBody: 'The draft was added to your editor. You can review and edit it anytime.',
       insertDraftOpenEditor: 'Open editor',
@@ -4603,7 +4509,6 @@ export const translations: Record<Language, Translations> = {
       toolbarButton: 'Lingua',
       toolbarAria: 'Lingua del testo: {name}',
       hint: 'La lingua in cui è scritta questa biografia. Non è la lingua dei menu.',
-      interfaceLabel: 'Lingua dell\'interfaccia',
       searchPlaceholder: 'Cerca per nome o codice',
       regionLabel: 'Regione (facoltativa)',
       regionHint: 'Per esempio BR per il portoghese del Brasile.',
@@ -4682,6 +4587,7 @@ export const translations: Record<Language, Translations> = {
       reviewer: 'Revisore',
       notifications: 'Notifiche',
       darkMode: 'Modalità scura',
+      accountMenu: 'Menu del profilo',
       decreaseFontSize: 'Riduci dimensione testo',
       increaseFontSize: 'Aumenta dimensione testo',
       signOut: 'Esci',
@@ -4739,9 +4645,9 @@ export const translations: Record<Language, Translations> = {
       verifySentTo: 'Abbiamo inviato un link di conferma a',
       verifyEmailDetail: 'Non hai ricevuto l\'email? Controlla la cartella spam o reinviala qui sotto.',
       verifyEmailLinkSent: 'Ti abbiamo inviato un link di conferma. Clicca sul link nell\'email per attivare il tuo account.',
-      verifyEmailAutoUpdate: 'Questa pagina si aggiornerà automaticamente dopo la conferma.',
-      verifyEmailChecking: 'Verifica in corso...',
+      verifyEmailAutoUpdate: 'Se apri il link in questo browser, la pagina si aggiorna da sola. Se lo apri da un altro dispositivo, poi accedi qui.',
       verifyEmailAlreadyConfirmed: 'Ho già confermato, accedi',
+      sessionExpired: 'La sessione è scaduta. Accedi di nuovo per riprendere da dove eri.',
       verifyEmailConfirmedTitle: 'Email confermata!',
       verifyEmailConfirmedDetail: 'Il tuo account è stato verificato. Ti portiamo alla Home...',
       verifyEmailFailedTitle: 'Verifica non riuscita',
@@ -4828,7 +4734,6 @@ export const translations: Record<Language, Translations> = {
       createBiography: 'Crea Nuova Biografia',
       noBiographies: 'Inizia a preservare la tua storia',
       noBiographiesSubtitle: 'Crea la tua prima biografia per iniziare',
-      totalBiographies: 'Biografie Totali',
       wordsWritten: 'Parole Scritte',
       completedSections: 'Sezioni Completate',
       lastUpdated: 'Ultimo Aggiornamento',
@@ -4843,7 +4748,6 @@ export const translations: Record<Language, Translations> = {
       yourWorkspace: 'Il tuo spazio di lavoro per le biografie',
       yourBiographies: 'Le Tue Biografie',
       tryAgain: 'Riprova',
-      drafts: 'Bozze',
       status: 'Stato',
       visibility: 'Visibilità',
       progress: 'Progresso',
@@ -4868,17 +4772,18 @@ export const translations: Record<Language, Translations> = {
       nextChapterCooldownDays: 'Mancano {days} giorni al prossimo capitolo.',
     },
     biography: {
+      onlyYouCanAccess: 'Solo tu puoi accedere',
+      shareWithFamily: 'Chi ha il link può leggerla, senza account',
+      anyoneWithLink: 'Una volta pubblicata è nel catalogo, leggibile da tutti',
       newBiography: 'Nuova Biografia',
       biographyTitle: 'Titolo della Biografia',
       titlePlaceholder: 'Es. La mia storia - puoi cambiare il titolo successivamente',
       selectLanguage: 'Lingua del Contenuto',
       privacyLevel: 'Livello di Privacy',
       createButton: 'Crea Biografia',
-      creating: 'Creazione...',
       deleteTitle: 'Elimina Biografia',
       deleteMessage: 'Sei sicuro di voler eliminare questa biografia? Questa azione non pu\u00f2 essere annullata.',
       deleting: 'Eliminazione...',
-      sections: 'Sezioni',
       todos: 'Da Fare',
       notes: 'Note',
       aiSuggestions: 'Suggerimenti AI',
@@ -4886,14 +4791,8 @@ export const translations: Record<Language, Translations> = {
       shareLink: 'Condividi Link',
       export: 'Esporta',
       exporting: 'Esportazione...',
-      continueWriting: 'Continua a Scrivere',
       untitled: 'Senza titolo',
-      updated: 'Aggiornato',
       startDescription: 'Inizia una nuova biografia per catturare e preservare una storia di vita.',
-      onlyYouCanAccess: 'Solo tu puoi accedere',
-      shareWithFamily: 'Condividi con i familiari verificati',
-      anyoneWithLink: 'Chiunque con il link pu\u00f2 visualizzare',
-      enterTitle: 'Inserisci un titolo',
       failedToCreate: 'Impossibile creare la biografia',
       notFound: 'Biografia non trovata.',
       returnToDashboard: 'Torna alla Home',
@@ -4909,39 +4808,7 @@ export const translations: Record<Language, Translations> = {
       addAuthorName: 'Aggiungi nome autore…',
     },
     writingModeOnboarding: {
-      stepTitle: 'Come vuoi scrivere?',
-      stepSubtitle: 'Scegli come iniziare la tua biografia. Potrai sempre esportare e reimportare i tuoi contenuti in seguito.',
-      writeHereTitle: 'Scrivi su Biography Library',
-      writeHereDescription: 'Componi la tua biografia direttamente qui. Ti guideremo attraverso i capitoli, oppure puoi scrivere liberamente.',
-      guidedChaptersLabel: 'Guidami attraverso i capitoli',
-      guidedChaptersDescription: 'Approccio strutturato: infanzia, famiglia, istruzione, carriera e altro — un capitolo alla volta.',
-      freewritingLabel: 'Scrivo liberamente',
-      freewritingDescription: 'Scrittura libera. Nessuna struttura fissa. Scrivi o ditta nel tuo stile.',
-      importTitle: 'Importa un testo esistente',
-      importDescription: 'Hai già una biografia scritta o un documento. Importalo e usa Biography Library come archivio.',
       continueButton: 'Inizia a scrivere',
-      backButton: 'Indietro',
-    },
-    modeSwitchWarning: {
-      step1Title: 'Attenzione: cambiare modalità eliminerà i tuoi contenuti attuali',
-      step1Message: 'Se passi da {from} a {to}, tutto il testo che hai scritto in {from} sarà eliminato definitivamente. Questa azione non può essere annullata.',
-      step1Confirm: 'Ho capito, continua',
-      step2Title: 'Esporta i tuoi contenuti prima di cambiare',
-      step2Message: 'Prima di eliminare i tuoi contenuti in {from}, ti consigliamo vivamente di esportarli. Potrai reimportarli nella nuova modalità.',
-      step2ExportButton: 'Esporta i miei contenuti ora (.txt e .docx)',
-      step2SkipButton: 'Ho già una copia, salta l\'esportazione',
-      step2Exporting: 'Esportazione in corso...',
-      step3Title: 'Eliminare definitivamente i contenuti in {from}?',
-      step3Message: 'Stai per eliminare definitivamente tutti i tuoi contenuti in {from}. Questa operazione non può essere recuperata.',
-      step3Checkbox: 'Capisco che i miei contenuti saranno eliminati e questa operazione non può essere annullata.',
-      step3Confirm: 'Elimina e cambia modalità',
-      step3Cancel: 'Mantieni i miei contenuti, torna indietro',
-      step3Deleting: 'Eliminazione in corso...',
-      fromSections: 'sezioni',
-      fromFreeflow: 'scrittura libera',
-      toSections: 'sezioni',
-      toFreeflow: 'scrittura libera',
-      goBack: 'Torna indietro',
     },
     exportDialog: {
       title: 'Esporta Biografia',
@@ -4950,29 +4817,16 @@ export const translations: Record<Language, Translations> = {
       pdfPreview: 'Anteprima PDF',
       previewAction: 'Anteprima',
       previewGenerating: 'Creazione dell\'anteprima...',
-      pdfNotice: 'L\'esportazione in PDF è disponibile solo una volta che la biografia è stata completata e approvata. Per ora puoi esportare nei formati TXT, RTF e DOCX.',
       formatLabel: 'Formato di esportazione',
-      contentLabel: 'Selezione contenuto',
-      allSections: 'Biografia completa (tutte le sezioni)',
-      completedSections: 'Solo sezioni completate',
-      customSections: 'Seleziona sezioni specifiche',
-      additionalOptions: 'Opzioni aggiuntive',
-      separateFiles: 'Dividi in file separati per sezione (archivio .zip)',
-      includeNotesTodos: 'Includi note e promemoria',
       cancel: 'Annulla',
       export: 'Esporta',
       exporting: 'Esportazione...',
-      noSectionsError: 'Nessuna sezione da esportare.',
       exportError: 'Errore durante l\'esportazione. Riprova.',
       fontLoadError: 'Font non disponibile — esportazione annullata. Ricarica la pagina e riprova.',
-      pdfFormat: 'PDF - Documento completo formattato',
       pdfB5Standard: 'PDF B5 (176×250mm)',
       txtFormat: 'TXT - Testo semplice senza formattazione',
-      rtfFormat: 'RTF - Testo con formattazione base',
       docxFormat: 'DOCX - Documento Word',
-      emptySection: '(vuota)',
       createdWith: 'Creato con Biography Library',
-      allRightsReserved: '© {year} tutti i diritti riservati',
       preface: 'Prefazione',
       epilogue: 'Epilogo',
       acknowledgements: 'Ringraziamenti',
@@ -4991,6 +4845,11 @@ export const translations: Record<Language, Translations> = {
       photoUnavailable: "Una foto non si è scaricata, quindi il libro non è stato creato. Controlla la connessione e riprova. Se succede ancora, carica di nuovo la foto nella sezione Foto.",
       bookPartsUnavailable: "Non è stato possibile leggere la dedica, la prefazione o le altre parti del libro, quindi il libro non è stato creato. Riprova.",
       noCoverPhotoWarning: 'È necessaria una foto di copertina per generare il PDF. Carica una foto e contrassegnala come copertina nella sezione Foto.',
+      coverUnreachable: 'La foto di copertina non si apre. Caricala di nuovo nella sezione Foto.',
+      missingTitle: 'La biografia non ha ancora un titolo. Aggiungilo e riprova.',
+      missingAuthor: 'Manca il nome dell’autore. Aggiungilo e riprova.',
+      missingText: 'Il testo è ancora vuoto. Scrivi qualcosa e riprova.',
+      recordUnavailable: 'La scheda della biografia, con identificativo e diritti, non si è potuta leggere: il file non è stato creato. Riprova.',
       pdfDraftNotice: 'Questo è un PDF di bozza. Riflette lo stato attuale della biografia e ti permette di verificare il layout e il contenuto prima di inviarlo alla revisione.',
       draftIterationNone: 'Nessun PDF di bozza generato ancora. Esportando creerai la prima bozza.',
       pdfLayoutProofNotice: 'Questo PDF è una prova di impaginazione: serve a controllare layout e contenuto. Non viene salvato come bozza di revisione e non conta come giro.',
@@ -4999,8 +4858,6 @@ export const translations: Record<Language, Translations> = {
       draftLimitReached: 'Hai raggiunto il numero massimo di bozze PDF per questa biografia. Invia per revisione prima di generarne altre.',
       draftPhaseRequiredBeforeDraft:
         'Avvia la fase di revisione PDF dall\'editor (Avvia revisione PDF) prima di scaricare bozze con filigrana.',
-      finalDraftConfirmTitle: 'Genera la Terza e Ultima Bozza',
-      finalDraftConfirmDescription: 'Questa è la tua terza e ultima bozza. Non sarà possibile generare ulteriori bozze dopo questa esportazione. Assicurati che la tua biografia sia pronta prima di procedere.',
       draftAiReviewTitle: 'Controllo finale prima della stampa',
       draftAiQuality: 'Qualità: {n}/5',
       draftAiUnavailable: 'Controllo finale non disponibile. Puoi comunque approvare il PDF; lo screening di conformità resta a parte.',
@@ -5174,6 +5031,33 @@ export const translations: Record<Language, Translations> = {
       loadTextLostReadOnly:
         'Il testo salvato non coincide con quello che l\'editor ha ricostruito. Non si è perso niente. Ricarica la pagina; se succede di nuovo, scrivi all\'assistenza.',
       textLockedForStatus: 'Il testo non si può modificare mentre la biografia è in questo stato.',
+      loadFailed: 'Non è stato possibile aprire la biografia. Controlla la connessione e riprova.',
+      visibilityUnchanged: 'La visibilità non è cambiata. Riprova.',
+      statusChanged: 'Nel frattempo la biografia ha cambiato stato. Ricarica la pagina.',
+      finalTextMissing: 'Il testo finale manca o è troppo corto.',
+      finalTextPrepared: 'Testo finale preparato. Puoi avviare la revisione PDF.',
+      pdfReviewStarted: 'Revisione PDF avviata.',
+      publishedAfterScreening: 'Pubblicata dopo lo screening automatico.',
+      screeningUnreadable: 'La risposta dell\'analisi automatica non è stata letta correttamente. È stata avviata una revisione umana.',
+      screeningUnavailable: 'L\'analisi automatica non è riuscita perché il servizio è temporaneamente non disponibile. È stata avviata una revisione umana.',
+      screeningRetryHint: 'Puoi riprovare l\'analisi automatica tra qualche minuto, oppure attendere il revisore.',
+      screeningRetry: 'Riprova analisi',
+      exportLocked: 'Non puoi esportare mentre la biografia è in revisione.',
+      finalVersionTitle: 'Versione finale',
+      finalVersionPublished: 'Questa biografia è pubblicata, quindi il testo è bloccato.',
+      finalVersionHint: 'Questo è il testo finale. Puoi continuare a correggerlo finché non ti convince.',
+      finalVersionBack: 'Torna alla modifica',
+      finalVersionPlaceholder: 'Il testo finale apparirà qui…',
+      moderation: {
+        hidden: 'La biografia non è nel catalogo pubblico.',
+        resubmit: 'Ho finito, rimandala in revisione',
+        appeal: 'Presenta ricorso',
+        sent: 'Inviato.',
+        reason: 'Perché chiedi un ricorso',
+        pending: 'Il ricorso è in esame.',
+        appealClosed: 'Il tempo per fare ricorso è finito.',
+        sendDocument: 'Entro 14 giorni invia il documento richiesto a support@biographylibrary.org, indicando il titolo della biografia.',
+      },
       reopenForNewChapter: 'Riapri per scrivere un nuovo capitolo',
       reopenDialogTitle: 'Riaprire la biografia?',
       reopenDialogBody: 'Mentre scrivi il nuovo capitolo la biografia non è pubblicata: sparisce dal catalogo e dalla sua pagina pubblica finché la nuova versione non supera il controllo e viene pubblicata di nuovo.',
@@ -5209,11 +5093,7 @@ export const translations: Record<Language, Translations> = {
         screeningPendingHint:
           "L'analisi è in corso. Puoi chiudere questa pagina: ti scriviamo noi appena è pronta. Se dopo venti minuti non hai notizie, riapri la pagina: potrai ripetere l'analisi.",
         revisionFlaggedHint:
-          'Alcuni passaggi sono stati segnalati. Modifica le sezioni evidenziate nell\'editor, poi reinvia per lo screening quando sei pronto.',
-        stepChapterOrderTitle: 'Prepara la versione finale',
-        stepChapterOrderDesc:
-          'Riunisci i capitoli in ordine cronologico nella versione finale che rivedrai in PDF.',
-        stepChapterOrderButton: 'Prepara la versione finale',
+          'Una persona sta controllando alcuni passaggi. Il testo resta bloccato finché la revisione non finisce: ti avvisiamo noi.',
         stepFreeflowPrepareTitle: 'Prepara il testo finale per il PDF',
         stepFreeflowPrepareDesc:
           'Salva il testo del foglio come versione finale, così puoi avviare le bozze PDF con filigrana.',
@@ -5242,8 +5122,6 @@ export const translations: Record<Language, Translations> = {
         finalPdfFailed: 'Non è stato possibile creare il PDF definitivo. Riprova.',
         approveAiSuggestionsHint:
           'L\'IA ha suggerito miglioramenti in Export. Puoi comunque approvare se sei soddisfatto di questa bozza.',
-        severity3BlockHint:
-          'Questa bozza contiene problemi critici segnalati dall\'IA. Rivedi il feedback ed esporta una nuova bozza prima di approvare.',
         publishedTitle: 'Pubblicata',
         publishedDesc: 'La biografia ha superato lo screening. Puoi esportare il PDF finale in qualsiasi momento.',
         draftProgress: 'Bozze generate: {count}',
@@ -5289,12 +5167,7 @@ export const translations: Record<Language, Translations> = {
     },
     status: {
       biographyCompleted: 'Biografia Completata',
-      markedComplete: 'Questa biografia \u00e8 contrassegnata come completa',
       draftBiography: 'Biografia in Bozza',
-      markCompleteWhenFinished: 'Contrassegna come completa quando hai finito',
-      markComplete: 'Segna come Completa',
-      markIncomplete: 'Riapri per modificare',
-      sectionCompletedHint: 'Questa sezione è segnata come completa. Clicca «Riapri per modificare» per modificarla di nuovo.',
       markAsDraft: 'Segna come Bozza',
       updating: 'Aggiornamento...',
       confirmCompleteTitle: 'Contrassegnare la Biografia come Completa?',
@@ -5410,7 +5283,7 @@ export const translations: Record<Language, Translations> = {
     },
     helpDialog: {
       title: 'Aiuto',
-      description: 'Chiedi a Echo, oppure scarica il manuale della piattaforma da leggere offline o da caricare in qualsiasi assistente AI.',
+      description: 'Scarica il manuale della piattaforma da leggere offline o da caricare in qualsiasi assistente AI.',
       askEcho: 'Chiedi a Echo',
       requestAccess: 'Richiedi accesso',
       downloadManual: 'Scarica il manuale',
@@ -5495,6 +5368,7 @@ export const translations: Record<Language, Translations> = {
       resume: 'Riprendi',
       writing: 'Sto scrivendo le tue parole',
       writingDetail: 'Ci vuole un momento. Il racconto è al sicuro.',
+      writingLater: 'Lo faccio dopo',
       yourWords: 'Ecco le tue parole',
       keep: 'Va bene così',
       addMore: 'Aggiungo altro',
@@ -5536,6 +5410,7 @@ export const translations: Record<Language, Translations> = {
       fixFailed: 'La correzione non è riuscita. Riprova.',
       fixLimit: 'Le correzioni disponibili sono finite. Riprova domani.',
       fixTooLong: 'Questo testo è troppo lungo per correggerlo a voce. Chi ti aiuta può farlo in «Scrivi e racconta».',
+      fixTextGone: 'Il testo che volevi correggere è cambiato nel frattempo. Avevi detto: «{text}»',
       textChanged: 'Questo testo è cambiato nel frattempo. Torna indietro e riapri il capitolo.',
       textChangedDraft: 'Il testo è cambiato nel frattempo. Se scegli «Va bene così», le tue parole si aggiungono come nuovo racconto.',
       remove: 'Elimina questo racconto',
@@ -5597,6 +5472,8 @@ export const translations: Record<Language, Translations> = {
       granted: 'Consenso firmato da {name} il {date}.',
       empty: 'Non c’è ancora nessun brano. Li prenderemo dalle tue prossime registrazioni.',
       clip: 'Brano {n}',
+      listen: 'Ascolta',
+      cannotPlay: 'Questo dispositivo non riesce a riprodurre il brano. Prova da un altro telefono o computer.',
       remove: 'Elimina',
       revoke: 'Ritira il consenso ed elimina tutti i brani',
       revokeHint: 'I brani si cancellano subito e non si possono recuperare.',
@@ -5729,6 +5606,11 @@ export const translations: Record<Language, Translations> = {
       zefixLabel: 'Scheda Zefix',
       umHeading: 'Anno della Memoria Universale',
     },
+    notFoundPage: {
+      title: 'Pagina non trovata',
+      body: 'L’indirizzo potrebbe essere sbagliato, oppure la pagina non esiste più.',
+      home: 'Torna alla Home',
+    },
     umId: {
       label: 'Identificativo permanente',
       yearWord: 'Anno',
@@ -5843,12 +5725,6 @@ export const translations: Record<Language, Translations> = {
         'Dalla prima puoi passare alla seconda quando vuoi. Dalla seconda non si torna indietro, perché chi l\'ha già copiata può tenerla.',
       upgradeConfirm: 'Sì, aprila a tutti',
     },
-    welcome: {
-      title: 'Benvenuto in Biography Library',
-      subtitle: 'Seleziona la tua lingua preferita',
-      selectLanguage: 'Seleziona Lingua',
-      continue: 'Continua',
-    },
     toast: {
       biographySaved: 'Biografia salvata con successo',
       biographyCreated: 'Biografia creata con successo',
@@ -5864,26 +5740,9 @@ export const translations: Record<Language, Translations> = {
       goodMorning: 'Buongiorno',
       goodAfternoon: 'Buon pomeriggio',
       goodEvening: 'Buonasera',
-      wordsWritten: 'parole scritte',
-      inSections: 'in {count} sezioni',
-      progressComplete: 'completato',
-      lastActivity: 'Ultima attività',
-      daysAgo: '{count} giorni fa',
-      today: 'oggi',
-      yesterday: 'ieri',
-      readyWhenYouAre: 'Sono qui quando sei pronto per continuare',
-      almostDone: 'Hai quasi finito con {section}! Vuoi completarla?',
       wantToFinish: 'Vuoi completarla?',
-      readyToStart: 'Pronto per iniziare? Ti guiderò nella tua prima storia.',
       guideFirstStory: 'Ti guiderò nella tua prima storia.',
-      conversationPending: 'Hai una sessione in corso. Vuoi continuare?',
-      continueConversation: 'Continua',
-      continueWriting: 'Continua dove avevi lasciato',
       startNewSection: 'Inizia nuova sezione',
-      quickSession: 'Sessione veloce (5 min)',
-      firstHundredWords: 'Prime 100 parole',
-      firstSectionComplete: 'Prima sezione completata',
-      biographyComplete: 'Biografia completa',
       dailyPrompt: 'Spunto del giorno',
       of: 'di',
       sections: 'sezioni',
@@ -6002,6 +5861,7 @@ export const translations: Record<Language, Translations> = {
       loading: 'Caricamento...',
       fileTooLarge: 'File troppo grande. Dimensione massima: 5MB',
       pdfTooLarge: 'Il PDF è troppo grande. Dimensione massima: 30 MB',
+      pdfTooManyPages: 'Il PDF ha troppe pagine. Il massimo è 1000.',
       pdfPhoto: 'Questo PDF è una fotografia delle pagine: il testo non si può selezionare. Serve il file di Word, oppure un PDF in cui il testo si può copiare. La scrittura a mano e le scansioni non si leggono.',
       pdfOneAtATime: 'Importa un solo PDF per volta.',
       keepCoverQuestion: 'Vuoi tenere la copertina originale?',
@@ -6198,6 +6058,7 @@ export const translations: Record<Language, Translations> = {
       usersSupporterRemove: 'Togli il segno di sostenitore',
       usersSupporter: 'Sostenitore',
       bioActionExtendDeadline: 'Concedi altri 6 mesi',
+      bioActionReopenRevision: 'Concedi altri 30 giorni per la revisione',
       bioDueDate: 'Da concludere entro',
       moderationTitle: 'Moderazione',
       moderationSubtitle: 'Segnalazioni utenti e contenuti segnalati — per la revisione AI dell\u2019autore usa Revisione',
@@ -6211,6 +6072,7 @@ export const translations: Record<Language, Translations> = {
       emailReportSuccess: 'Pratica aperta',
       emailReportError: 'Non sono riuscito ad aprire la pratica',
       moderationUnassignedBadge: 'non assegnate',
+      moderationAppealsBadge: 'ricorsi in attesa',
       filterStatus: 'Stato',
       filterType: 'Tipo',
       filterSort: 'Ordina',
@@ -6219,6 +6081,7 @@ export const translations: Record<Language, Translations> = {
       statusAssigned: 'Assegnato',
       statusInReview: 'In revisione',
       statusDecided: 'Deciso',
+      appealPending: 'Ricorso in attesa',
       sortNewest: 'Più recenti',
       sortOldest: 'Meno recenti',
       typeLevel1: 'Livello 1 – Bloccato',
@@ -6267,6 +6130,16 @@ export const translations: Record<Language, Translations> = {
       reportLockedByOther: 'Questa segnalazione è in revisione da {name}.',
       reportLockedByOtherFallback: 'un altro revisore',
       moderationConflictError: 'Un altro revisore ha inviato una decisione mentre eri in revisione. Ricarica la pagina.',
+      moderationDecision: 'Decisione',
+      moderationDecisions: {
+        publish: 'Pubblicata',
+        publish_warning: 'Pubblicata con avvertenza',
+        request_edit: 'Richieste modifiche',
+        removed: 'Rimossa',
+        no_action: 'Nessuna azione',
+      },
+      moderationFrozen: 'Non pubblicata: la biografia è congelata. Prima scongelala dall’elenco delle biografie.',
+      moderationOriginalNotPublished: 'Non pubblicata: è una traduzione e il suo originale non è pubblicato.',
       moderationActionError: 'Impossibile completare l\'azione di moderazione.',
       moderationReaderReportHint: 'Le segnalazioni dei lettori non ritirano la biografia dalla pubblicazione. Resta visibile finché non la congeli o la rimuovi.',
       dismissReportKeepPublished: 'Archivia segnalazione (resta pubblicata)',
@@ -6306,10 +6179,6 @@ export const translations: Record<Language, Translations> = {
       saveNotes: 'Salva note',
       savingNotes: 'Salvataggio…',
       notesSaved: 'Note salvate',
-      notifyPublished: 'La tua biografia è stata revisionata e pubblicata.',
-      notifyPublishedWarning: 'La tua biografia è stata pubblicata. Ti invitiamo a rivedere le nostre linee guida.',
-      notifyReturned: 'La tua biografia è stata restituita per revisione.',
-      notifyRemoved: 'La tua biografia è stata rimossa per violazione delle linee guida.',
       assignedToYou: 'Assegnato a te',
       assignedToOther: 'Assegnato a un altro revisore',
       usersTitle: 'Gestione Utenti',
@@ -6356,6 +6225,8 @@ export const translations: Record<Language, Translations> = {
       usersGrantConfirmDetail:
         '{count} persone potranno accedere e scrivere. Ognuna riceverà un’email. Chi è già attivo viene saltato.',
       usersToastGranted: 'Accesso concesso: {granted}. Saltati (già attivi): {skippedActive}.',
+      usersToastGrantFailed: 'Non concessi per un errore: {failed}. Riprova.',
+      usersToastGrantEmailFailed: 'Per {count} l\'accesso c\'è, ma l\'email non è partita.',
       usersGrantNoneSelected: 'Seleziona almeno un account in lista d’attesa.',
       usersSuspend: 'Sospendi',
       usersReinstate: 'Riattiva',
@@ -6414,20 +6285,22 @@ export const translations: Record<Language, Translations> = {
       reviewAiReason: 'Motivazione AI',
       aiStatsPageTitle: 'Statistiche Utilizzo AI',
       aiStatsPageSubtitle: 'Monitora l\'utilizzo delle funzioni AI da parte di tutti gli utenti',
-      aiStatsDataNote: 'Nota: i dati di utilizzo vengono conservati per 30 giorni.',
+      aiStatsDataNote: 'Conta ogni chiamata a un modello, anche i tentativi falliti. I giorni sono in UTC (tempo coordinato universale).',
       aiStatsFilterToday: 'Oggi',
       aiStatsFilterLast7: 'Ultimi 7 giorni',
       aiStatsFilterLast30: 'Ultimi 30 giorni',
       aiStatsFilterAllTime: 'Tutto il tempo',
       aiStatsTotalRequests: 'Richieste AI totali',
       aiStatsUniqueUsers: 'Utenti unici',
-      aiStatsMostUsedAction: 'Azione più usata',
-      aiStatsAvgPerUser: 'Media richieste / utente',
+      aiStatsTokens: 'Token',
+      aiStatsErrors: 'Errori',
+      aiStatsErrorsHigh: 'Molti errori: {items}. Controlla i nomi dei modelli e il conto del fornitore.',
       aiStatsSection1: 'Riepilogo',
-      aiStatsSection2: 'Utilizzo per tipo di azione',
+      aiStatsSection2: 'Utilizzo per funzione e modello',
       aiStatsSection3: 'Utenti principali per utilizzo AI',
       aiStatsSection4: 'Utilizzo giornaliero (ultimi 14 giorni)',
-      aiStatsColAction: 'Azione',
+      aiStatsColAction: 'Funzione',
+      aiStatsColModel: 'Modello',
       aiStatsColCount: 'Richieste',
       aiStatsColName: 'Nome',
       aiStatsColEmail: 'Email',
@@ -6437,7 +6310,6 @@ export const translations: Record<Language, Translations> = {
       aiStatsColUniqueUsers: 'Utenti unici',
       aiStatsNoData: 'Nessun dato per questo periodo.',
       aiStatsLoadError: 'Impossibile caricare le statistiche AI.',
-      aiStatsNever: 'Mai',
       statTotalUsers: 'Utenti Totali',
       statNewThisWeek: 'Nuovi questa settimana',
       statActiveThisMonth: 'Attivi questo mese',
@@ -6462,7 +6334,7 @@ export const translations: Record<Language, Translations> = {
       guardRedirectingIn: 'Reindirizzamento tra {seconds}s…',
       overviewPeriodLast7Days: 'Ultimi 7 giorni',
       overviewPeriodLast30Days: 'Ultimi 30 giorni',
-      overviewParseErrorBanner: '{count} {count, plural, one {biografia pubblicata} other {biografie pubblicate}} negli ultimi 7 giorni hanno saltato lo screening AI per errore di parsing. Potrebbero richiedere revisione manuale.',
+      overviewParseErrorBanner: 'Biografie pubblicate dopo un controllo automatico non leggibile, negli ultimi 7 giorni: {count}',
       overviewKbDriftBanner:
         'Echo è alla versione {indexed} della knowledge base, il manuale in produzione è {build}. Rifai il seed per allineare le risposte.',
       overviewKbSeedAction: 'Ricarica la knowledge di Echo',
@@ -6556,6 +6428,8 @@ export const translations: Record<Language, Translations> = {
       bioFilterSort: 'Ordina',
       bioFilterAll: 'Tutti',
       bioStatusDraft: 'Bozza',
+      bioStatusSectionsComplete: 'Sezioni complete',
+      bioStatusFinalVersion: 'Versione finale',
       bioStatusPublished: 'Pubblicata',
       bioStatusUnderReview: 'In revisione',
       bioStatusPdfDraft: 'Bozza PDF',
@@ -6565,6 +6439,7 @@ export const translations: Record<Language, Translations> = {
       bioStatusRevisionRequested: 'Revisione richiesta',
       bioStatusRevisionPendingReview: 'Revisione in esame',
       bioStatusRevisionOverdue: 'Revisione scaduta',
+      bioScreeningUnreadable: 'Controllo automatico non leggibile',
       bioTypeAll: 'Tutti i tipi',
       bioTypeAutobiography: 'Autobiografia',
       bioTypeDeceased: 'Defunto',
@@ -6621,10 +6496,6 @@ export const translations: Record<Language, Translations> = {
       bioActionRestoreDetail: 'La biografia verrà ripristinata come bozza e l\'autore potrà rivederla.',
       bioActionConfirm: 'Conferma',
       bioActionCancel: 'Annulla',
-      bioNotifyForcePublished: 'La tua biografia è stata pubblicata da un amministratore.',
-      bioNotifySetDraft: 'La tua biografia è stata restituita come bozza da un amministratore.',
-      bioNotifyRemoved: 'La tua biografia è stata rimossa da un amministratore.',
-      bioNotifyRestored: 'La tua biografia è stata ripristinata. Puoi rivederla e ripubblicarla.',
       bioActionSuccess: 'Azione completata con successo.',
       bioActionError: 'Impossibile completare l\'azione.',
       bioActionFreeze: 'Congela biografia',
@@ -6633,8 +6504,6 @@ export const translations: Record<Language, Translations> = {
       bioActionFreezeDetail: 'La biografia diventerà di sola lettura per l\'autore. L\'autore verrà notificato. Questa azione è reversibile.',
       bioActionUnfreezeConfirm: 'Scongelare questa biografia?',
       bioActionUnfreezeDetail: 'L\'autore riacquisterà pieno accesso alla modifica. L\'autore verrà notificato.',
-      bioNotifyFrozen: 'La tua biografia è stata congelata da un amministratore ed è ora di sola lettura.',
-      bioNotifyUnfrozen: 'La tua biografia è stata scongelata da un amministratore. Puoi modificarla di nuovo.',
       bioStatusFrozen: 'Congelata',
     },
     publicBiographies: {
@@ -6693,6 +6562,7 @@ export const translations: Record<Language, Translations> = {
       title: 'Qualcosa è andato storto',
       description: 'Si è verificato un errore imprevisto. Il tuo lavoro è stato salvato automaticamente.',
       tryAgain: 'Riprova',
+      appUpdated: 'Nel frattempo l’app è stata aggiornata. Ricarica la pagina e riprova.',
       goToDashboard: 'Vai alla Home',
     },
     settings: {
@@ -6722,6 +6592,7 @@ export const translations: Record<Language, Translations> = {
       accountModelInfo:
         'Ogni account gestisce una sola biografia (autobiografia o memorial — scegli con attenzione). Per un altro progetto in futuro (es. la tua autobiografia e un memorial di famiglia), crea un nuovo account con un\'altra email. Altri familiari possono scrivere la loro prospettiva sulla stessa persona con account separati. Una volta pubblicato l\'originale, puoi aggiungerne le traduzioni come edizioni: non serve un altro account.',
       legalSubtitle: 'Leggi e conferma ogni dichiarazione per continuare.',
+      declarationRequired: 'Prima serve la dichiarazione per questa biografia. Confermala qui, poi prosegui.',
       pathTitle: 'Come vuoi lavorare?',
       pathSubtitle: 'Scegli il percorso iniziale. Potrai cambiare approccio in seguito.',
       pathHint: 'Dopo questo passo vedrai un breve tour guidato dell\'editor nella lingua scelta.',
@@ -6810,19 +6681,16 @@ export const translations: Record<Language, Translations> = {
         'Aprilo per scrivere il nome, nascita e morte, i luoghi in cui ha vissuto e le persone legate a questa vita. Non è il testo della storia: resta con la scheda.',
     },
     echo: {
+      statusListening: 'Ti ascolto…',
+      statusSpeaking: 'Sto parlando…',
+      statusThinking: 'Sto pensando…',
       hubEmpty: 'Ciao! Sono Echo. Ti guido nella biografia — a voce o per iscritto.',
       resumeBiography: 'Continua: {title}',
       resumeButton: 'Riprendi biografia',
       newGuided: 'Racconta con l\'assistenza di Echo, la tua AI personale che ti guida passo passo.',
       newImport: 'Ho già un testo da importare',
       newPublishOnly: 'Prepara un testo esistente per la pubblicazione',
-      myBiographies: 'Le mie biografie',
-      pickBiography: 'Seleziona biografia',
-      untitledBiography: 'Senza titolo',
       inputPlaceholder: 'Scrivi o usa il microfono…',
-      statusListening: 'Ti ascolto…',
-      statusSpeaking: 'Sto parlando…',
-      statusThinking: 'Sto pensando…',
       statusFormulatingReply: 'Sto leggendo quello che mi hai scritto…',
       statusWelcome: 'Scrivi o usa il microfono — sono qui per guidarti',
       statusReady: 'Pronto per la prossima domanda',
@@ -6849,8 +6717,8 @@ export const translations: Record<Language, Translations> = {
       goToSettings: 'Vai alle Impostazioni',
       errorRateLimitBurst: 'Troppe richieste in poco tempo. Attendi un momento e riprova.',
       errorRateLimitDaily: 'Hai raggiunto il limite di oggi per Echo. Si rinnova a mezzanotte UTC.',
+      errorAccountNotActive: 'Il tuo account non è attivo: per ora non puoi usare le funzioni IA.',
       errorNotAvailableForEdition: 'Echo non è disponibile su un’edizione in traduzione.',
-      openEcho: 'Chiedi a Echo',
       assistantBar: 'Echo - il tuo assistente alla scrittura',
       panelEnlarge: 'Ingrandisci',
       panelReduce: 'Riduci',
@@ -6859,12 +6727,7 @@ export const translations: Record<Language, Translations> = {
       closeEcho: 'Chiudi',
       aiToolsMenu: 'Strumenti AI',
       changePath: 'Cambia percorso',
-      changePathTitle: 'Cambia percorso di scrittura',
-      changePathDescription: 'Il contenuto sarà conservato. Puoi esportare una copia prima.',
-      exportBeforeChange: 'Esporta copia prima',
-      confirmPathChange: 'Converti e continua',
       onboardingWelcome: 'Benvenuto in Biography Library. Sono Echo — iniziamo.',
-      pathChanged: 'Percorso aggiornato.',
       concentrationMode: 'Modalità concentrazione',
       exitConcentration: 'Esci dalla concentrazione',
       consultEcho: 'Echo',
@@ -6877,6 +6740,7 @@ export const translations: Record<Language, Translations> = {
       recordingLimitReached: 'Hai raggiunto il limite di {minutes} minuti: la registrazione è stata inviata.',
       voiceRetryTranscription: 'Riprova la trascrizione',
       voiceErrorPermission: 'Accesso al microfono negato. Consenti il microfono nelle impostazioni del browser e ricarica la pagina.',
+      voiceErrorMicrophone: 'Il microfono non è partito. Chiudi le altre app che lo stanno usando e riprova.',
       voiceErrorEmpty: 'Non ho sentito nessuna voce. Riprova.',
       voiceErrorNetwork: 'Problema di connessione durante la trascrizione. La registrazione è stata conservata: premi riprova.',
       voiceErrorServer: 'Trascrizione non riuscita. La registrazione è stata conservata: premi riprova.',
@@ -6886,16 +6750,14 @@ export const translations: Record<Language, Translations> = {
       voiceErrorLimitDaily: 'Hai raggiunto il limite di registrazioni vocali nelle 24 ore. Puoi continuare a scrivere con la tastiera e usare di nuovo la voce più tardi.',
       savedRecordingTitle: 'Il tuo racconto è al sicuro',
       savedRecordingDetail: 'Registrato il {when}, dura {length}. È su questo dispositivo e va ancora trasformato in testo.',
+      savedImportDetail: '«{name}», dura {length}, scelta il {when}. È su questo dispositivo e va ancora trasformata in testo.',
       savedRecordingDelete: 'Elimina',
       savedRecordingDeleteConfirm: 'Eliminare questa registrazione? Non si potrà recuperare.',
       savedRecordingKeep: 'Conservala',
       muteVoice: 'Disattiva voce di Echo',
       unmuteVoice: 'Attiva voce di Echo',
       speakingBanner: 'Echo sta leggendo ad alta voce…',
-      activeSectionContext: 'Ora stai lavorando su: {section}',
-      sectionSwitchPrefix: '[Ora sulla sezione «{section}»]',
       icebreakerHint: 'Puoi chiedere, per esempio:',
-      icebreakerDefaultSection: 'questo capitolo',
       insertDraftPrompt: 'Inserire questo testo nell\'editor?',
       insertDraftConfirm: 'Inserisci nell\'editor',
       insertDraftDismiss: 'Più tardi',
@@ -6906,7 +6768,6 @@ export const translations: Record<Language, Translations> = {
       insertDraftShowPreview: 'Mostra anteprima completa',
       insertDraftHidePreview: 'Comprimi anteprima',
       insertDraftReady: 'Bozza pronta',
-      insertDraftSectionMismatch: 'Verrà inserita in: {section} (non nel capitolo che stai visualizzando).',
       insertDraftSuccessTitle: 'Testo inserito',
       insertDraftSuccessBody: 'La bozza è stata aggiunta all\'editor. Puoi rivederla e modificarla quando vuoi.',
       insertDraftOpenEditor: 'Apri editor',
@@ -6952,7 +6813,6 @@ export const translations: Record<Language, Translations> = {
       toolbarButton: 'Langue',
       toolbarAria: 'Langue du texte : {name}',
       hint: 'La langue dans laquelle cette biographie est écrite. Ce n\'est pas la langue des menus.',
-      interfaceLabel: 'Langue de l\'interface',
       searchPlaceholder: 'Chercher par nom ou code',
       regionLabel: 'Région (facultative)',
       regionHint: 'Par exemple BR pour le portugais du Brésil.',
@@ -7031,6 +6891,7 @@ export const translations: Record<Language, Translations> = {
       reviewer: 'Réviseur',
       notifications: 'Notifications',
       darkMode: 'Mode sombre',
+      accountMenu: 'Menu du profil',
       decreaseFontSize: 'R\u00e9duire la taille du texte',
       increaseFontSize: 'Augmenter la taille du texte',
       signOut: 'Se d\u00e9connecter',
@@ -7088,9 +6949,9 @@ export const translations: Record<Language, Translations> = {
       verifySentTo: 'Nous avons envoy\u00e9 un lien de confirmation \u00e0',
       verifyEmailDetail: 'Vous n\'avez pas re\u00e7u l\'email\u00a0? V\u00e9rifiez votre dossier spam ou renvoyez-le ci-dessous.',
       verifyEmailLinkSent: 'Nous vous avons envoy\u00e9 un lien de confirmation. Cliquez sur le lien dans l\'email pour activer votre compte.',
-      verifyEmailAutoUpdate: 'Cette page se mettra \u00e0 jour automatiquement apr\u00e8s confirmation.',
-      verifyEmailChecking: 'V\u00e9rification en cours...',
+      verifyEmailAutoUpdate: 'Si vous ouvrez le lien dans ce navigateur, la page se met à jour toute seule. Depuis un autre appareil, connectez-vous ensuite ici.',
       verifyEmailAlreadyConfirmed: 'J\'ai d\u00e9j\u00e0 confirm\u00e9, connectez-moi',
+      sessionExpired: 'Votre session a expiré. Reconnectez-vous pour reprendre là où vous en étiez.',
       verifyEmailConfirmedTitle: 'Email confirm\u00e9\u00a0!',
       verifyEmailConfirmedDetail: 'Votre compte a \u00e9t\u00e9 v\u00e9rifi\u00e9. Redirection vers l’accueil...',
       verifyEmailFailedTitle: 'Echec de la v\u00e9rification',
@@ -7177,7 +7038,6 @@ export const translations: Record<Language, Translations> = {
       createBiography: 'Cr\u00e9er une Nouvelle Biographie',
       noBiographies: 'Commencez \u00e0 pr\u00e9server votre histoire',
       noBiographiesSubtitle: 'Cr\u00e9ez votre premi\u00e8re biographie pour commencer',
-      totalBiographies: 'Biographies Totales',
       wordsWritten: 'Mots \u00c9crits',
       completedSections: 'Sections Compl\u00e9t\u00e9es',
       lastUpdated: 'Derni\u00e8re Mise \u00e0 Jour',
@@ -7192,7 +7052,6 @@ export const translations: Record<Language, Translations> = {
       yourWorkspace: 'Votre espace de travail pour les biographies',
       yourBiographies: 'Vos Biographies',
       tryAgain: 'R\u00e9essayer',
-      drafts: 'Brouillons',
       status: 'Statut',
       visibility: 'Visibilité',
       progress: 'Progrès',
@@ -7217,17 +7076,18 @@ export const translations: Record<Language, Translations> = {
       nextChapterCooldownDays: 'Encore {days} jours avant le prochain chapitre.',
     },
     biography: {
+      onlyYouCanAccess: 'Vous seul pouvez y acc\u00e9der',
+      shareWithFamily: 'Toute personne ayant le lien peut la lire, sans compte',
+      anyoneWithLink: 'Une fois publiée, elle est dans le catalogue, lisible par tous',
       newBiography: 'Nouvelle Biographie',
       biographyTitle: 'Titre de la Biographie',
       titlePlaceholder: 'ex., Mon histoire — vous pourrez modifier le titre plus tard',
       selectLanguage: 'Langue du Contenu',
       privacyLevel: 'Niveau de Confidentialit\u00e9',
       createButton: 'Cr\u00e9er la Biographie',
-      creating: 'Cr\u00e9ation...',
       deleteTitle: 'Supprimer la Biographie',
       deleteMessage: '\u00cates-vous s\u00fbr de vouloir supprimer cette biographie ? Cette action ne peut pas \u00eatre annul\u00e9e.',
       deleting: 'Suppression...',
-      sections: 'Sections',
       todos: '\u00c0 Faire',
       notes: 'Notes',
       aiSuggestions: 'Suggestions IA',
@@ -7235,14 +7095,8 @@ export const translations: Record<Language, Translations> = {
       shareLink: 'Lien de Partage',
       export: 'Exporter',
       exporting: 'Exportation...',
-      continueWriting: 'Continuer \u00e0 \u00c9crire',
       untitled: 'Sans titre',
-      updated: 'Mis \u00e0 jour',
       startDescription: 'Commencez une nouvelle biographie pour capturer et pr\u00e9server une histoire de vie.',
-      onlyYouCanAccess: 'Vous seul pouvez y acc\u00e9der',
-      shareWithFamily: 'Partager avec les membres v\u00e9rifi\u00e9s de la famille',
-      anyoneWithLink: 'Toute personne avec le lien peut voir',
-      enterTitle: 'Veuillez entrer un titre',
       failedToCreate: 'Impossible de cr\u00e9er la biographie',
       notFound: 'Biographie introuvable.',
       returnToDashboard: 'Retour à l’accueil',
@@ -7258,39 +7112,7 @@ export const translations: Record<Language, Translations> = {
       addAuthorName: 'Ajouter le nom de l\u2019auteur…',
     },
     writingModeOnboarding: {
-      stepTitle: 'Comment souhaitez-vous écrire?',
-      stepSubtitle: 'Choisissez comment démarrer votre biographie. Vous pourrez toujours exporter et réimporter votre contenu ultérieurement.',
-      writeHereTitle: 'Écrire sur Biography Library',
-      writeHereDescription: 'Composez votre biographie directement ici. Nous vous guiderons à travers les chapitres, ou vous pouvez écrire librement.',
-      guidedChaptersLabel: 'Guidez-moi à travers les chapitres',
-      guidedChaptersDescription: 'Approche structurée : enfance, famille, éducation, carrière et plus — un chapitre à la fois.',
-      freewritingLabel: "J'écris librement",
-      freewritingDescription: 'Écriture libre. Pas de structure fixe. Écrivez ou dictez dans votre propre style.',
-      importTitle: 'Importer un texte existant',
-      importDescription: 'Vous avez déjà une biographie écrite ou un document. Importez-le et utilisez Biography Library comme archive.',
       continueButton: 'Commencer à Écrire',
-      backButton: 'Retour',
-    },
-    modeSwitchWarning: {
-      step1Title: 'Attention : changer de mode supprimera votre contenu actuel',
-      step1Message: 'Si vous passez de {from} à {to}, tout le texte que vous avez écrit en {from} sera définitivement supprimé. Cette action est irréversible.',
-      step1Confirm: "Je comprends, continuer",
-      step2Title: 'Exportez votre contenu avant de changer',
-      step2Message: 'Avant de supprimer votre contenu en {from}, nous vous recommandons vivement de l\'exporter. Vous pourrez ensuite le réimporter dans le nouveau mode.',
-      step2ExportButton: 'Exporter mon contenu maintenant (.txt et .docx)',
-      step2SkipButton: "J'ai déjà une copie, ignorer l'exportation",
-      step2Exporting: 'Exportation en cours...',
-      step3Title: 'Supprimer définitivement le contenu en {from}?',
-      step3Message: 'Vous êtes sur le point de supprimer définitivement tout votre contenu en {from}. Cela ne peut pas être récupéré.',
-      step3Checkbox: 'Je comprends que mon contenu sera supprimé et que cela ne peut pas être annulé.',
-      step3Confirm: 'Supprimer et changer de mode',
-      step3Cancel: 'Conserver mon contenu, revenir en arrière',
-      step3Deleting: 'Suppression en cours...',
-      fromSections: 'sections',
-      fromFreeflow: 'écriture libre',
-      toSections: 'sections',
-      toFreeflow: 'écriture libre',
-      goBack: 'Revenir en arrière',
     },
     exportDialog: {
       title: 'Exporter la Biographie',
@@ -7299,29 +7121,16 @@ export const translations: Record<Language, Translations> = {
       pdfPreview: 'Aperçu PDF',
       previewAction: 'Aperçu',
       previewGenerating: 'Création de l\'aperçu...',
-      pdfNotice: "L'exportation en PDF n'est disponible qu'une fois la biographie terminée et approuvée. Vous pouvez exporter aux formats TXT, RTF et DOCX en attendant.",
       formatLabel: "Format d'exportation",
-      contentLabel: 'Sélection du contenu',
-      allSections: 'Biographie complète (toutes les sections)',
-      completedSections: 'Sections terminées uniquement',
-      customSections: 'Sélectionner des sections spécifiques',
-      additionalOptions: 'Options supplémentaires',
-      separateFiles: 'Diviser en fichiers séparés par section (archive .zip)',
-      includeNotesTodos: 'Inclure les notes et rappels',
       cancel: 'Annuler',
       export: 'Exporter',
       exporting: 'Exportation...',
-      noSectionsError: 'Aucune section à exporter.',
       exportError: "Erreur lors de l'exportation. Réessayez.",
       fontLoadError: "Police non disponible — export annulé. Rechargez la page et réessayez.",
-      pdfFormat: 'PDF - Document complet formaté',
       pdfB5Standard: 'PDF B5 (176×250mm)',
       txtFormat: 'TXT - Texte brut sans mise en forme',
-      rtfFormat: 'RTF - Texte avec mise en forme de base',
       docxFormat: 'DOCX - Document Word',
-      emptySection: '(vide)',
       createdWith: 'Créé avec Biography Library',
-      allRightsReserved: '© {year} tous droits réservés',
       preface: 'Préface',
       epilogue: 'Épilogue',
       acknowledgements: 'Remerciements',
@@ -7340,6 +7149,11 @@ export const translations: Record<Language, Translations> = {
       photoUnavailable: "Une photo n’a pas pu être téléchargée, le livre n’a donc pas été créé. Vérifiez votre connexion et réessayez. Si cela se reproduit, chargez de nouveau la photo dans la section Photos.",
       bookPartsUnavailable: "La dédicace, la préface ou d’autres parties du livre n’ont pas pu être lues, le livre n’a donc pas été créé. Veuillez réessayer.",
       noCoverPhotoWarning: 'Une photo de couverture est requise pour générer le PDF. Importez une photo et marquez-la comme couverture dans la section Photos.',
+      coverUnreachable: 'La photo de couverture ne s’ouvre pas. Chargez-la à nouveau dans la section Photos.',
+      missingTitle: 'La biographie n’a pas encore de titre. Ajoutez-en un et réessayez.',
+      missingAuthor: 'Le nom de l’auteur manque. Ajoutez-le et réessayez.',
+      missingText: 'Le texte est encore vide. Écrivez quelque chose et réessayez.',
+      recordUnavailable: 'La fiche de la biographie, avec l’identifiant et les droits, n’a pas pu être lue : le fichier n’a pas été créé. Réessayez.',
       pdfDraftNotice: 'Il s\'agit d\'un PDF de brouillon. Il reflète l\'état actuel de votre biographie et vous permet de vérifier la mise en page et le contenu avant de soumettre pour révision.',
       draftIterationNone: 'Aucun PDF de brouillon généré pour l\'instant. L\'exportation créera votre premier brouillon.',
       pdfLayoutProofNotice: 'Ce PDF est une épreuve de mise en page : il sert à vérifier la mise en page et le contenu. Il n\'est pas enregistré comme brouillon de révision et ne compte pas comme un tour.',
@@ -7348,8 +7162,6 @@ export const translations: Record<Language, Translations> = {
       draftLimitReached: 'Vous avez atteint le nombre maximum de brouillons PDF pour cette biographie. Soumettez pour révision avant d\'en générer d\'autres.',
       draftPhaseRequiredBeforeDraft:
         'Démarrez la phase de révision PDF depuis l’éditeur (Démarrer la révision PDF) avant de télécharger des brouillons filigranés.',
-      finalDraftConfirmTitle: 'Générer le Troisième et Dernier Brouillon',
-      finalDraftConfirmDescription: 'Il s\'agit de votre troisième et dernier brouillon. Aucune révision supplémentaire ne sera autorisée après cette exportation. Assurez-vous que votre biographie est prête avant de continuer.',
       draftAiReviewTitle: 'Contrôle final avant impression',
       draftAiQuality: 'Qualité : {n}/5',
       draftAiUnavailable: 'Contrôle final indisponible. Vous pouvez tout de même approuver le PDF ; le contrôle de conformité reste séparé.',
@@ -7524,6 +7336,33 @@ export const translations: Record<Language, Translations> = {
       loadTextLostReadOnly:
         'Le texte enregistré ne correspond pas à celui que l\'éditeur a reconstruit. Rien n\'a été perdu. Rechargez la page ; si cela se reproduit, écrivez au support.',
       textLockedForStatus: 'Le texte ne peut pas être modifié tant que la biographie est dans cet état.',
+      loadFailed: 'Impossible d\'ouvrir la biographie. Vérifiez votre connexion et réessayez.',
+      visibilityUnchanged: 'La visibilité n\'a pas changé. Réessayez.',
+      statusChanged: 'La biographie a changé d\'état entre-temps. Rechargez la page.',
+      finalTextMissing: 'Le texte final est absent ou trop court.',
+      finalTextPrepared: 'Texte final préparé. Vous pouvez démarrer la révision PDF.',
+      pdfReviewStarted: 'Révision PDF démarrée.',
+      publishedAfterScreening: 'Publiée après le contrôle automatique.',
+      screeningUnreadable: 'La réponse de l\'analyse automatique n\'a pas pu être lue. Une révision humaine a été demandée.',
+      screeningUnavailable: 'L\'analyse automatique a échoué car le service est temporairement indisponible. Une révision humaine a été demandée.',
+      screeningRetryHint: 'Vous pouvez relancer l\'analyse automatique dans quelques minutes ou attendre le réviseur.',
+      screeningRetry: 'Relancer l\'analyse',
+      exportLocked: 'Vous ne pouvez pas exporter tant que la biographie est en révision.',
+      finalVersionTitle: 'Version finale',
+      finalVersionPublished: 'Cette biographie est publiée, son texte est donc verrouillé.',
+      finalVersionHint: 'Voici le texte final. Vous pouvez continuer à le corriger jusqu\'à ce qu\'il vous convienne.',
+      finalVersionBack: 'Retour à l\'édition',
+      finalVersionPlaceholder: 'Le texte final apparaîtra ici…',
+      moderation: {
+        hidden: 'Cette biographie n\'est pas dans le catalogue public.',
+        resubmit: 'J\'ai terminé, renvoyez-la en révision',
+        appeal: 'Former un recours',
+        sent: 'Envoyé.',
+        reason: 'Motif de votre recours',
+        pending: 'Votre recours est en cours d\'examen.',
+        appealClosed: 'Le délai de recours est terminé.',
+        sendDocument: 'Sous 14 jours, envoyez le document demandé à support@biographylibrary.org, en indiquant le titre de la biographie.',
+      },
       reopenForNewChapter: 'Rouvrir pour écrire un nouveau chapitre',
       reopenDialogTitle: 'Rouvrir votre biographie ?',
       reopenDialogBody: 'Pendant que vous écrivez le nouveau chapitre, votre biographie n\'est pas publiée : elle disparaît du catalogue public et de sa page publique jusqu\'à ce que la nouvelle version passe le contrôle et soit de nouveau publiée.',
@@ -7559,11 +7398,7 @@ export const translations: Record<Language, Translations> = {
         screeningPendingHint:
           "L'analyse est en cours. Vous pouvez fermer cette page : nous vous écrirons dès qu'elle est prête. Si après vingt minutes vous n'avez pas de nouvelles, rouvrez la page : vous pourrez relancer l'analyse.",
         revisionFlaggedHint:
-          'Certains passages ont été signalés. Modifiez les sections concernées dans l’éditeur, puis renvoyez pour le filtrage lorsque vous êtes prêt.',
-        stepChapterOrderTitle: 'Préparer la version finale',
-        stepChapterOrderDesc:
-          'Réunissez vos chapitres dans l’ordre chronologique dans la version finale que vous relirez en PDF.',
-        stepChapterOrderButton: 'Préparer la version finale',
+          'Une personne vérifie certains passages. Le texte reste verrouillé jusqu\'à la fin de la révision : nous vous préviendrons.',
         stepFreeflowPrepareTitle: 'Préparer le texte final pour le PDF',
         stepFreeflowPrepareDesc:
           'Enregistrez le texte de la page comme version finale pour lancer les brouillons PDF avec filigrane.',
@@ -7592,8 +7427,6 @@ export const translations: Record<Language, Translations> = {
         finalPdfFailed: 'Le PDF définitif n’a pas pu être créé. Veuillez réessayer.',
         approveAiSuggestionsHint:
           'L’IA a suggéré des améliorations dans Export. Vous pouvez tout de même approuver si ce brouillon vous convient.',
-        severity3BlockHint:
-          'Ce brouillon contient des problèmes critiques signalés par l’IA. Consultez les retours et exportez un nouveau brouillon avant d’approuver.',
         publishedTitle: 'Publiée',
         publishedDesc: 'Votre biographie a passé le filtrage. Vous pouvez exporter le PDF final à tout moment.',
         draftProgress: 'Brouillons générés : {count}',
@@ -7639,12 +7472,7 @@ export const translations: Record<Language, Translations> = {
     },
     status: {
       biographyCompleted: 'Biographie Termin\u00e9e',
-      markedComplete: 'Cette biographie est marqu\u00e9e comme termin\u00e9e',
       draftBiography: 'Biographie en Brouillon',
-      markCompleteWhenFinished: 'Marquer comme termin\u00e9e une fois finie',
-      markComplete: 'Marquer comme Termin\u00e9e',
-      markIncomplete: 'Rouvrir pour modifier',
-      sectionCompletedHint: 'Cette section est marquée comme terminée. Cliquez sur « Rouvrir pour modifier » pour la modifier à nouveau.',
       markAsDraft: 'Marquer comme Brouillon',
       updating: 'Mise \u00e0 jour...',
       confirmCompleteTitle: 'Marquer la Biographie comme Termin\u00e9e ?',
@@ -7760,7 +7588,7 @@ export const translations: Record<Language, Translations> = {
     },
     helpDialog: {
       title: 'Aide',
-      description: 'Demandez à Echo, ou téléchargez le manuel de la plateforme pour le lire hors ligne ou le charger dans n’importe quel assistant IA.',
+      description: 'Téléchargez le manuel de la plateforme pour le lire hors ligne ou le charger dans n’importe quel assistant IA.',
       askEcho: 'Demander à Echo',
       requestAccess: 'Demander l’accès',
       downloadManual: 'Télécharger le manuel',
@@ -7845,6 +7673,7 @@ export const translations: Record<Language, Translations> = {
       resume: 'Reprendre',
       writing: 'J’écris vos mots',
       writingDetail: 'Un petit instant. Votre récit est en sécurité.',
+      writingLater: 'Je le ferai plus tard',
       yourWords: 'Voici vos mots',
       keep: 'C’est bien ainsi',
       addMore: 'Ajouter quelque chose',
@@ -7886,6 +7715,7 @@ export const translations: Record<Language, Translations> = {
       fixFailed: 'La correction n’a pas fonctionné. Réessayez.',
       fixLimit: 'Les corrections disponibles sont épuisées. Réessayez demain.',
       fixTooLong: 'Ce texte est trop long pour être corrigé à la voix. La personne qui vous aide peut le faire dans « Écrire et raconter ».',
+      fixTextGone: 'Le texte que vous vouliez corriger a changé entre-temps. Vous aviez dit : « {text} »',
       textChanged: 'Ce texte a changé entre-temps. Revenez en arrière et rouvrez le chapitre.',
       textChangedDraft: 'Le texte a changé entre-temps. Si vous choisissez « C’est bien ainsi », vos mots s’ajoutent comme nouveau récit.',
       remove: 'Supprimer ce récit',
@@ -7947,6 +7777,8 @@ export const translations: Record<Language, Translations> = {
       granted: 'Consentement signé par {name} le {date}.',
       empty: 'Il n’y a pas encore d’extrait. Ils seront pris dans vos prochains enregistrements.',
       clip: 'Extrait {n}',
+      listen: 'Écouter',
+      cannotPlay: 'Cet appareil ne peut pas lire cet extrait. Essayez depuis un autre téléphone ou ordinateur.',
       remove: 'Supprimer',
       revoke: 'Retirer le consentement et supprimer tous les extraits',
       revokeHint: 'Les extraits sont effacés immédiatement et ne peuvent pas être récupérés.',
@@ -8079,6 +7911,11 @@ export const translations: Record<Language, Translations> = {
       zefixLabel: 'Fiche Zefix',
       umHeading: 'Année de la Mémoire Universelle',
     },
+    notFoundPage: {
+      title: 'Page introuvable',
+      body: 'L’adresse est peut-être incorrecte, ou la page n’existe plus.',
+      home: 'Retour à l’accueil',
+    },
     umId: {
       label: 'Identifiant permanent',
       yearWord: 'An',
@@ -8193,12 +8030,6 @@ export const translations: Record<Language, Translations> = {
         'Du premier tu peux passer au deuxième quand tu veux. Du deuxième on ne revient pas en arrière, parce que celui qui l\'a déjà copiée peut la garder.',
       upgradeConfirm: 'Oui, l\'ouvrir à tous',
     },
-    welcome: {
-      title: 'Bienvenue dans Biography Library',
-      subtitle: 'Veuillez s\u00e9lectionner votre langue pr\u00e9f\u00e9r\u00e9e',
-      selectLanguage: 'S\u00e9lectionner la Langue',
-      continue: 'Continuer',
-    },
     toast: {
       biographySaved: 'Biographie enregistr\u00e9e avec succ\u00e8s',
       biographyCreated: 'Biographie cr\u00e9\u00e9e avec succ\u00e8s',
@@ -8214,26 +8045,9 @@ export const translations: Record<Language, Translations> = {
       goodMorning: 'Bonjour',
       goodAfternoon: 'Bon après-midi',
       goodEvening: 'Bonsoir',
-      wordsWritten: 'mots écrits',
-      inSections: 'dans {count} sections',
-      progressComplete: 'terminé',
-      lastActivity: 'Dernière activité',
-      daysAgo: 'il y a {count} jours',
-      today: 'aujourd\'hui',
-      yesterday: 'hier',
-      readyWhenYouAre: 'Je suis là quand vous êtes prêt à continuer',
-      almostDone: 'Vous avez presque terminé {section}! Voulez-vous la finir?',
       wantToFinish: 'Voulez-vous la finir?',
-      readyToStart: 'Prêt à commencer? Je vais vous guider dans votre première histoire.',
       guideFirstStory: 'Je vais vous guider dans votre première histoire.',
-      conversationPending: 'Vous avez une session en cours. Continuer?',
-      continueConversation: 'Continuer',
-      continueWriting: 'Continuez où vous vous êtes arrêté',
       startNewSection: 'Commencer une nouvelle section',
-      quickSession: 'Session rapide (5 min)',
-      firstHundredWords: 'Premiers 100 mots',
-      firstSectionComplete: 'Première section terminée',
-      biographyComplete: 'Biographie terminée',
       dailyPrompt: 'Suggestion du jour',
       of: 'de',
       sections: 'sections',
@@ -8352,6 +8166,7 @@ export const translations: Record<Language, Translations> = {
       loading: 'Chargement...',
       fileTooLarge: 'Fichier trop volumineux. Taille maximale : 5 Mo',
       pdfTooLarge: 'Le PDF est trop volumineux. Taille maximale : 30 Mo',
+      pdfTooManyPages: 'Le PDF a trop de pages. Le maximum est de 1000.',
       pdfPhoto: 'Ce PDF est une photographie des pages : le texte ne peut pas être sélectionné. Il faut le fichier Word, ou un PDF dont le texte se copie. L\'écriture manuscrite et les scans ne sont pas lus.',
       pdfOneAtATime: 'Importez un seul PDF à la fois.',
       keepCoverQuestion: 'Voulez-vous garder la couverture originale ?',
@@ -8548,6 +8363,7 @@ export const translations: Record<Language, Translations> = {
       usersSupporterRemove: 'Retirer la marque de soutien',
       usersSupporter: 'Soutien',
       bioActionExtendDeadline: 'Accorder 6 mois de plus',
+      bioActionReopenRevision: 'Accorder 30 jours de plus pour la révision',
       bioDueDate: 'À terminer avant le',
       moderationTitle: 'Modération',
       moderationSubtitle: 'Signalements utilisateurs et contenus signal\u00e9s — pour la r\u00e9vision IA de l\u2019auteur, voir R\u00e9vision',
@@ -8561,6 +8377,7 @@ export const translations: Record<Language, Translations> = {
       emailReportSuccess: 'Dossier ouvert',
       emailReportError: 'Impossible d’ouvrir le dossier',
       moderationUnassignedBadge: 'non assignés',
+      moderationAppealsBadge: 'recours en attente',
       filterStatus: 'Statut',
       filterType: 'Type',
       filterSort: 'Trier',
@@ -8569,6 +8386,7 @@ export const translations: Record<Language, Translations> = {
       statusAssigned: 'Assigné',
       statusInReview: 'En révision',
       statusDecided: 'Décidé',
+      appealPending: 'Recours en attente',
       sortNewest: 'Plus récents',
       sortOldest: 'Plus anciens',
       typeLevel1: 'Niveau 1 – Bloqué',
@@ -8617,6 +8435,16 @@ export const translations: Record<Language, Translations> = {
       reportLockedByOther: 'Ce signalement est en cours de révision par {name}.',
       reportLockedByOtherFallback: 'un autre modérateur',
       moderationConflictError: 'Un autre modérateur a soumis une décision pendant votre révision. Veuillez recharger.',
+      moderationDecision: 'Décision',
+      moderationDecisions: {
+        publish: 'Publiée',
+        publish_warning: 'Publiée avec avertissement',
+        request_edit: 'Modifications demandées',
+        removed: 'Supprimée',
+        no_action: 'Aucune action',
+      },
+      moderationFrozen: 'Non publiée : la biographie est gelée. Dégelez-la d’abord dans la liste des biographies.',
+      moderationOriginalNotPublished: 'Non publiée : c’est une traduction, et son original n’est pas publié.',
       moderationActionError: 'Impossible de terminer l\'action de modération.',
       moderationReaderReportHint: 'Les signalements lecteurs ne dépublient pas la biographie. Elle reste visible jusqu\'à ce que vous la geliez ou la supprimiez.',
       dismissReportKeepPublished: 'Classer le signalement (rester publiée)',
@@ -8656,10 +8484,6 @@ export const translations: Record<Language, Translations> = {
       saveNotes: 'Enregistrer les notes',
       savingNotes: 'Enregistrement…',
       notesSaved: 'Notes enregistrées',
-      notifyPublished: 'Votre biographie a été examinée et publiée.',
-      notifyPublishedWarning: 'Votre biographie a été publiée. Veuillez consulter nos directives de contenu.',
-      notifyReturned: 'Votre biographie a été retournée pour révision.',
-      notifyRemoved: 'Votre biographie a été supprimée pour violation de nos directives de contenu.',
       assignedToYou: 'Assigné à vous',
       assignedToOther: 'Assigné à un autre réviseur',
       usersTitle: 'Gestion des utilisateurs',
@@ -8706,6 +8530,8 @@ export const translations: Record<Language, Translations> = {
       usersGrantConfirmDetail:
         '{count} personnes pourront se connecter et écrire. Chacune recevra un e-mail. Les comptes déjà actifs sont ignorés.',
       usersToastGranted: 'Accès accordé : {granted}. Ignorés (déjà actifs) : {skippedActive}.',
+      usersToastGrantFailed: 'Non accordés à cause d’une erreur : {failed}. Réessayez.',
+      usersToastGrantEmailFailed: 'Pour {count}, l\'accès est ouvert mais l\'e-mail n\'est pas parti.',
       usersGrantNoneSelected: 'Sélectionnez au moins un compte en liste d’attente.',
       usersSuspend: 'Suspendre',
       usersReinstate: 'Réactiver',
@@ -8764,20 +8590,22 @@ export const translations: Record<Language, Translations> = {
       reviewAiReason: 'Raison de l\'IA',
       aiStatsPageTitle: 'Statistiques d\'utilisation de l\'IA',
       aiStatsPageSubtitle: 'Surveiller l\'utilisation des fonctions IA par tous les utilisateurs',
-      aiStatsDataNote: 'Note : les données d\'utilisation sont conservées pendant 30 jours.',
+      aiStatsDataNote: 'Chaque appel à un modèle compte, y compris les tentatives échouées. Les jours sont en UTC (temps universel coordonné).',
       aiStatsFilterToday: 'Aujourd\'hui',
       aiStatsFilterLast7: '7 derniers jours',
       aiStatsFilterLast30: '30 derniers jours',
       aiStatsFilterAllTime: 'Tout le temps',
       aiStatsTotalRequests: 'Requêtes IA totales',
       aiStatsUniqueUsers: 'Utilisateurs uniques',
-      aiStatsMostUsedAction: 'Action la plus utilisée',
-      aiStatsAvgPerUser: 'Moy. requêtes / utilisateur',
+      aiStatsTokens: 'Tokens',
+      aiStatsErrors: 'Erreurs',
+      aiStatsErrorsHigh: 'Beaucoup d\'erreurs : {items}. Vérifiez les noms des modèles et le compte du fournisseur.',
       aiStatsSection1: 'Résumé',
-      aiStatsSection2: 'Utilisation par type d\'action',
+      aiStatsSection2: 'Utilisation par fonction et modèle',
       aiStatsSection3: 'Principaux utilisateurs IA',
       aiStatsSection4: 'Utilisation quotidienne (14 derniers jours)',
-      aiStatsColAction: 'Action',
+      aiStatsColAction: 'Fonction',
+      aiStatsColModel: 'Modèle',
       aiStatsColCount: 'Requêtes',
       aiStatsColName: 'Nom',
       aiStatsColEmail: 'Email',
@@ -8787,7 +8615,6 @@ export const translations: Record<Language, Translations> = {
       aiStatsColUniqueUsers: 'Utilisateurs uniques',
       aiStatsNoData: 'Aucune donnée pour cette période.',
       aiStatsLoadError: 'Impossible de charger les statistiques IA.',
-      aiStatsNever: 'Jamais',
       statTotalUsers: 'Utilisateurs Totaux',
       statNewThisWeek: 'Nouveaux cette semaine',
       statActiveThisMonth: 'Actifs ce mois',
@@ -8812,7 +8639,7 @@ export const translations: Record<Language, Translations> = {
       guardRedirectingIn: 'Redirection dans {seconds}s…',
       overviewPeriodLast7Days: '7 derniers jours',
       overviewPeriodLast30Days: '30 derniers jours',
-      overviewParseErrorBanner: '{count} {count, plural, one {biographie publiée} other {biographies publiées}} au cours des 7 derniers jours ont contourné le filtrage IA en raison d\'une erreur d\'analyse. Une révision manuelle peut être nécessaire.',
+      overviewParseErrorBanner: 'Biographies publiées après un contrôle automatique illisible, ces 7 derniers jours : {count}',
       overviewKbDriftBanner:
         'Echo est à la version {indexed} de la base de connaissances, le manuel déployé est {build}. Relancez le seed pour aligner les réponses.',
       overviewKbSeedAction: 'Recharger la knowledge Echo',
@@ -8906,6 +8733,8 @@ export const translations: Record<Language, Translations> = {
       bioFilterSort: 'Trier',
       bioFilterAll: 'Tous',
       bioStatusDraft: 'Brouillon',
+      bioStatusSectionsComplete: 'Sections complètes',
+      bioStatusFinalVersion: 'Version finale',
       bioStatusPublished: 'Publiée',
       bioStatusUnderReview: 'En révision',
       bioStatusPdfDraft: 'Brouillon PDF',
@@ -8915,6 +8744,7 @@ export const translations: Record<Language, Translations> = {
       bioStatusRevisionRequested: 'Révision demandée',
       bioStatusRevisionPendingReview: 'Révision en examen',
       bioStatusRevisionOverdue: 'Révision en retard',
+      bioScreeningUnreadable: 'Contrôle automatique illisible',
       bioTypeAll: 'Tous les types',
       bioTypeAutobiography: 'Autobiographie',
       bioTypeDeceased: 'Défunt',
@@ -8971,10 +8801,6 @@ export const translations: Record<Language, Translations> = {
       bioActionRestoreDetail: 'La biographie sera restaurée en brouillon et l\'auteur pourra la réviser.',
       bioActionConfirm: 'Confirmer',
       bioActionCancel: 'Annuler',
-      bioNotifyForcePublished: 'Votre biographie a été publiée par un administrateur.',
-      bioNotifySetDraft: 'Votre biographie a été remise en brouillon par un administrateur.',
-      bioNotifyRemoved: 'Votre biographie a été supprimée par un administrateur.',
-      bioNotifyRestored: 'Votre biographie a été restaurée. Vous pouvez la réviser et la republier.',
       bioActionSuccess: 'Action effectuée avec succès.',
       bioActionError: 'Impossible d\'effectuer l\'action.',
       bioActionFreeze: 'Geler la biographie',
@@ -8983,8 +8809,6 @@ export const translations: Record<Language, Translations> = {
       bioActionFreezeDetail: 'La biographie sera en lecture seule pour l\'auteur. L\'auteur sera notifié. Cette action est réversible.',
       bioActionUnfreezeConfirm: 'Dégeler cette biographie ?',
       bioActionUnfreezeDetail: 'L\'auteur retrouvera un accès complet à l\'édition. L\'auteur sera notifié.',
-      bioNotifyFrozen: 'Votre biographie a été gelée par un administrateur et est maintenant en lecture seule.',
-      bioNotifyUnfrozen: 'Votre biographie a été dégelée par un administrateur. Vous pouvez à nouveau la modifier.',
       bioStatusFrozen: 'Gelée',
     },
     publicBiographies: {
@@ -9043,6 +8867,7 @@ export const translations: Record<Language, Translations> = {
       title: 'Une erreur s\'est produite',
       description: 'Une erreur inattendue s\'est produite. Votre travail a été sauvegardé automatiquement.',
       tryAgain: 'Réessayer',
+      appUpdated: 'L’application a été mise à jour entre-temps. Rechargez la page et réessayez.',
       goToDashboard: 'Aller à l’accueil',
     },
     settings: {
@@ -9072,6 +8897,7 @@ export const translations: Record<Language, Translations> = {
       accountModelInfo:
         'Chaque compte gère une seule biographie (autobiographie ou mémorial — choisissez avec soin). Pour un autre projet plus tard, créez un compte séparé avec une autre adresse e-mail. D\'autres proches peuvent écrire leur propre perspective sur la même personne avec leurs propres comptes. Une fois l\'original publié, vous pouvez en ajouter les traductions comme éditions : un autre compte n\'est pas nécessaire.',
       legalSubtitle: 'Veuillez lire et confirmer chaque déclaration pour continuer.',
+      declarationRequired: 'Il faut d’abord votre déclaration pour cette biographie. Confirmez-la ici, puis continuez.',
       pathTitle: 'Comment souhaitez-vous travailler ?',
       pathSubtitle: 'Choisissez votre parcours initial. Vous pourrez changer d\'approche plus tard.',
       pathHint: 'Après cette étape, un court tour guidé de l\'éditeur s\'affichera dans votre langue.',
@@ -9160,19 +8986,16 @@ export const translations: Record<Language, Translations> = {
         'Ouvrez-le pour noter le nom, la naissance et le décès, les lieux où cette personne a vécu et les personnes liées à cette vie. Ce n’est pas le texte de l’histoire : cela reste avec la fiche.',
     },
     echo: {
+      statusListening: 'Je vous écoute…',
+      statusSpeaking: 'Je parle…',
+      statusThinking: 'Je réfléchis…',
       hubEmpty: 'Bonjour ! Je suis Echo. Je vous guide pour votre biographie — à voix ou par écrit.',
       resumeBiography: 'Continuer : {title}',
       resumeButton: 'Reprendre la biographie',
       newGuided: 'Racontez avec Echo, votre IA personnelle qui vous guide pas à pas.',
       newImport: 'J\'ai déjà un texte à importer',
       newPublishOnly: 'Préparer un texte existant pour publication',
-      myBiographies: 'Mes biographies',
-      pickBiography: 'Choisir une biographie',
-      untitledBiography: 'Sans titre',
       inputPlaceholder: 'Écrivez ou utilisez le micro…',
-      statusListening: 'Je vous écoute…',
-      statusSpeaking: 'Je parle…',
-      statusThinking: 'Je réfléchis…',
       statusFormulatingReply: 'Je lis ce que tu m\'as écrit…',
       statusWelcome: 'Écrivez ou utilisez le micro — je suis là pour vous guider',
       statusReady: 'Prêt pour votre prochaine question',
@@ -9199,8 +9022,8 @@ export const translations: Record<Language, Translations> = {
       goToSettings: 'Aller aux Paramètres',
       errorRateLimitBurst: 'Trop de demandes en peu de temps. Attendez un moment et réessayez.',
       errorRateLimitDaily: 'Vous avez atteint la limite du jour pour Echo. Elle se réinitialise à minuit UTC.',
+      errorAccountNotActive: 'Votre compte n’est pas actif : les fonctions IA ne sont pas disponibles pour le moment.',
       errorNotAvailableForEdition: 'Echo n’est pas disponible sur une édition traduite.',
-      openEcho: 'Demander à Echo',
       assistantBar: 'Echo — votre assistant à l’écriture',
       panelEnlarge: 'Agrandir',
       panelReduce: 'Réduire',
@@ -9209,12 +9032,7 @@ export const translations: Record<Language, Translations> = {
       closeEcho: 'Fermer',
       aiToolsMenu: 'Outils IA',
       changePath: 'Changer de parcours',
-      changePathTitle: 'Changer de parcours d\'écriture',
-      changePathDescription: 'Votre contenu sera conservé. Vous pouvez exporter une copie avant.',
-      exportBeforeChange: 'Exporter une copie d\'abord',
-      confirmPathChange: 'Convertir et continuer',
       onboardingWelcome: 'Bienvenue sur Biography Library. Je suis Echo — commençons.',
-      pathChanged: 'Parcours mis à jour.',
       concentrationMode: 'Mode concentration',
       exitConcentration: 'Quitter le mode concentration',
       consultEcho: 'Echo',
@@ -9227,6 +9045,7 @@ export const translations: Record<Language, Translations> = {
       recordingLimitReached: 'La limite de {minutes} minutes est atteinte : votre enregistrement a été envoyé.',
       voiceRetryTranscription: 'Réessayer la transcription',
       voiceErrorPermission: 'Accès au microphone refusé. Autorisez le microphone dans les paramètres du navigateur et rechargez la page.',
+      voiceErrorMicrophone: 'Le micro n’a pas démarré. Fermez les autres applications qui l’utilisent et réessayez.',
       voiceErrorEmpty: 'Aucune voix détectée. Veuillez réessayer.',
       voiceErrorNetwork: 'Problème de connexion pendant la transcription. L\'enregistrement est conservé : appuyez sur réessayer.',
       voiceErrorServer: 'La transcription a échoué. L\'enregistrement est conservé : appuyez sur réessayer.',
@@ -9236,16 +9055,14 @@ export const translations: Record<Language, Translations> = {
       voiceErrorLimitDaily: 'Vous avez atteint la limite d\'enregistrements vocaux sur 24 heures. Vous pouvez continuer à écrire au clavier et réutiliser la voix plus tard.',
       savedRecordingTitle: 'Votre récit est en sécurité',
       savedRecordingDetail: 'Enregistré le {when}, durée {length}. Il est sur cet appareil et doit encore être transformé en texte.',
+      savedImportDetail: '« {name} », durée {length}, choisi le {when}. Il est sur cet appareil et doit encore être transformé en texte.',
       savedRecordingDelete: 'Supprimer',
       savedRecordingDeleteConfirm: 'Supprimer cet enregistrement ? Il ne pourra pas être récupéré.',
       savedRecordingKeep: 'La conserver',
       muteVoice: 'Couper la voix d\'Echo',
       unmuteVoice: 'Activer la voix d\'Echo',
       speakingBanner: 'Echo lit à voix haute…',
-      activeSectionContext: 'Vous travaillez sur : {section}',
-      sectionSwitchPrefix: '[Section active : « {section} »]',
       icebreakerHint: 'Vous pouvez demander, par exemple :',
-      icebreakerDefaultSection: 'ce chapitre',
       insertDraftPrompt: 'Insérer ce texte dans l\'éditeur ?',
       insertDraftConfirm: 'Insérer dans l\'éditeur',
       insertDraftDismiss: 'Plus tard',
@@ -9256,7 +9073,6 @@ export const translations: Record<Language, Translations> = {
       insertDraftShowPreview: 'Afficher l\'aperçu complet',
       insertDraftHidePreview: 'Réduire l\'aperçu',
       insertDraftReady: 'Brouillon prêt',
-      insertDraftSectionMismatch: 'Sera inséré dans : {section} (pas le chapitre affiché actuellement).',
       insertDraftSuccessTitle: 'Texte inséré',
       insertDraftSuccessBody: 'Le brouillon a été ajouté à l\'éditeur. Vous pouvez le relire et le modifier à tout moment.',
       insertDraftOpenEditor: 'Ouvrir l\'éditeur',
@@ -9302,7 +9118,6 @@ export const translations: Record<Language, Translations> = {
       toolbarButton: 'Sprache',
       toolbarAria: 'Sprache des Textes: {name}',
       hint: 'Die Sprache, in der diese Biografie geschrieben ist. Das ist nicht die Sprache der Menüs.',
-      interfaceLabel: 'Sprache der Oberfläche',
       searchPlaceholder: 'Nach Name oder Code suchen',
       regionLabel: 'Region (optional)',
       regionHint: 'Zum Beispiel BR für brasilianisches Portugiesisch.',
@@ -9381,6 +9196,7 @@ export const translations: Record<Language, Translations> = {
       reviewer: 'Prüfer',
       notifications: 'Benachrichtigungen',
       darkMode: 'Dunkelmodus',
+      accountMenu: 'Profilmenü',
       decreaseFontSize: 'Schriftgr\u00f6\u00dfe verringern',
       increaseFontSize: 'Schriftgr\u00f6\u00dfe vergr\u00f6\u00dfern',
       signOut: 'Abmelden',
@@ -9438,9 +9254,9 @@ export const translations: Record<Language, Translations> = {
       verifySentTo: 'Wir haben einen Best\u00e4tigungslink gesendet an',
       verifyEmailDetail: 'Keine E-Mail erhalten? \u00dcberpr\u00fcfen Sie Ihren Spam-Ordner oder senden Sie sie erneut.',
       verifyEmailLinkSent: 'Wir haben Ihnen einen Best\u00e4tigungslink gesendet. Klicken Sie auf den Link in der E-Mail, um Ihr Konto zu aktivieren.',
-      verifyEmailAutoUpdate: 'Diese Seite wird nach der Best\u00e4tigung automatisch aktualisiert.',
-      verifyEmailChecking: 'Wird \u00fcberpr\u00fcft...',
+      verifyEmailAutoUpdate: 'Wenn Sie den Link in diesem Browser öffnen, aktualisiert sich die Seite von selbst. Auf einem anderen Gerät melden Sie sich danach hier an.',
       verifyEmailAlreadyConfirmed: 'Ich habe bereits best\u00e4tigt, anmelden',
+      sessionExpired: 'Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um dort weiterzumachen, wo Sie waren.',
       verifyEmailConfirmedTitle: 'E-Mail best\u00e4tigt!',
       verifyEmailConfirmedDetail: 'Ihr Konto wurde verifiziert. Weiterleitung zu Home...',
       verifyEmailFailedTitle: 'Best\u00e4tigung fehlgeschlagen',
@@ -9527,7 +9343,6 @@ export const translations: Record<Language, Translations> = {
       createBiography: 'Neue Biografie Erstellen',
       noBiographies: 'Beginnen Sie, Ihre Geschichte zu bewahren',
       noBiographiesSubtitle: 'Erstellen Sie Ihre erste Biografie, um zu beginnen',
-      totalBiographies: 'Gesamte Biografien',
       wordsWritten: 'Geschriebene W\u00f6rter',
       completedSections: 'Abgeschlossene Abschnitte',
       lastUpdated: 'Zuletzt Aktualisiert',
@@ -9542,7 +9357,6 @@ export const translations: Record<Language, Translations> = {
       yourWorkspace: 'Ihr Biografie-Arbeitsbereich',
       yourBiographies: 'Ihre Biografien',
       tryAgain: 'Erneut versuchen',
-      drafts: 'Entw\u00fcrfe',
       status: 'Status',
       visibility: 'Sichtbarkeit',
       progress: 'Fortschritt',
@@ -9567,17 +9381,18 @@ export const translations: Record<Language, Translations> = {
       nextChapterCooldownDays: 'Noch {days} Tage bis zum nächsten Kapitel.',
     },
     biography: {
+      onlyYouCanAccess: 'Nur Sie haben Zugriff',
+      shareWithFamily: 'Wer den Link hat, kann sie ohne Konto lesen',
+      anyoneWithLink: 'Nach der Veröffentlichung steht sie im Katalog und ist für alle lesbar',
       newBiography: 'Neue Biografie',
       biographyTitle: 'Biografietitel',
       titlePlaceholder: 'z.B. Meine Geschichte — den Titel können Sie später ändern',
       selectLanguage: 'Inhaltssprache',
       privacyLevel: 'Datenschutzstufe',
       createButton: 'Biografie Erstellen',
-      creating: 'Erstellen...',
       deleteTitle: 'Biografie L\u00f6schen',
       deleteMessage: 'Sind Sie sicher, dass Sie diese Biografie l\u00f6schen m\u00f6chten? Diese Aktion kann nicht r\u00fcckg\u00e4ngig gemacht werden.',
       deleting: 'L\u00f6schen...',
-      sections: 'Abschnitte',
       todos: 'Aufgaben',
       notes: 'Notizen',
       aiSuggestions: 'KI-Vorschl\u00e4ge',
@@ -9585,14 +9400,8 @@ export const translations: Record<Language, Translations> = {
       shareLink: 'Link Teilen',
       export: 'Exportieren',
       exporting: 'Exportieren...',
-      continueWriting: 'Weiterschreiben',
       untitled: 'Ohne Titel',
-      updated: 'Aktualisiert',
       startDescription: 'Beginnen Sie eine neue Biografie, um eine Lebensgeschichte festzuhalten und zu bewahren.',
-      onlyYouCanAccess: 'Nur Sie haben Zugriff',
-      shareWithFamily: 'Mit verifizierten Familienmitgliedern teilen',
-      anyoneWithLink: 'Jeder mit dem Link kann ansehen',
-      enterTitle: 'Bitte geben Sie einen Titel ein',
       failedToCreate: 'Biografie konnte nicht erstellt werden',
       notFound: 'Biografie nicht gefunden.',
       returnToDashboard: 'Zurück zu Home',
@@ -9608,39 +9417,7 @@ export const translations: Record<Language, Translations> = {
       addAuthorName: 'Autorennamen hinzufügen…',
     },
     writingModeOnboarding: {
-      stepTitle: 'Wie möchten Sie schreiben?',
-      stepSubtitle: 'Wählen Sie, wie Sie Ihre Biografie beginnen möchten. Sie können Ihre Inhalte jederzeit exportieren und erneut importieren.',
-      writeHereTitle: 'In Biography Library schreiben',
-      writeHereDescription: 'Verfassen Sie Ihre Biografie direkt hier. Wir führen Sie durch die Kapitel, oder Sie schreiben frei.',
-      guidedChaptersLabel: 'Führen Sie mich durch die Kapitel',
-      guidedChaptersDescription: 'Strukturierter Ansatz: Kindheit, Familie, Bildung, Karriere und mehr — ein Kapitel nach dem anderen.',
-      freewritingLabel: 'Ich schreibe frei',
-      freewritingDescription: 'Freies Schreiben. Keine feste Struktur. Schreiben oder diktieren Sie in Ihrem eigenen Stil.',
-      importTitle: 'Einen vorhandenen Text importieren',
-      importDescription: 'Sie haben bereits eine geschriebene Biografie oder ein Dokument. Importieren Sie es und nutzen Sie Biography Library als Archiv.',
       continueButton: 'Schreiben beginnen',
-      backButton: 'Zurück',
-    },
-    modeSwitchWarning: {
-      step1Title: 'Warnung: Das Wechseln des Modus löscht Ihre aktuellen Inhalte',
-      step1Message: 'Wenn Sie von {from} zu {to} wechseln, wird der gesamte Text, den Sie in {from} geschrieben haben, dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.',
-      step1Confirm: 'Ich verstehe, weiter',
-      step2Title: 'Exportieren Sie Ihre Inhalte vor dem Wechsel',
-      step2Message: 'Bevor Sie Ihre Inhalte in {from} löschen, empfehlen wir dringend, sie zu exportieren. Sie können sie dann in den neuen Modus reimportieren.',
-      step2ExportButton: 'Inhalte jetzt exportieren (.txt und .docx)',
-      step2SkipButton: 'Ich habe bereits eine Kopie, Export überspringen',
-      step2Exporting: 'Exportieren...',
-      step3Title: '{from}-Inhalte dauerhaft löschen?',
-      step3Message: 'Sie sind dabei, alle Ihre {from}-Inhalte dauerhaft zu löschen. Dies kann nicht wiederhergestellt werden.',
-      step3Checkbox: 'Ich verstehe, dass meine Inhalte gelöscht werden und dies nicht rückgängig gemacht werden kann.',
-      step3Confirm: 'Löschen und Modus wechseln',
-      step3Cancel: 'Inhalte behalten, zurückgehen',
-      step3Deleting: 'Löschen...',
-      fromSections: 'Abschnitte',
-      fromFreeflow: 'freies Schreiben',
-      toSections: 'Abschnitte',
-      toFreeflow: 'freies Schreiben',
-      goBack: 'Zurückgehen',
     },
     exportDialog: {
       title: 'Biografie exportieren',
@@ -9649,29 +9426,16 @@ export const translations: Record<Language, Translations> = {
       pdfPreview: 'PDF-Vorschau',
       previewAction: 'Vorschau',
       previewGenerating: 'Vorschau wird erstellt...',
-      pdfNotice: 'Der PDF-Export ist erst verfügbar, wenn die Biografie abgeschlossen und genehmigt wurde. In der Zwischenzeit können Sie in den Formaten TXT, RTF und DOCX exportieren.',
       formatLabel: 'Exportformat',
-      contentLabel: 'Inhaltsauswahl',
-      allSections: 'Vollständige Biografie (alle Abschnitte)',
-      completedSections: 'Nur abgeschlossene Abschnitte',
-      customSections: 'Bestimmte Abschnitte auswählen',
-      additionalOptions: 'Zusätzliche Optionen',
-      separateFiles: 'In separate Dateien pro Abschnitt aufteilen (.zip-Archiv)',
-      includeNotesTodos: 'Notizen und Erinnerungen einschließen',
       cancel: 'Abbrechen',
       export: 'Exportieren',
       exporting: 'Exportieren...',
-      noSectionsError: 'Keine Abschnitte zum Exportieren.',
       exportError: 'Fehler beim Exportieren. Bitte erneut versuchen.',
       fontLoadError: 'Schriftart nicht verfügbar — Export abgebrochen. Bitte Seite neu laden und erneut versuchen.',
-      pdfFormat: 'PDF - Vollständiges formatiertes Dokument',
       pdfB5Standard: 'PDF B5 (176×250mm)',
       txtFormat: 'TXT - Einfacher Text ohne Formatierung',
-      rtfFormat: 'RTF - Text mit einfacher Formatierung',
       docxFormat: 'DOCX - Word-Dokument',
-      emptySection: '(leer)',
       createdWith: 'Erstellt mit Biography Library',
-      allRightsReserved: '© {year} alle Rechte vorbehalten',
       preface: 'Vorwort',
       epilogue: 'Nachwort',
       acknowledgements: 'Danksagung',
@@ -9690,6 +9454,11 @@ export const translations: Record<Language, Translations> = {
       photoUnavailable: "Ein Foto konnte nicht heruntergeladen werden, deshalb wurde das Buch nicht erstellt. Prüfen Sie die Verbindung und versuchen Sie es erneut. Falls es wieder geschieht, laden Sie das Foto im Bereich Fotos noch einmal hoch.",
       bookPartsUnavailable: "Widmung, Vorwort oder andere Teile des Buches konnten nicht gelesen werden, deshalb wurde das Buch nicht erstellt. Bitte versuchen Sie es erneut.",
       noCoverPhotoWarning: 'Ein Titelfoto ist erforderlich, um das PDF zu erstellen. Lade ein Foto hoch und markiere es als Titelbild im Fotos-Bereich.',
+      coverUnreachable: 'Das Titelfoto lässt sich nicht öffnen. Laden Sie es im Bereich Fotos noch einmal hoch.',
+      missingTitle: 'Die Biografie hat noch keinen Titel. Fügen Sie einen hinzu und versuchen Sie es erneut.',
+      missingAuthor: 'Der Name des Autors fehlt. Fügen Sie ihn hinzu und versuchen Sie es erneut.',
+      missingText: 'Der Text ist noch leer. Schreiben Sie etwas und versuchen Sie es erneut.',
+      recordUnavailable: 'Der Datensatz der Biografie mit Kennung und Rechten konnte nicht gelesen werden, deshalb wurde die Datei nicht erstellt. Bitte versuchen Sie es erneut.',
       pdfDraftNotice: 'Dies ist ein Entwurfs-PDF. Es spiegelt den aktuellen Stand der Biografie wider und ermöglicht es dir, Layout und Inhalt vor der Einreichung zur Überprüfung zu verifizieren.',
       draftIterationNone: 'Noch kein Entwurfs-PDF generiert. Beim Exportieren wird dein erster Entwurf erstellt.',
       pdfLayoutProofNotice: 'Dieses PDF ist ein Layout-Probedruck: Damit prüfst du Layout und Inhalt. Es wird nicht als Überprüfungsentwurf gespeichert und zählt nicht als Durchgang.',
@@ -9698,8 +9467,6 @@ export const translations: Record<Language, Translations> = {
       draftLimitReached: 'Du hast die maximale Anzahl an Entwurfs-PDFs für diese Biografie erreicht. Reiche zur Überprüfung ein, bevor du weitere erstellst.',
       draftPhaseRequiredBeforeDraft:
         'Starte zuerst die PDF-Prüfphase im Editor (PDF-Prüfung starten), bevor du Entwürfe mit Wasserzeichen herunterlädst.',
-      finalDraftConfirmTitle: 'Dritten und letzten Entwurf generieren',
-      finalDraftConfirmDescription: 'Dies ist dein dritter und letzter Entwurf. Nach diesem Export sind keine weiteren Entwurfsrevisionen möglich. Stelle sicher, dass deine Biografie bereit ist, bevor du fortfährst.',
       draftAiReviewTitle: 'Abschlussprüfung vor dem Druck',
       draftAiQuality: 'Qualität: {n}/5',
       draftAiUnavailable: 'Abschlussprüfung nicht verfügbar. Sie können das PDF trotzdem freigeben; die Konformitätsprüfung läuft getrennt.',
@@ -9873,6 +9640,33 @@ export const translations: Record<Language, Translations> = {
       loadTextLostReadOnly:
         'Der gespeicherte Text stimmt nicht mit dem überein, den der Editor wiederhergestellt hat. Nichts ist verloren. Laden Sie die Seite neu; wenn es wieder vorkommt, schreiben Sie an den Support.',
       textLockedForStatus: 'Der Text kann nicht geändert werden, solange sich die Biografie in diesem Zustand befindet.',
+      loadFailed: 'Die Biografie konnte nicht geöffnet werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
+      visibilityUnchanged: 'Die Sichtbarkeit wurde nicht geändert. Bitte erneut versuchen.',
+      statusChanged: 'Der Status der Biografie hat sich inzwischen geändert. Laden Sie die Seite neu.',
+      finalTextMissing: 'Der Endtext fehlt oder ist zu kurz.',
+      finalTextPrepared: 'Endtext vorbereitet. Sie können die PDF-Prüfung starten.',
+      pdfReviewStarted: 'PDF-Prüfung gestartet.',
+      publishedAfterScreening: 'Nach der automatischen Prüfung veröffentlicht.',
+      screeningUnreadable: 'Die Antwort der automatischen Prüfung konnte nicht gelesen werden. Eine manuelle Prüfung wurde eingeleitet.',
+      screeningUnavailable: 'Die automatische Prüfung ist fehlgeschlagen, weil der Dienst vorübergehend nicht verfügbar ist. Eine manuelle Prüfung wurde eingeleitet.',
+      screeningRetryHint: 'Sie können die automatische Prüfung in einigen Minuten wiederholen oder auf die manuelle Prüfung warten.',
+      screeningRetry: 'Prüfung wiederholen',
+      exportLocked: 'Während der Prüfung können Sie die Biografie nicht exportieren.',
+      finalVersionTitle: 'Endfassung',
+      finalVersionPublished: 'Diese Biografie ist veröffentlicht, der Text ist daher gesperrt.',
+      finalVersionHint: 'Dies ist der Endtext. Sie können ihn weiter korrigieren, bis Sie zufrieden sind.',
+      finalVersionBack: 'Zurück zur Bearbeitung',
+      finalVersionPlaceholder: 'Der Endtext erscheint hier…',
+      moderation: {
+        hidden: 'Diese Biografie ist nicht im öffentlichen Katalog.',
+        resubmit: 'Ich bin fertig, zur Prüfung zurücksenden',
+        appeal: 'Einspruch einlegen',
+        sent: 'Gesendet.',
+        reason: 'Grund für den Einspruch',
+        pending: 'Ihr Einspruch wird geprüft.',
+        appealClosed: 'Die Frist für einen Einspruch ist abgelaufen.',
+        sendDocument: 'Senden Sie das verlangte Dokument binnen 14 Tagen an support@biographylibrary.org und geben Sie den Titel der Biografie an.',
+      },
       reopenForNewChapter: 'Für ein neues Kapitel wieder öffnen',
       reopenDialogTitle: 'Biografie wieder öffnen?',
       reopenDialogBody: 'Solange Sie am neuen Kapitel schreiben, ist Ihre Biografie nicht veröffentlicht: Sie verschwindet aus dem öffentlichen Katalog und von ihrer öffentlichen Seite, bis die neue Version die Prüfung besteht und erneut veröffentlicht wird.',
@@ -9908,11 +9702,7 @@ export const translations: Record<Language, Translations> = {
         screeningPendingHint:
           'Die Analyse läuft. Sie können diese Seite schließen: wir schreiben Ihnen, sobald sie fertig ist. Wenn Sie nach zwanzig Minuten nichts gehört haben, öffnen Sie die Seite erneut: dann können Sie die Analyse wiederholen.',
         revisionFlaggedHint:
-          'Einige Passagen wurden markiert. Bearbeiten Sie die hervorgehobenen Abschnitte im Editor und senden Sie erneut zum Screening, wenn Sie bereit sind.',
-        stepChapterOrderTitle: 'Endfassung vorbereiten',
-        stepChapterOrderDesc:
-          'Fassen Sie Ihre Kapitel in chronologischer Reihenfolge zur Endfassung zusammen, die Sie als PDF prüfen.',
-        stepChapterOrderButton: 'Endfassung vorbereiten',
+          'Ein Mensch prüft einige Passagen. Der Text bleibt bis zum Ende der Prüfung gesperrt: Wir benachrichtigen Sie.',
         stepFreeflowPrepareTitle: 'Endtext für PDF vorbereiten',
         stepFreeflowPrepareDesc:
           'Speichern Sie den Text auf der Seite als Endfassung, um PDF-Entwürfe mit Wasserzeichen zu starten.',
@@ -9941,8 +9731,6 @@ export const translations: Record<Language, Translations> = {
         finalPdfFailed: 'Das endgültige PDF konnte nicht erstellt werden. Bitte versuchen Sie es erneut.',
         approveAiSuggestionsHint:
           'Die KI hat in Export Verbesserungen vorgeschlagen. Sie können trotzdem genehmigen, wenn Sie mit diesem Entwurf zufrieden sind.',
-        severity3BlockHint:
-          'Dieser Entwurf enthält kritische Probleme, die von der KI markiert wurden. Prüfen Sie das Feedback und exportieren Sie einen neuen Entwurf, bevor Sie genehmigen.',
         publishedTitle: 'Veröffentlicht',
         publishedDesc: 'Ihre Biografie hat das Screening bestanden. Sie können das finale PDF jederzeit exportieren.',
         draftProgress: 'Entwürfe erstellt: {count}',
@@ -9988,12 +9776,7 @@ export const translations: Record<Language, Translations> = {
     },
     status: {
       biographyCompleted: 'Biografie Abgeschlossen',
-      markedComplete: 'Diese Biografie ist als abgeschlossen markiert',
       draftBiography: 'Biografie-Entwurf',
-      markCompleteWhenFinished: 'Als abgeschlossen markieren, wenn fertig',
-      markComplete: 'Als Abgeschlossen Markieren',
-      markIncomplete: 'Zur Bearbeitung öffnen',
-      sectionCompletedHint: 'Dieser Abschnitt ist als abgeschlossen markiert. Klicken Sie auf «Zur Bearbeitung öffnen», um ihn erneut zu bearbeiten.',
       markAsDraft: 'Als Entwurf Markieren',
       updating: 'Aktualisierung...',
       confirmCompleteTitle: 'Biografie als Abgeschlossen markieren?',
@@ -10109,7 +9892,7 @@ export const translations: Record<Language, Translations> = {
     },
     helpDialog: {
       title: 'Hilfe',
-      description: 'Fragen Sie Echo, oder laden Sie das Plattformhandbuch herunter, um es offline zu lesen oder in einen KI-Assistenten zu laden.',
+      description: 'Laden Sie das Plattformhandbuch herunter, um es offline zu lesen oder in einen KI-Assistenten zu laden.',
       askEcho: 'Echo fragen',
       requestAccess: 'Zugang anfordern',
       downloadManual: 'Handbuch herunterladen',
@@ -10194,6 +9977,7 @@ export const translations: Record<Language, Translations> = {
       resume: 'Fortsetzen',
       writing: 'Ich schreibe Ihre Worte auf',
       writingDetail: 'Einen Moment. Ihre Geschichte ist sicher.',
+      writingLater: 'Das mache ich später',
       yourWords: 'Hier sind Ihre Worte',
       keep: 'Gut so',
       addMore: 'Etwas hinzufügen',
@@ -10235,6 +10019,7 @@ export const translations: Record<Language, Translations> = {
       fixFailed: 'Die Korrektur hat nicht geklappt. Versuchen Sie es erneut.',
       fixLimit: 'Die verfügbaren Korrekturen sind aufgebraucht. Versuchen Sie es morgen wieder.',
       fixTooLong: 'Dieser Text ist zu lang, um ihn mit der Stimme zu korrigieren. Wer Ihnen hilft, kann es in «Schreiben und erzählen» tun.',
+      fixTextGone: 'Der Text, den Sie korrigieren wollten, hat sich inzwischen geändert. Sie hatten gesagt: «{text}»',
       textChanged: 'Dieser Text hat sich inzwischen geändert. Gehen Sie zurück und öffnen Sie das Kapitel erneut.',
       textChangedDraft: 'Der Text hat sich inzwischen geändert. Wenn Sie «Gut so» wählen, werden Ihre Worte als neue Geschichte hinzugefügt.',
       remove: 'Diese Geschichte löschen',
@@ -10296,6 +10081,8 @@ export const translations: Record<Language, Translations> = {
       granted: 'Einwilligung unterschrieben von {name} am {date}.',
       empty: 'Es gibt noch keine Ausschnitte. Sie werden aus Ihren nächsten Aufnahmen entnommen.',
       clip: 'Ausschnitt {n}',
+      listen: 'Anhören',
+      cannotPlay: 'Dieses Gerät kann den Ausschnitt nicht abspielen. Versuchen Sie es mit einem anderen Telefon oder Computer.',
       remove: 'Löschen',
       revoke: 'Einwilligung widerrufen und alle Ausschnitte löschen',
       revokeHint: 'Die Ausschnitte werden sofort gelöscht und können nicht wiederhergestellt werden.',
@@ -10428,6 +10215,11 @@ export const translations: Record<Language, Translations> = {
       zefixLabel: 'Zefix-Eintrag',
       umHeading: 'Jahr der Universellen Erinnerung',
     },
+    notFoundPage: {
+      title: 'Seite nicht gefunden',
+      body: 'Die Adresse ist vielleicht falsch, oder die Seite gibt es nicht mehr.',
+      home: 'Zurück zur Startseite',
+    },
     umId: {
       label: 'Dauerhafte Kennung',
       yearWord: 'Jahr',
@@ -10542,12 +10334,6 @@ export const translations: Record<Language, Translations> = {
         'Von der ersten kannst du jederzeit zur zweiten wechseln. Von der zweiten gibt es keinen Weg zurück, denn wer sie schon kopiert hat, darf sie behalten.',
       upgradeConfirm: 'Ja, für alle öffnen',
     },
-    welcome: {
-      title: 'Willkommen bei Biography Library',
-      subtitle: 'Bitte w\u00e4hlen Sie Ihre bevorzugte Sprache',
-      selectLanguage: 'Sprache W\u00e4hlen',
-      continue: 'Weiter',
-    },
     toast: {
       biographySaved: 'Biografie erfolgreich gespeichert',
       biographyCreated: 'Biografie erfolgreich erstellt',
@@ -10563,26 +10349,9 @@ export const translations: Record<Language, Translations> = {
       goodMorning: 'Guten Morgen',
       goodAfternoon: 'Guten Tag',
       goodEvening: 'Guten Abend',
-      wordsWritten: 'Wörter geschrieben',
-      inSections: 'in {count} Abschnitten',
-      progressComplete: 'fertig',
-      lastActivity: 'Letzte Aktivität',
-      daysAgo: 'vor {count} Tagen',
-      today: 'heute',
-      yesterday: 'gestern',
-      readyWhenYouAre: 'Ich bin da, wenn Sie bereit sind fortzufahren',
-      almostDone: 'Sie sind fast fertig mit {section}! Möchten Sie es beenden?',
       wantToFinish: 'Möchten Sie es beenden?',
-      readyToStart: 'Bereit zu beginnen? Ich führe Sie durch Ihre erste Geschichte.',
       guideFirstStory: 'Ich führe Sie durch Ihre erste Geschichte.',
-      conversationPending: 'Sie haben eine laufende Sitzung. Fortfahren?',
-      continueConversation: 'Fortfahren',
-      continueWriting: 'Dort weitermachen, wo Sie aufgehört haben',
       startNewSection: 'Neuen Abschnitt beginnen',
-      quickSession: 'Schnelle Sitzung (5 Min.)',
-      firstHundredWords: 'Erste 100 Wörter',
-      firstSectionComplete: 'Erster Abschnitt abgeschlossen',
-      biographyComplete: 'Biografie abgeschlossen',
       dailyPrompt: 'Tägliche Anregung',
       of: 'von',
       sections: 'Abschnitte',
@@ -10701,6 +10470,7 @@ export const translations: Record<Language, Translations> = {
       loading: 'Laden...',
       fileTooLarge: 'Datei zu groß. Maximale Größe: 5 MB',
       pdfTooLarge: 'Das PDF ist zu groß. Maximale Größe: 30 MB',
+      pdfTooManyPages: 'Das PDF hat zu viele Seiten. Erlaubt sind höchstens 1000.',
       pdfPhoto: 'Dieses PDF ist ein Foto der Seiten: der Text lässt sich nicht auswählen. Es braucht die Word-Datei oder ein PDF, dessen Text sich kopieren lässt. Handschrift und Scans werden nicht gelesen.',
       pdfOneAtATime: 'Importieren Sie jeweils nur ein PDF.',
       keepCoverQuestion: 'Möchten Sie das Originalcover behalten?',
@@ -10897,6 +10667,7 @@ export const translations: Record<Language, Translations> = {
       usersSupporterRemove: 'Markierung entfernen',
       usersSupporter: 'Unterstützt den Verein',
       bioActionExtendDeadline: '6 weitere Monate gewähren',
+      bioActionReopenRevision: '30 weitere Tage für die Überarbeitung gewähren',
       bioDueDate: 'Abzuschliessen bis',
       moderationTitle: 'Moderation',
       moderationSubtitle: 'Nutzer-Meldungen und gemeldete Inhalte — f\u00fcr KI-Autorenpr\u00fcfung siehe Pr\u00fcfung',
@@ -10910,6 +10681,7 @@ export const translations: Record<Language, Translations> = {
       emailReportSuccess: 'Vorgang geöffnet',
       emailReportError: 'Der Vorgang konnte nicht geöffnet werden',
       moderationUnassignedBadge: 'nicht zugewiesen',
+      moderationAppealsBadge: 'offene Einsprüche',
       filterStatus: 'Status',
       filterType: 'Typ',
       filterSort: 'Sortieren',
@@ -10918,6 +10690,7 @@ export const translations: Record<Language, Translations> = {
       statusAssigned: 'Zugewiesen',
       statusInReview: 'In Prüfung',
       statusDecided: 'Entschieden',
+      appealPending: 'Einspruch offen',
       sortNewest: 'Neueste zuerst',
       sortOldest: 'Älteste zuerst',
       typeLevel1: 'Stufe 1 – Gesperrt',
@@ -10966,6 +10739,16 @@ export const translations: Record<Language, Translations> = {
       reportLockedByOther: 'Diese Meldung wird von {name} bearbeitet.',
       reportLockedByOtherFallback: 'einem anderen Moderator',
       moderationConflictError: 'Ein anderer Moderator hat während Ihrer Prüfung eine Entscheidung abgegeben. Bitte laden Sie die Seite neu.',
+      moderationDecision: 'Entscheidung',
+      moderationDecisions: {
+        publish: 'Veröffentlicht',
+        publish_warning: 'Mit Hinweis veröffentlicht',
+        request_edit: 'Änderungen verlangt',
+        removed: 'Entfernt',
+        no_action: 'Keine Maßnahme',
+      },
+      moderationFrozen: 'Nicht veröffentlicht: Die Biografie ist eingefroren. Tauen Sie sie zuerst in der Biografienliste auf.',
+      moderationOriginalNotPublished: 'Nicht veröffentlicht: Dies ist eine Übersetzung, und das Original ist nicht veröffentlicht.',
       moderationActionError: 'Moderationsaktion konnte nicht abgeschlossen werden.',
       moderationReaderReportHint: 'Lesermeldungen depublizieren die Biografie nicht. Sie bleibt sichtbar, bis Sie sie einfrieren oder entfernen.',
       dismissReportKeepPublished: 'Meldung abweisen (veröffentlicht lassen)',
@@ -11005,10 +10788,6 @@ export const translations: Record<Language, Translations> = {
       saveNotes: 'Notizen speichern',
       savingNotes: 'Wird gespeichert…',
       notesSaved: 'Notizen gespeichert',
-      notifyPublished: 'Ihre Biografie wurde geprüft und veröffentlicht.',
-      notifyPublishedWarning: 'Ihre Biografie wurde veröffentlicht. Bitte lesen Sie unsere Inhaltsrichtlinien.',
-      notifyReturned: 'Ihre Biografie wurde zur Überarbeitung zurückgegeben.',
-      notifyRemoved: 'Ihre Biografie wurde wegen Verstoßes gegen unsere Inhaltsrichtlinien entfernt.',
       assignedToYou: 'Ihnen zugewiesen',
       assignedToOther: 'Einem anderen Prüfer zugewiesen',
       usersTitle: 'Benutzerverwaltung',
@@ -11055,6 +10834,8 @@ export const translations: Record<Language, Translations> = {
       usersGrantConfirmDetail:
         '{count} Personen können sich anmelden und schreiben. Jede erhält eine E-Mail. Bereits aktive Konten werden übersprungen.',
       usersToastGranted: 'Zugang gewährt: {granted}. Übersprungen (bereits aktiv): {skippedActive}.',
+      usersToastGrantFailed: 'Wegen eines Fehlers nicht gewährt: {failed}. Bitte erneut versuchen.',
+      usersToastGrantEmailFailed: '{count} haben Zugang, aber die E-Mail wurde nicht gesendet.',
       usersGrantNoneSelected: 'Wählen Sie mindestens ein Wartelisten-Konto.',
       usersSuspend: 'Sperren',
       usersReinstate: 'Wiederherstellen',
@@ -11113,20 +10894,22 @@ export const translations: Record<Language, Translations> = {
       reviewAiReason: 'KI-Begründung',
       aiStatsPageTitle: 'KI-Nutzungsstatistiken',
       aiStatsPageSubtitle: 'KI-Funktionsnutzung aller Benutzer überwachen',
-      aiStatsDataNote: 'Hinweis: Nutzungsdaten werden 30 Tage lang aufbewahrt.',
+      aiStatsDataNote: 'Jeder Aufruf eines Modells zählt, auch fehlgeschlagene Versuche. Die Tage sind in UTC (koordinierte Weltzeit).',
       aiStatsFilterToday: 'Heute',
       aiStatsFilterLast7: 'Letzte 7 Tage',
       aiStatsFilterLast30: 'Letzte 30 Tage',
       aiStatsFilterAllTime: 'Gesamte Zeit',
       aiStatsTotalRequests: 'Gesamt KI-Anfragen',
       aiStatsUniqueUsers: 'Eindeutige Benutzer',
-      aiStatsMostUsedAction: 'Meistgenutzte Aktion',
-      aiStatsAvgPerUser: 'Ø Anfragen / Benutzer',
+      aiStatsTokens: 'Tokens',
+      aiStatsErrors: 'Fehler',
+      aiStatsErrorsHigh: 'Viele Fehler: {items}. Prüfen Sie die Modellnamen und das Konto beim Anbieter.',
       aiStatsSection1: 'Zusammenfassung',
-      aiStatsSection2: 'Nutzung nach Aktionstyp',
+      aiStatsSection2: 'Nutzung nach Funktion und Modell',
       aiStatsSection3: 'Top-Nutzer nach KI-Nutzung',
       aiStatsSection4: 'Tägliche Nutzung (letzte 14 Tage)',
-      aiStatsColAction: 'Aktion',
+      aiStatsColAction: 'Funktion',
+      aiStatsColModel: 'Modell',
       aiStatsColCount: 'Anfragen',
       aiStatsColName: 'Name',
       aiStatsColEmail: 'E-Mail',
@@ -11136,7 +10919,6 @@ export const translations: Record<Language, Translations> = {
       aiStatsColUniqueUsers: 'Eindeutige Benutzer',
       aiStatsNoData: 'Keine Daten für diesen Zeitraum.',
       aiStatsLoadError: 'KI-Statistiken konnten nicht geladen werden.',
-      aiStatsNever: 'Nie',
       statTotalUsers: 'Gesamtbenutzer',
       statNewThisWeek: 'Neu diese Woche',
       statActiveThisMonth: 'Aktiv diesen Monat',
@@ -11161,7 +10943,7 @@ export const translations: Record<Language, Translations> = {
       guardRedirectingIn: 'Weiterleitung in {seconds}s…',
       overviewPeriodLast7Days: 'Letzte 7 Tage',
       overviewPeriodLast30Days: 'Letzte 30 Tage',
-      overviewParseErrorBanner: '{count} {count, plural, one {Biografie} other {Biografien}} in den letzten 7 Tagen wurden wegen eines Parse-Fehlers ohne KI-Prüfung veröffentlicht. Manuelle Prüfung kann erforderlich sein.',
+      overviewParseErrorBanner: 'Biografien, die nach einer nicht lesbaren automatischen Prüfung veröffentlicht wurden, letzte 7 Tage: {count}',
       overviewKbDriftBanner:
         'Echo hat Knowledge-Base-Version {indexed}, das bereitgestellte Handbuch ist {build}. Seed erneut ausführen, damit die Antworten passen.',
       overviewKbSeedAction: 'Echo-Knowledge neu laden',
@@ -11255,6 +11037,8 @@ export const translations: Record<Language, Translations> = {
       bioFilterSort: 'Sortieren',
       bioFilterAll: 'Alle',
       bioStatusDraft: 'Entwurf',
+      bioStatusSectionsComplete: 'Abschnitte vollständig',
+      bioStatusFinalVersion: 'Endfassung',
       bioStatusPublished: 'Veröffentlicht',
       bioStatusUnderReview: 'In Prüfung',
       bioStatusPdfDraft: 'PDF-Entwurf',
@@ -11264,6 +11048,7 @@ export const translations: Record<Language, Translations> = {
       bioStatusRevisionRequested: 'Überarbeitung angefordert',
       bioStatusRevisionPendingReview: 'Überarbeitung in Prüfung',
       bioStatusRevisionOverdue: 'Überarbeitung überfällig',
+      bioScreeningUnreadable: 'Automatische Prüfung nicht lesbar',
       bioTypeAll: 'Alle Typen',
       bioTypeAutobiography: 'Autobiografie',
       bioTypeDeceased: 'Verstorben',
@@ -11320,10 +11105,6 @@ export const translations: Record<Language, Translations> = {
       bioActionRestoreDetail: 'Die Biografie wird als Entwurf wiederhergestellt und der Autor kann sie überprüfen.',
       bioActionConfirm: 'Bestätigen',
       bioActionCancel: 'Abbrechen',
-      bioNotifyForcePublished: 'Ihre Biografie wurde von einem Administrator veröffentlicht.',
-      bioNotifySetDraft: 'Ihre Biografie wurde von einem Administrator als Entwurf zurückgesetzt.',
-      bioNotifyRemoved: 'Ihre Biografie wurde von einem Administrator entfernt.',
-      bioNotifyRestored: 'Ihre Biografie wurde wiederhergestellt. Sie können sie überprüfen und erneut veröffentlichen.',
       bioActionSuccess: 'Aktion erfolgreich abgeschlossen.',
       bioActionError: 'Aktion konnte nicht abgeschlossen werden.',
       bioActionFreeze: 'Biografie einfrieren',
@@ -11332,8 +11113,6 @@ export const translations: Record<Language, Translations> = {
       bioActionFreezeDetail: 'Die Biografie wird für den Autor schreibgeschützt. Der Autor wird benachrichtigt. Diese Aktion kann rückgängig gemacht werden.',
       bioActionUnfreezeConfirm: 'Diese Biografie auftauen?',
       bioActionUnfreezeDetail: 'Der Autor erhält wieder vollen Bearbeitungszugang. Der Autor wird benachrichtigt.',
-      bioNotifyFrozen: 'Ihre Biografie wurde von einem Administrator eingefroren und ist jetzt schreibgeschützt.',
-      bioNotifyUnfrozen: 'Ihre Biografie wurde von einem Administrator aufgetaut. Sie können sie wieder bearbeiten.',
       bioStatusFrozen: 'Eingefroren',
     },
     publicBiographies: {
@@ -11392,6 +11171,7 @@ export const translations: Record<Language, Translations> = {
       title: 'Etwas ist schiefgelaufen',
       description: 'Ein unerwarteter Fehler ist aufgetreten. Ihre Arbeit wurde automatisch gespeichert.',
       tryAgain: 'Erneut versuchen',
+      appUpdated: 'Die App wurde inzwischen aktualisiert. Laden Sie die Seite neu und versuchen Sie es erneut.',
       goToDashboard: 'Zu Home',
     },
     settings: {
@@ -11421,6 +11201,7 @@ export const translations: Record<Language, Translations> = {
       accountModelInfo:
         'Jedes Konto verwaltet nur eine Biografie (Autobiografie oder Gedenkbuch — wählen Sie sorgfältig). Für ein weiteres Projekt später erstellen Sie ein separates Konto mit anderer E-Mail. Andere Angehörige können ihre eigene Perspektive auf dieselbe Person mit eigenen Konten schreiben. Sobald das Original veröffentlicht ist, können Sie Übersetzungen als Ausgaben hinzufügen: Ein weiteres Konto ist dafür nicht nötig.',
       legalSubtitle: 'Bitte lesen und bestätigen Sie jede Erklärung, um fortzufahren.',
+      declarationRequired: 'Zuerst brauchen wir Ihre Erklärung für diese Biografie. Bestätigen Sie sie hier und fahren Sie dann fort.',
       pathTitle: 'Wie möchten Sie arbeiten?',
       pathSubtitle: 'Wählen Sie Ihren Startweg. Sie können den Ansatz später ändern.',
       pathHint: 'Danach erhalten Sie eine kurze geführte Tour im Editor in Ihrer Sprache.',
@@ -11509,19 +11290,16 @@ export const translations: Record<Language, Translations> = {
         'Öffnen Sie dies, um den Namen, Geburt und Tod, die Lebensorte und die Menschen in diesem Leben festzuhalten. Das ist nicht der Text der Geschichte: es bleibt bei der Akte.',
     },
     echo: {
+      statusListening: 'Ich höre zu…',
+      statusSpeaking: 'Ich spreche…',
+      statusThinking: 'Ich denke nach…',
       hubEmpty: 'Hallo! Ich bin Echo. Ich begleite Sie bei Ihrer Biografie — per Sprache oder Text.',
       resumeBiography: 'Fortsetzen: {title}',
       resumeButton: 'Biografie fortsetzen',
       newGuided: 'Erzählen Sie mit Echo, Ihrer persönlichen KI, die Sie Schritt für Schritt begleitet.',
       newImport: 'Ich habe bereits Text zum Importieren',
       newPublishOnly: 'Vorhandenen Text zur Veröffentlichung vorbereiten',
-      myBiographies: 'Meine Biografien',
-      pickBiography: 'Biografie wählen',
-      untitledBiography: 'Ohne Titel',
       inputPlaceholder: 'Tippen oder Mikrofon nutzen…',
-      statusListening: 'Ich höre zu…',
-      statusSpeaking: 'Ich spreche…',
-      statusThinking: 'Ich denke nach…',
       statusFormulatingReply: 'Ich lese, was du geschrieben hast…',
       statusWelcome: 'Tippen oder Mikrofon — ich begleite Sie',
       statusReady: 'Bereit für Ihre nächste Frage',
@@ -11548,8 +11326,8 @@ export const translations: Record<Language, Translations> = {
       goToSettings: 'Zu den Einstellungen',
       errorRateLimitBurst: 'Zu viele Anfragen in kurzer Zeit. Bitte kurz warten und erneut versuchen.',
       errorRateLimitDaily: 'Sie haben das Tageslimit für Echo erreicht. Es wird um Mitternacht UTC zurückgesetzt.',
+      errorAccountNotActive: 'Ihr Konto ist nicht aktiv, daher sind die KI-Funktionen zurzeit nicht verfügbar.',
       errorNotAvailableForEdition: 'Echo ist in einer Übersetzungsausgabe nicht verfügbar.',
-      openEcho: 'Echo fragen',
       assistantBar: 'Echo — dein Schreibassistent',
       panelEnlarge: 'Vergrössern',
       panelReduce: 'Verkleinern',
@@ -11558,12 +11336,7 @@ export const translations: Record<Language, Translations> = {
       closeEcho: 'Schließen',
       aiToolsMenu: 'KI-Werkzeuge',
       changePath: 'Schreibweg wechseln',
-      changePathTitle: 'Schreibweg ändern',
-      changePathDescription: 'Ihr Inhalt bleibt erhalten. Sie können vorher exportieren.',
-      exportBeforeChange: 'Zuerst Kopie exportieren',
-      confirmPathChange: 'Konvertieren und fortfahren',
       onboardingWelcome: 'Willkommen bei Biography Library. Ich bin Echo — legen wir los.',
-      pathChanged: 'Schreibweg aktualisiert.',
       concentrationMode: 'Konzentrationsmodus',
       exitConcentration: 'Konzentrationsmodus beenden',
       consultEcho: 'Echo',
@@ -11576,6 +11349,7 @@ export const translations: Record<Language, Translations> = {
       recordingLimitReached: 'Das Limit von {minutes} Minuten ist erreicht: Ihre Aufnahme wurde gesendet.',
       voiceRetryTranscription: 'Transkription wiederholen',
       voiceErrorPermission: 'Zugriff auf das Mikrofon verweigert. Erlauben Sie das Mikrofon in den Browsereinstellungen und laden Sie die Seite neu.',
+      voiceErrorMicrophone: 'Das Mikrofon ist nicht gestartet. Schließen Sie andere Apps, die es verwenden, und versuchen Sie es erneut.',
       voiceErrorEmpty: 'Keine Sprache erkannt. Bitte versuchen Sie es erneut.',
       voiceErrorNetwork: 'Verbindungsproblem bei der Transkription. Die Aufnahme bleibt erhalten: Tippen Sie auf Wiederholen.',
       voiceErrorServer: 'Transkription fehlgeschlagen. Die Aufnahme bleibt erhalten: Tippen Sie auf Wiederholen.',
@@ -11585,16 +11359,14 @@ export const translations: Record<Language, Translations> = {
       voiceErrorLimitDaily: 'Sie haben das Limit für Sprachaufnahmen innerhalb von 24 Stunden erreicht. Sie können mit der Tastatur weiterschreiben und die Stimme später wieder nutzen.',
       savedRecordingTitle: 'Ihre Erzählung ist gesichert',
       savedRecordingDetail: 'Aufgenommen am {when}, Dauer {length}. Sie liegt auf diesem Gerät und muss noch in Text umgewandelt werden.',
+      savedImportDetail: '«{name}», Dauer {length}, ausgewählt am {when}. Die Aufnahme liegt auf diesem Gerät und muss noch in Text umgewandelt werden.',
       savedRecordingDelete: 'Löschen',
       savedRecordingDeleteConfirm: 'Diese Aufnahme löschen? Sie lässt sich nicht wiederherstellen.',
       savedRecordingKeep: 'Behalten',
       muteVoice: 'Echo-Stimme stummschalten',
       unmuteVoice: 'Echo-Stimme aktivieren',
       speakingBanner: 'Echo liest vor…',
-      activeSectionContext: 'Sie arbeiten an: {section}',
-      sectionSwitchPrefix: '[Aktiver Abschnitt: «{section}»]',
       icebreakerHint: 'Sie können zum Beispiel fragen:',
-      icebreakerDefaultSection: 'dieses Kapitel',
       insertDraftPrompt: 'Diesen Text in den Editor einfügen?',
       insertDraftConfirm: 'In den Editor einfügen',
       insertDraftDismiss: 'Später',
@@ -11605,7 +11377,6 @@ export const translations: Record<Language, Translations> = {
       insertDraftShowPreview: 'Vollständige Vorschau anzeigen',
       insertDraftHidePreview: 'Vorschau einklappen',
       insertDraftReady: 'Entwurf bereit',
-      insertDraftSectionMismatch: 'Wird eingefügt in: {section} (nicht das aktuell angezeigte Kapitel).',
       insertDraftSuccessTitle: 'Text eingefügt',
       insertDraftSuccessBody: 'Der Entwurf wurde dem Editor hinzugefügt. Sie können ihn jederzeit überarbeiten.',
       insertDraftOpenEditor: 'Editor öffnen',

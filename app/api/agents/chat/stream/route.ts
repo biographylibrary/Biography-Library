@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import {
   authenticateAgentRequest,
   parseAgentChatBody,
@@ -6,121 +6,78 @@ import {
   sseEncode,
   type PreparedTurnResult,
 } from '@/lib/agents/agent-chat-handler';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import { appendMessage } from '@/lib/agents/thread-service';
 import { runStreamingAgentTurn } from '@/lib/agents/run-agent-turn';
 
 export const runtime = 'nodejs';
 
+/** Gli errori escono come codici: il testo nella lingua dell'autore lo mette l'interfaccia. */
 export async function POST(req: NextRequest) {
   const auth = await authenticateAgentRequest(req);
   if (!auth.ok) {
-    return new Response(JSON.stringify({ error: auth.error }), {
-      status: auth.status,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   let payload;
   try {
     payload = await parseAgentChatBody(req);
   } catch {
-    return new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
   if ('error' in payload) {
-    return new Response(JSON.stringify({ error: payload.error }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return NextResponse.json({ error: payload.error }, { status: 400 });
   }
 
-  let turnResult: PreparedTurnResult;
+  let prepared: PreparedTurnResult;
   try {
-    turnResult = await prepareAgentTurn(auth.userId, payload);
+    prepared = await prepareAgentTurn(auth, payload);
   } catch (err) {
     console.error('[agents/chat/stream] prepareAgentTurn failed:', err);
-    return new Response(
-      JSON.stringify({
-        error: 'server_error',
-        message:
-          'Echo could not start a conversation. Check server logs and Supabase agent tables.',
-      }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
+    return NextResponse.json({ error: 'server_error' }, { status: 500 });
   }
-  if (!turnResult.ok) {
-    return new Response(
-      JSON.stringify({
-        error: turnResult.error,
-        message: turnResult.message,
-        period: turnResult.period,
-        resetsAt: turnResult.resetsAt,
-      }),
-      { status: turnResult.status, headers: { 'Content-Type': 'application/json' } }
-    );
+  if (!prepared.ok) {
+    const { error, message, period, resetsAt, status } = prepared;
+    return NextResponse.json({ error, message, period, resetsAt }, { status });
   }
 
-  const prepared = turnResult;
-
+  const turn = prepared;
   const serviceClient = buildServiceClient();
-  let threadId = prepared.threadId;
   try {
-    await appendMessage(serviceClient, threadId, {
+    await appendMessage(serviceClient, turn.threadId, {
       role: 'user',
-      content: prepared.userMessage,
+      content: turn.userMessage,
       tool_calls: null,
     });
   } catch (err) {
     console.error('[agents/chat/stream] appendMessage failed:', err);
-    return new Response(
-      JSON.stringify({
-        error: 'thread_error',
-        message: 'Could not save message. If Echo was just deployed, apply Supabase migration 20260623120000_echo_agent_type.sql.',
-      }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
+    return NextResponse.json({ error: 'thread_error' }, { status: 500 });
   }
 
+  // Se l'autore chiude la pagina la risposta si completa lo stesso: la ritrova nella conversazione.
+  let listening = true;
   const stream = new ReadableStream({
     async start(controller) {
       const encoder = new TextEncoder();
       const send = (event: string, data: unknown) => {
-        controller.enqueue(encoder.encode(sseEncode(event, data)));
+        if (listening) controller.enqueue(encoder.encode(sseEncode(event, data)));
       };
 
       try {
-        send('thread', { threadId: prepared.threadId });
-        if (prepared.kbSources?.length) {
-          send('kb_sources', { sources: prepared.kbSources });
+        send('thread', { threadId: turn.threadId });
+        if (turn.kbSources.length) {
+          send('kb_sources', { sources: turn.kbSources });
         }
-        await runStreamingAgentTurn(
-          {
-            threadId: prepared.threadId,
-            history: prepared.history,
-            userMessage: prepared.userMessage,
-            systemPrompt: prepared.systemPrompt,
-            role: prepared.role,
-            agentType: prepared.agentType,
-            tools: prepared.tools,
-            biographyId: prepared.biographyId,
-            userId: prepared.userId,
-            locale: prepared.locale,
-            echoPage: prepared.echoPage,
-            biographyMode: prepared.biographyMode,
-          },
-          serviceClient,
-          send
-        );
+        await runStreamingAgentTurn(turn, serviceClient, send);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Stream failed';
         console.error('[agents/chat/stream]', err);
-        send('error', { message: msg.slice(0, 300) });
+        send('error', { message: 'reply_failed' });
       } finally {
-        controller.close();
+        if (listening) controller.close();
       }
+    },
+    cancel() {
+      listening = false;
     },
   });
 

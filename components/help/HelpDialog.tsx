@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { CircleHelp, Download, MessageCircle } from 'lucide-react';
 import {
   Dialog,
@@ -12,24 +13,87 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useAuth } from '@/lib/auth-context';
+import { supabase } from '@/lib/supabase';
+import { isStaffRole } from '@/lib/waitlist';
+import { isFinalVersionSourceStatus, type BiographyPublicationStatus } from '@/lib/publication-state';
+import { OPEN_ECHO_PANEL_EVENT } from '@/lib/onboarding/tour-mobile';
 import { MANUAL_META } from '@/lib/help/manual-meta.generated';
+
+const ECHO_PANEL = '[data-tour-id="echo-panel"]';
+const ECHO_INPUT = '[data-tour-id="echo-input"]';
+
+/**
+ * Il pannello di Echo accompagna solo la scrittura: con il testo definitivo l'editor mostra un'altra
+ * schermata (`showFinalVersionEditorLayout`), dove Echo non c'è.
+ */
+const editorHasEcho = (status: BiographyPublicationStatus) =>
+  !isFinalVersionSourceStatus(status) && status !== 'under_review' && status !== 'removed';
 
 type HelpDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** When true, show Ask Echo; when false, show Request access. */
   isAuthenticated?: boolean;
-  /** Called when the authenticated user chooses Ask Echo (e.g. scroll to panel). */
-  onAskEcho?: () => void;
 };
+
+/** Compare solo se porta davvero a Echo: accesso concesso, funzioni IA accese e un pannello da aprire. */
+function AskEchoButton({ onAsk }: { onAsk: (panelHere: boolean) => void }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { user, role, accountStatus } = useAuth();
+  const userId = user?.id;
+  const waiting = accountStatus === 'waitlist' && !isStaffRole(role);
+  const [reachable, setReachable] = useState(false);
+
+  useEffect(() => {
+    if (!userId || waiting) return;
+    let cancelled = false;
+    void Promise.all([
+      supabase.from('profiles').select('ai_features_enabled').eq('id', userId).maybeSingle(),
+      // La stessa biografia che apre /workspace.
+      supabase
+        .from('biographies')
+        .select('status')
+        .eq('user_id', userId)
+        .is('translation_of', null)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]).then(([profile, latest]) => {
+      if (cancelled || profile.data?.ai_features_enabled !== true) return;
+      const panelHere = document.querySelector(ECHO_PANEL) !== null;
+      setReachable(panelHere || (latest.data != null && editorHasEcho(latest.data.status)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, waiting]);
+
+  const ask = () => {
+    const panelHere = document.querySelector(ECHO_PANEL) !== null;
+    if (panelHere) window.dispatchEvent(new Event(OPEN_ECHO_PANEL_EVENT));
+    // Fuori dall'editor Echo non c'è: si apre l'ultima biografia, dove il pannello è già aperto.
+    else router.push('/workspace');
+    onAsk(panelHere);
+  };
+
+  if (!reachable || waiting) return null;
+  return (
+    <Button type="button" className="w-full min-h-11" onClick={ask}>
+      <MessageCircle className="h-4 w-4 mr-2" aria-hidden />
+      {t.helpDialog.askEcho}
+    </Button>
+  );
+}
 
 export function HelpDialog({
   open,
   onOpenChange,
   isAuthenticated = false,
-  onAskEcho,
 }: HelpDialogProps) {
   const { t, language } = useTranslation();
+  const echoRequested = useRef(false);
 
   const manualLocale = useMemo(() => {
     const lang = language as keyof typeof MANUAL_META.languages;
@@ -48,25 +112,27 @@ export function HelpDialog({
     .replace('{version}', MANUAL_META.version)
     .replace('{date}', MANUAL_META.date);
 
-  const handleAskEcho = () => {
+  const handleAskEcho = (panelHere: boolean) => {
+    echoRequested.current = panelHere;
     onOpenChange(false);
-    if (onAskEcho) {
-      onAskEcho();
-      return;
-    }
-    const panel = document.querySelector('[data-tour-id="echo-panel"]');
-    const input = document.querySelector('[data-tour-id="echo-input"]') as HTMLElement | null;
-    if (panel) {
-      panel.scrollIntoView({ behavior: 'smooth', block: 'end' });
-      input?.focus();
-      return;
-    }
-    window.location.href = '/echo';
+  };
+
+  // Alla chiusura la finestra riporterebbe il fuoco sul pulsante Aiuto: qui va al campo di Echo.
+  const handleCloseAutoFocus = (event: Event) => {
+    if (!echoRequested.current) return;
+    echoRequested.current = false;
+    event.preventDefault();
+    document.querySelector(ECHO_PANEL)?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    document.querySelector<HTMLElement>(ECHO_INPUT)?.focus();
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        closeLabel={t.common.close}
+        onCloseAutoFocus={handleCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CircleHelp className="h-5 w-5" aria-hidden />
@@ -77,10 +143,7 @@ export function HelpDialog({
 
         <div className="space-y-3 pt-1">
           {isAuthenticated ? (
-            <Button type="button" className="w-full" onClick={handleAskEcho}>
-              <MessageCircle className="h-4 w-4 mr-2" aria-hidden />
-              {t.helpDialog.askEcho}
-            </Button>
+            <AskEchoButton onAsk={handleAskEcho} />
           ) : (
             <Button type="button" variant="outline" className="w-full" asChild>
               <Link href="/" onClick={() => onOpenChange(false)}>

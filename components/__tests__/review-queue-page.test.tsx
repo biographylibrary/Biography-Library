@@ -12,12 +12,19 @@ vi.mock('@/lib/i18n/i18n-context', () => ({ useTranslation: () => ({ t, language
 const user = { id: 'rev' };
 vi.mock('@/lib/auth-context', () => ({ useAuth: () => ({ user, role: state.role }) }));
 vi.mock('@/lib/auth-token', () => ({ fetchWithAgentAuth: (...a: unknown[]) => (state.fetch as (...x: unknown[]) => unknown)(...a) }));
-vi.mock('@/lib/client/send-author-email', () => ({ sendAuthorEmailFromClient: vi.fn(async () => true) }));
 vi.mock('@/lib/admin/biography-actions-client', () => ({
-  AdminBiographyActionError: class extends Error {},
+  AdminBiographyActionError: class extends Error {
+    constructor(message: string, readonly code: string | null) {
+      super(message);
+    }
+  },
   runAdminBiographyAction: (...a: unknown[]) => (state.action as (...x: unknown[]) => unknown)(...a),
 }));
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn() } }));
+
+import { AdminBiographyActionError } from '@/lib/admin/biography-actions-client';
 import AdminReviewPage from '@/app/admin/review/page';
 
 const bio = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -34,14 +41,20 @@ function open(biographies: Record<string, unknown>[], reports: Record<string, un
   state.role = role;
   state.db = createFakeDb({
     biographies, moderation_reports: reports, reviewer_languages: [],
-    profiles: [{ id: 'rev', name: 'Giulia', language: 'it' }],
+    profiles: [{ id: 'rev', language: 'it' }],
   });
   return render(<AdminReviewPage />);
 }
 
 beforeEach(() => {
-  action.mockReset().mockResolvedValue(undefined);
-  fetchMock.mockReset();
+  action.mockReset().mockResolvedValue({ notified: true });
+  toastError.mockReset();
+  // I nomi arrivano dal server: un revisore non legge i profili degli altri.
+  fetchMock.mockReset().mockImplementation(async (url: string) =>
+    url === '/api/admin/people'
+      ? new Response(JSON.stringify({ people: [{ id: 'rev', name: 'Giulia', email: null }] }))
+      : new Response('{"jobId":"j"}', { status: 202 })
+  );
   state.action = action;
   state.fetch = fetchMock;
 });
@@ -102,9 +115,46 @@ describe('coda di revisione', () => {
   });
 
   it('ripete il controllo automatico', async () => {
-    fetchMock.mockResolvedValue(new Response('{"jobId":"j"}', { status: 202 }));
     open([bio('a')], [report('r', 'a', { cause: 'check_failed' })]);
     fireEvent.click(await screen.findByText(t.admin.reviewRetry));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/review/submit', expect.objectContaining({ body: '{"biographyId":"a"}' })));
+  });
+
+  it('rifiuta mandando motivo e passaggi al server, senza scrivere dal browser', async () => {
+    open([bio('a')], [
+      report('r', 'a', { flagged_passages: [{ text: 'frase', section_key: 'freeflow', reason: 'Dati di un minore', level: 3 }] }),
+    ]);
+    fireEvent.click(await screen.findByLabelText(t.admin.reviewExpand));
+    fireEvent.click(screen.getByText(t.admin.reviewRejectPassage));
+    fireEvent.click(screen.getByText(t.admin.reviewReject));
+    fireEvent.change(screen.getByLabelText(t.admin.reviewReasonLabel), { target: { value: 'Togli il cognome del vicino' } });
+    fireEvent.click(screen.getByText(t.admin.reviewConfirmReject));
+    await waitFor(() =>
+      expect(action).toHaveBeenCalledWith('a', 'reject', {
+        note: 'Togli il cognome del vicino',
+        rejectedPassages: [{ section_key: 'freeflow', ai_reason: 'Dati di un minore' }],
+      })
+    );
+    await waitFor(() => expect(screen.queryByText('Vita a')).toBeNull());
+    expect((state.db as FakeDb).log.filter((l) => l.table === 'moderation_reports')).toEqual([]);
+  });
+
+  it('una biografia congelata si riconosce, e il rifiuto del server ne spiega il motivo', async () => {
+    action.mockImplementation(async (_id: string, name: string) => {
+      if (name === 'approve') throw new AdminBiographyActionError('frozen', 'frozen');
+      return { notified: true };
+    });
+    open([bio('a', { is_frozen: true })], [report('r', 'a', { cause: 'check_failed' })]);
+    expect(await screen.findByText(t.admin.bioStatusFrozen)).toBeTruthy();
+    fireEvent.click(screen.getByText(t.admin.reviewApprove));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(t.admin.moderationFrozen));
+    expect(screen.getByText('Vita a')).toBeTruthy();
+  });
+
+  it('se l’email all’autore non parte, lo dice', async () => {
+    action.mockResolvedValue({ notified: false });
+    open([bio('a')], [report('r', 'a', { cause: 'check_failed' })]);
+    fireEvent.click(await screen.findByText(t.admin.reviewApprove));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(t.admin.reviewNotifyError));
   });
 });

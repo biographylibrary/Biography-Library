@@ -180,18 +180,11 @@
     --chart-5: 0 0% 7%;
     --radius: 0.75rem;
 
-    --bg-main: #EDEBE7;
+    --bg-main: #ECE9E4;
     --bg-surface: #FDFBF7;
     --text-primary: #121212;
     --text-secondary: #616161;
-    --btn-primary-bg: #EDEBE7;
-    --btn-primary-border: #121212;
-    --btn-hover: #C8DFBE;
     --border-global: hsl(var(--border));
-    --error: #944454;
-    --status-info: #C4DAEB;
-    --status-warning: #EDE4B9;
-    --status-success: #C8DFBE;
 
     /* FAB offset above site footer (mobile); desktop uses md breakpoint override */
     --floating-action-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
@@ -227,13 +220,6 @@
     --bg-surface: #313535;
     --text-primary: #FDFBF7;
     --text-secondary: #B8B8B8;
-    --btn-primary-bg: #1F2121;
-    --btn-primary-border: #EDEBE7;
-    --btn-hover: #C8DFBE;
-    --error: #944454;
-    --status-info: #C4DAEB;
-    --status-warning: #EDE4B9;
-    --status-success: #C8DFBE;
   }
 }
 

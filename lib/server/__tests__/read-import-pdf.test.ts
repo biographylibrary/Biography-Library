@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
-import { describe, expect, it } from 'vitest';
-import { readImportPdf } from '@/lib/server/read-import-pdf';
+import { describe, expect, it, vi } from 'vitest';
+import { MAX_IMPORT_PDF_PAGES, readImportPdf, TooManyPagesError } from '@/lib/server/read-import-pdf';
+import { withPdf } from '@/lib/server/render-pdf-first-page-jpeg';
 
 describe('lettura di un PDF importato', () => {
   it('testo, grassetto vero, titoli e copertina dallo stesso file', async () => {
@@ -20,5 +21,30 @@ describe('lettura di un PDF importato', () => {
     expect(read.htmlAfterCover).toBe(
       '<h1>Capitolo primo</h1><p>Mio nonno Carlo nacque nel millenovecento a <strong>Lugano </strong><em>in montagna</em></p>'
     );
+  });
+
+  it('rifiuta un file con troppe pagine, poi legge il successivo', async () => {
+    const long = new jsPDF({ compress: true });
+    for (let n = 1; n <= MAX_IMPORT_PDF_PAGES; n += 1) long.addPage();
+    const short = new jsPDF();
+    short.text('Una riga', 20, 20);
+    const [refused, read] = await Promise.allSettled([
+      readImportPdf(long.output('arraybuffer')),
+      readImportPdf(short.output('arraybuffer')),
+    ]);
+    expect(refused).toMatchObject({ status: 'rejected', reason: expect.any(TooManyPagesError) });
+    expect(read).toMatchObject({ status: 'fulfilled', value: { hasText: true } });
+  });
+
+  it('il documento si chiude anche quando la lettura fallisce', async () => {
+    const doc = new jsPDF();
+    let destroyed = vi.fn();
+    await expect(
+      withPdf(doc.output('arraybuffer'), async (pdf) => {
+        destroyed = vi.spyOn(pdf.loadingTask, 'destroy') as never;
+        throw new Error('guasto');
+      })
+    ).rejects.toThrow('guasto');
+    expect(destroyed).toHaveBeenCalledOnce();
   });
 });

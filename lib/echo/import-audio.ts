@@ -4,8 +4,10 @@ import {
   isAudioFile,
   type AudioImportState,
 } from '@/lib/audio-import-limits';
-import { createRecordingWriter, setRecordingBusy } from '@/lib/echo/recording-store';
+import { abortableWait } from '@/lib/echo/abortable-wait';
+import { createRecordingWriter, deleteRecording } from '@/lib/echo/recording-store';
 import type { RecordingPart } from '@/lib/echo/transcribe-parts';
+import type { StoryContext } from '@/lib/story/draft';
 
 export type ImportAudioErrorCode =
   | 'not_audio'
@@ -30,6 +32,7 @@ export type ImportStep = { step: 'sending'; percent: number } | { step: 'prepari
 interface ImportOptions {
   userId: string;
   biographyId: string;
+  context?: StoryContext;
   /** Letto a ogni richiesta: con un file grande l'accesso si rinnova a metà. */
   getAccessToken: () => string | undefined;
   onStep: (step: ImportStep) => void;
@@ -39,19 +42,8 @@ interface ImportOptions {
 const RETRY_MS = [1000, 3000, 8000, 15_000];
 const POLL_MS = 1500;
 
-function wait(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const stop = () => {
-      clearTimeout(timer);
-      reject(new ImportAudioError('cancelled'));
-    };
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', stop);
-      resolve();
-    }, ms);
-    if (signal.aborted) stop();
-    else signal.addEventListener('abort', stop, { once: true });
-  });
+async function wait(ms: number, signal: AbortSignal): Promise<void> {
+  if (!(await abortableWait(ms, signal))) throw new ImportAudioError('cancelled');
 }
 
 /**
@@ -60,7 +52,7 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
  */
 export async function importAudioFile(
   file: File,
-  { userId, biographyId, getAccessToken, onStep, signal }: ImportOptions
+  { userId, biographyId, context, getAccessToken, onStep, signal }: ImportOptions
 ): Promise<{ parts: RecordingPart[]; savedId: string | null }> {
   if (!isAudioFile(file)) throw new ImportAudioError('not_audio');
   if (file.size > AUDIO_IMPORT_MAX_BYTES) throw new ImportAudioError('too_big');
@@ -114,20 +106,31 @@ export async function importAudioFile(
       if (state.state === 'ready') lengths = state.parts;
     }
 
-    const writer = createRecordingWriter({ userId, biographyId, mimeType: 'audio/ogg' });
+    const writer = createRecordingWriter({
+      userId,
+      biographyId,
+      mimeType: 'audio/ogg',
+      fileName: file.name,
+      context,
+    });
     const parts: RecordingPart[] = [];
     let seconds = 0;
-    for (let index = 0; index < lengths.length; index += 1) {
-      const res = await send(`?part=${index}`);
-      if (!res.ok) throw new ImportAudioError('failed');
-      const blob = new Blob([await res.arrayBuffer()], { type: 'audio/ogg' });
-      seconds += lengths[index];
-      parts.push({ index, blob });
-      writer.append(blob, seconds, index);
+    try {
+      for (let index = 0; index < lengths.length; index += 1) {
+        const res = await send(`?part=${index}`);
+        if (!res.ok) throw new ImportAudioError('failed');
+        const blob = new Blob([await res.arrayBuffer()], { type: 'audio/ogg' });
+        seconds += lengths[index];
+        parts.push({ index, blob });
+        writer.append(blob, seconds, index);
+      }
+    } catch (err) {
+      // Una copia a metà sembrerebbe intera: chi importa ha ancora il suo file.
+      await writer.flush();
+      await deleteRecording(writer.id).catch(() => {});
+      throw err;
     }
-    const savedId = (await writer.flush()) ? writer.id : null;
-    if (savedId) await setRecordingBusy(savedId, true).catch(() => {});
-    return { parts, savedId };
+    return { parts, savedId: (await writer.flush()) ? writer.id : null };
   } finally {
     // Sul server non resta niente, comunque sia andata.
     const token = getAccessToken();

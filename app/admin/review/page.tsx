@@ -4,14 +4,17 @@ import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { ClipboardList, ExternalLink, CircleCheck as CheckCircle, Circle as XCircle, Inbox, ChevronDown, ChevronRight, RefreshCw, TriangleAlert as AlertTriangle } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { sendAuthorEmailFromClient } from '@/lib/client/send-author-email';
 import { toast } from 'sonner';
 import { AdminBiographyActionError, runAdminBiographyAction } from '@/lib/admin/biography-actions-client';
+import { blockedReason } from '@/lib/admin/blocked-reason';
+import { fetchPeople } from '@/lib/admin/people-client';
 import { fetchWithAgentAuth } from '@/lib/auth-token';
-import { passageSeverity, photoLabel, type StoredPassage } from '@/lib/review/highlight';
+import type { RejectedPassage } from '@/lib/moderation/types';
+import { passageSeverity, type StoredPassage } from '@/lib/review/highlight';
 import { fetchMyReviewLanguages } from '@/lib/review/reviewer-languages';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useAuth } from '@/lib/auth-context';
+import { blockLabel } from '@/components/admin/block-label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -53,13 +56,13 @@ interface ReviewBiography {
   id: string;
   title: string;
   author_name: string;
-  author_id: string;
   record_language_tag: string | null;
   biography_type: string | null;
   slug: string | null;
   updated_at: string;
   reviewed_by: string | null;
   ai_screening_status: string | null;
+  is_frozen: boolean;
   report: ModerationReport | null;
   assignee: string | null;
 }
@@ -83,7 +86,7 @@ type PassageDecision = 'approved' | 'rejected';
 
 type PendingAction =
   | { type: 'approve'; bio: ReviewBiography }
-  | { type: 'reject'; bio: ReviewBiography; reason: string; rejectedPassages: { section_key: string; ai_reason: string }[] };
+  | { type: 'reject'; bio: ReviewBiography; reason: string; rejectedPassages: RejectedPassage[] };
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, {
@@ -140,7 +143,7 @@ function ReviewQueueContent() {
 
     const { data: bios, error } = await supabase
       .from('biographies')
-      .select('id, title, author_name, user_id, record_language_tag, biography_type, slug, updated_at, reviewed_by, ai_screening_status')
+      .select('id, title, author_name, record_language_tag, biography_type, slug, updated_at, reviewed_by, ai_screening_status, is_frozen')
       .eq('status', 'under_review')
       .order('updated_at', { ascending: true });
 
@@ -154,13 +157,13 @@ function ReviewQueueContent() {
       id: b.id,
       title: b.title ?? '',
       author_name: b.author_name ?? '',
-      author_id: b.user_id,
       record_language_tag: b.record_language_tag ?? null,
       biography_type: b.biography_type ?? null,
       slug: b.slug ?? null,
       updated_at: b.updated_at,
       reviewed_by: b.reviewed_by ?? null,
       ai_screening_status: b.ai_screening_status ?? null,
+      is_frozen: b.is_frozen === true,
       report: null as ModerationReport | null,
       assignee: null as string | null,
     }));
@@ -181,20 +184,13 @@ function ReviewQueueContent() {
       })
     );
 
-    const assigneeIds = Array.from(
-      new Set(withReports.map((b) => b.report?.assigned_to).filter((id): id is string => Boolean(id)))
-    );
-    const names = new Map<string, string>();
-    if (assigneeIds.length > 0) {
-      const { data: people } = await supabase.from('profiles').select('id, name').in('id', assigneeIds);
-      for (const p of (people ?? []) as Array<{ id: string; name: string | null }>) names.set(p.id, p.name ?? '');
-    }
+    const people = await fetchPeople(withReports.map((b) => b.report?.assigned_to));
 
     // Tutto ciò che aspetta una persona si vede, anche quando il controllo non ha segnalato frasi.
     // Chi è solo revisore vede le proprie lingue, i casi assegnati a sé e quelli che nessuno legge.
     setItems(
       withReports
-        .map((b) => ({ ...b, assignee: names.get(b.report?.assigned_to ?? '') || null }))
+        .map((b) => ({ ...b, assignee: people[b.report?.assigned_to ?? '']?.name || null }))
         .filter(
           (b) =>
             role !== 'reviewer' ||
@@ -322,113 +318,31 @@ function ReviewQueueContent() {
     return 'conflict';
   };
 
-  const executeApprove = async (bio: ReviewBiography, force = false) => {
+  const execute = async (action: PendingAction) => {
+    const { bio } = action;
     setActionLoading(bio.id);
-
-    let error: unknown = null;
     try {
-      await runAdminBiographyAction(bio.id, 'approve');
+      const { notified } =
+        action.type === 'approve'
+          ? await runAdminBiographyAction(bio.id, 'approve')
+          : await runAdminBiographyAction(bio.id, 'reject', {
+              note: action.reason,
+              rejectedPassages: action.rejectedPassages,
+            });
+      if (!notified) toast.error(t.admin.reviewNotifyError);
+      setItems((prev) => prev.filter((b) => b.id !== bio.id));
+      if (action.type === 'reject') cancelReject();
     } catch (err) {
-      error = err;
-    }
-
-    if (error) {
-      setActionLoading(null);
-      const code = error instanceof AdminBiographyActionError ? error.code : null;
+      const code = err instanceof AdminBiographyActionError ? err.code : null;
       toast.error(
-        code === 'text_changed_since_screening' || code === 'no_screening_record'
-          ? t.admin.reviewNeedsNewCheck
-          : t.admin.reviewApproveError
+        blockedReason(t, code) ??
+          (action.type === 'approve' ? t.admin.reviewApproveError : t.admin.reviewRejectError)
       );
-      return;
-    }
-
-    if (bio.report?.id) {
-      await supabase
-        .from('moderation_reports')
-        .update({ status: 'decided', decision: 'publish', decided_at: new Date().toISOString(), reviewed_by: user?.id ?? null, reviewed_at: new Date().toISOString() })
-        .eq('id', bio.report.id);
-    } else {
-      await supabase
-        .from('moderation_reports')
-        .update({ status: 'decided', decision: 'publish', decided_at: new Date().toISOString(), reviewed_by: user?.id ?? null, reviewed_at: new Date().toISOString() })
-        .eq('biography_id', bio.id)
-        .in('status', ['unassigned', 'assigned', 'in_review']);
-    }
-
-    const notified = await sendAuthorEmailFromClient({
-      userId: bio.author_id,
-      templateId: 'publication_published',
-      biographyId: bio.id,
-    });
-    if (!notified) toast.error(t.admin.reviewNotifyError);
-    setItems((prev) => prev.filter((b) => b.id !== bio.id));
-    setActionLoading(null);
-  };
-
-  const executeReject = async (
-    bio: ReviewBiography,
-    reason: string,
-    rejectedPassages: { section_key: string; ai_reason: string }[],
-    force = false
-  ) => {
-    setActionLoading(bio.id);
-
-    let error: unknown = null;
-    try {
-      await runAdminBiographyAction(bio.id, 'reject');
-    } catch (err) {
-      error = err;
-    }
-
-    if (error) {
+      // Qualcun altro ha già deciso: l'elenco va riletto.
+      if (code === 'status_changed') await load(true);
+    } finally {
       setActionLoading(null);
-      toast.error(t.admin.reviewRejectError);
-      return;
     }
-
-    if (bio.report?.id) {
-      await supabase
-        .from('moderation_reports')
-        .update({
-          status: 'decided',
-          decision: 'request_edit',
-          decided_at: new Date().toISOString(),
-          reviewed_by: user?.id ?? null,
-          reviewed_at: new Date().toISOString(),
-          moderator_notes: { rejectedPassages, note: reason },
-        })
-        .eq('id', bio.report.id);
-    } else {
-      await supabase
-        .from('moderation_reports')
-        .update({
-          status: 'decided',
-          decision: 'request_edit',
-          decided_at: new Date().toISOString(),
-          reviewed_by: user?.id ?? null,
-          reviewed_at: new Date().toISOString(),
-          moderator_notes: { rejectedPassages, note: reason },
-        })
-        .eq('biography_id', bio.id)
-        .in('status', ['unassigned', 'assigned', 'in_review']);
-    }
-
-    // La frase iniziale la mette il server nella lingua dell'autore; qui solo nota e motivi.
-    const notificationMessage = [reason, ...rejectedPassages.map((p) => `- ${p.ai_reason}`)].join('\n');
-
-    const notified = await sendAuthorEmailFromClient({
-      userId: bio.author_id,
-      templateId: 'publication_returned',
-      biographyId: bio.id,
-      vars: { reviewerMessage: reason },
-      notificationMessage,
-    });
-    if (!notified) toast.error(t.admin.reviewNotifyError);
-    setItems((prev) => prev.filter((b) => b.id !== bio.id));
-    setRejectOpenId(null);
-    setRejectReason('');
-    setActionLoading(null);
   };
 
   const handleApprove = async (bio: ReviewBiography, languageConfirmed = false) => {
@@ -442,7 +356,7 @@ function ReviewQueueContent() {
       setConflictDialog({ open: true, pendingAction: { type: 'approve', bio } });
       return;
     }
-    await executeApprove(bio);
+    await execute({ type: 'approve', bio });
   };
 
   const handleApproveFromExpanded = async (bio: ReviewBiography) => {
@@ -483,19 +397,13 @@ function ReviewQueueContent() {
       return;
     }
 
-    await executeReject(bio, reason, rejectedPassages);
+    await execute({ type: 'reject', bio, reason, rejectedPassages });
   };
 
   const handleConflictProceed = async () => {
     const action = conflictDialog.pendingAction;
     setConflictDialog({ open: false, pendingAction: null });
-    if (!action) return;
-
-    if (action.type === 'approve') {
-      await executeApprove(action.bio, true);
-    } else {
-      await executeReject(action.bio, action.reason, action.rejectedPassages, true);
-    }
+    if (action) await execute(action);
   };
 
   const handleConflictCancel = () => {
@@ -621,6 +529,11 @@ function ReviewQueueContent() {
                             {bio.report?.ai_analysis?.language_match === false && (
                               <Badge variant="warning" className="text-xs mt-1">
                                 {t.admin.reviewNoReader}
+                              </Badge>
+                            )}
+                            {bio.is_frozen && (
+                              <Badge variant="warning" className="text-xs mt-1">
+                                {t.admin.bioStatusFrozen}
                               </Badge>
                             )}
                             {!inProgress && (
@@ -768,10 +681,7 @@ function ReviewQueueContent() {
                                       <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
                                         <span className="text-xs text-muted-foreground uppercase tracking-wide">
                                           {passage.section_key && passage.section_key !== 'unknown'
-                                            ? photoLabel(passage.section_key, { photo: t.editor.authorCheck.photo, cover: t.editor.authorCheck.cover }) ??
-                                              (t.admin.reviewBlocks as Record<string, string>)[passage.section_key] ??
-                                              (t.sectionTitles as Record<string, string>)[passage.section_key] ??
-                                              passage.section_key
+                                            ? blockLabel(passage.section_key, t)
                                             : null}
                                         </span>
                                         <SeverityBadge passage={passage} />

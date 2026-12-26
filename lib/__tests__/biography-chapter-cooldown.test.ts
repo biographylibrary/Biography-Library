@@ -1,22 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  canPublishNextChapter,
-  getChapterCooldownState,
-} from '../biography-chapter-cooldown';
+import { getChapterCooldownState } from '../biography-chapter-cooldown';
 
 describe('biography-chapter-cooldown', () => {
   it('returns null for non-published biographies', () => {
     expect(getChapterCooldownState({ status: 'draft' })).toBeNull();
-  });
-
-  it('allows first chapter publish', () => {
-    expect(
-      canPublishNextChapter({
-        status: 'published',
-        chapters_count: 0,
-        next_chapter_available_at: null,
-      })
-    ).toBe(true);
   });
 
   it('blocks republication during cooldown', () => {
@@ -27,7 +14,6 @@ describe('biography-chapter-cooldown', () => {
       next_chapter_available_at: future,
     };
 
-    expect(canPublishNextChapter(bio)).toBe(false);
     expect(getChapterCooldownState(bio)?.available).toBe(false);
     expect(getChapterCooldownState(bio)?.daysRemaining).toBeGreaterThan(0);
   });
@@ -40,7 +26,6 @@ describe('biography-chapter-cooldown', () => {
       next_chapter_available_at: past,
     };
 
-    expect(canPublishNextChapter(bio)).toBe(true);
     expect(getChapterCooldownState(bio)?.available).toBe(true);
   });
 });

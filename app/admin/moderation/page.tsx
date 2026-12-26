@@ -22,7 +22,7 @@ function ModerationContent() {
     sort: 'newest',
   });
 
-  const { reports, unassignedCount, loading: reportsLoading, error, refresh } = useModerationReports(filters);
+  const { reports, unassignedCount, appealsCount, loading: reportsLoading, error, refresh } = useModerationReports(filters);
 
   // Arrivo da un'email o da una notifica: il caso si apre da solo, una volta.
   const [linkedId, setLinkedId] = useState(() =>
@@ -55,6 +55,11 @@ function ModerationContent() {
               {unassignedCount > 0 && (
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs tone-danger font-sans">
                   {unassignedCount} {t.admin.moderationUnassignedBadge}
+                </span>
+              )}
+              {appealsCount > 0 && (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs tone-warning font-sans">
+                  {appealsCount} {t.admin.moderationAppealsBadge}
                 </span>
               )}
             </h1>

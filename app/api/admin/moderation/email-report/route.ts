@@ -1,22 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCallerStaffContext, isStaffModerator } from '@/lib/server/admin-api-auth';
 import { openModerationReport } from '@/lib/server/open-moderation-report';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
-import type { ReportType } from '@/lib/moderation/types';
+import { buildServiceClient } from '@/lib/server/service-client';
+import { EMAIL_REPORT_TYPES } from '@/lib/moderation/types';
 
 export const dynamic = 'force-dynamic';
-
-const ALLOWED_TYPES = new Set<ReportType>([
-  'level1_content',
-  'living_person',
-  'illegal_content',
-  'right_to_oblivion',
-  'sensitive_personal_data',
-  'defamation',
-  'impersonation',
-  'copyright',
-  'other',
-]);
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -40,7 +28,7 @@ export async function POST(req: NextRequest) {
   }
 
   const biographyId = body.biographyId?.trim();
-  const reportType = body.reportType?.trim() as ReportType | undefined;
+  const reportType = EMAIL_REPORT_TYPES.find((type) => type === body.reportType?.trim());
   const reporterName = body.reporterName?.trim().slice(0, 200) || '';
   const reporterEmail = body.reporterEmail?.trim().slice(0, 320) || '';
   const description = (body.description ?? '').trim().slice(0, 2000) || null;
@@ -48,7 +36,7 @@ export async function POST(req: NextRequest) {
   if (!biographyId) {
     return NextResponse.json({ error: 'Biography id required' }, { status: 400 });
   }
-  if (!reportType || !ALLOWED_TYPES.has(reportType)) {
+  if (!reportType) {
     return NextResponse.json({ error: 'Invalid report type' }, { status: 400 });
   }
   if (!reporterName || !EMAIL_RE.test(reporterEmail)) {

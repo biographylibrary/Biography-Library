@@ -32,4 +32,4 @@ Token hex in `lib/ui-palette.ts` (`brandHex`) e classi Tailwind `brand.*` in `ta
 6. Nei componenti UI: nessuna scala Tailwind (`amber-*`, `emerald-*`, `red-*`, …) e nessun esadecimale fuori palette.
 7. Superfici e testo secondario: solo token (`bg-background`, `bg-card`, `bg-popover`, `bg-muted`, `text-foreground`, `text-muted-foreground`), mai grigi in esadecimale. In scuro la scheda è #313535, il fondo riempito #404444 e il testo secondario #B8B8B8; le coppie le fissa `theme-contrast.test.ts`. Un chip sopra una foto usa anche `tone-on-image`.
 
-Stringhe riusabili: `uiCallout` / `uiTone` in `lib/ui-palette.ts`. Varianti Alert/Badge: `info`, `success`, `warning`, `danger` (`destructive` = alias di `danger` su Alert).
+Varianti Alert/Badge: `info`, `success`, `warning`, `danger` (`destructive` = alias di `danger` su Alert).

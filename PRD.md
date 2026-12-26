@@ -6,11 +6,11 @@
 
 ## Cosa fa il prodotto
 
-Piattaforma open-source multilingue per scrivere, preservare e condividere biografie personali. Gli autori compongono il testo sezione per sezione con assistenza AI opzionale; le biografie passano da screening AI e moderazione umana prima della pubblicazione.
+Piattaforma open-source multilingue per scrivere, preservare e condividere biografie personali. Gli autori scrivono su un foglio unico, con l'aiuto dell'AI solo se lo chiedono; ogni testo passa un controllo AI prima della pubblicazione, e decide una persona quando il controllo trova qualcosa.
 
 Sviluppato da **Biography Library Association** (Lugano, CH). Licenza **AGPL v3**.
 
-**Missione:** permettere a chiunque di lasciare una traccia scritta della propria vita, con dati ospitati in Svizzera (Infomaniak Jelastic) e AI sovrana (Infomaniak Apertus/Mistral). I diritti sul contenuto restano all'autore.
+**Missione:** permettere a chiunque di lasciare una traccia scritta della propria vita, con dati ospitati in Svizzera (Infomaniak Jelastic) e AI ospitata in Svizzera (Infomaniak). I diritti sul contenuto restano all'autore.
 
 ---
 
@@ -26,8 +26,8 @@ Sviluppato da **Biography Library Association** (Lugano, CH). Licenza **AGPL v3*
 
 ## Feature core (in scope)
 
-- Editor strutturato o narrativo libero (Tiptap)
-- Assistente AI (grammatica, espansione, prompt guidati) via Infomaniak
+- Foglio unico di scrittura (Tiptap)
+- Echo (struttura, bozze, guida) e grammatica su richiesta, via Infomaniak
 - Registrazione vocale e trascrizione
 - Workflow pubblicazione: screening AI → moderazione → publish, con cicli di revisione
 - Export PDF professionale (copertina, dedica, epilogo, watermark su draft)
@@ -35,7 +35,7 @@ Sviluppato da **Biography Library Association** (Lugano, CH). Licenza **AGPL v3*
 - UI multilingue (EN, IT, FR, DE); ogni biografia nella propria lingua
 - Privacy: privato / solo link / pubblico
 - Pannello admin e PWA installabile
-- Traduzione lettore on-demand (HTML view): prima richiesta via AI, risultato persistito in DB per lettori successivi; PDF sempre nella lingua originale
+- Edizioni in altre lingue scritte dall'autore, collegate all'originale
 - Avviso copyright e divieto uso IA su pagine lettore pubbliche e a invito
 
 ---
@@ -46,8 +46,7 @@ Sviluppato da **Biography Library Association** (Lugano, CH). Licenza **AGPL v3*
 - Social network / feed / commenti pubblici
 - App mobile nativa (solo PWA)
 - Hosting self-service multi-tenant per terzi
-- Traduzione automatica al momento della pubblicazione (la traduzione avviene solo on-demand dal lettore)
-- Traduzione del PDF ufficiale in lingue diverse dall'originale
+- Traduzione automatica: la piattaforma non traduce i testi
 
 ---
 
@@ -55,7 +54,7 @@ Sviluppato da **Biography Library Association** (Lugano, CH). Licenza **AGPL v3*
 
 Next.js 15 · Supabase · Infomaniak AI · Tailwind/shadcn · jsPDF · deploy Infomaniak Jelastic.
 
-Setup: [`README.md`](README.md) · Deploy: [`DEPLOYMENT.md`](DEPLOYMENT.md) · Cursor: [`.cursor/`](.cursor/)
+Stato e debiti: [`PROGETTO.md`](PROGETTO.md) · Setup: [`README.md`](README.md) · Deploy: [`DEPLOYMENT.md`](DEPLOYMENT.md) · Cursor: [`.cursor/`](.cursor/)
 
 ---
 

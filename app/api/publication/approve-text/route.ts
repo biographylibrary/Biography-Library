@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { startAnalysisJob } from '@/lib/server/analysis-jobs';
-import {
-  buildServiceClient,
-  checkPerUserThrottle,
-  routeScreeningFailureToManualReview,
-  runReviewSubmitScreening,
-} from '@/lib/server/review-submit-pipeline';
+import { routeScreeningFailureToManualReview, runReviewSubmitScreening } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
+import { checkPerUserThrottle } from '@/lib/server/submit-throttle';
 import { isPdfScriptCovered } from '@/lib/pdf/covered-scripts';
 import { editionIdenticalBlock, editionOriginalBlock } from '@/lib/server/edition-publish';
 import { prepareSubmittedText } from '@/lib/server/publication-text';

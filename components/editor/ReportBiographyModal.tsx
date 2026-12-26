@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { READER_REPORT_TYPES } from '@/lib/moderation/types';
 import {
   Dialog,
   DialogContent,
@@ -22,17 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { CircleAlert as AlertCircle } from 'lucide-react';
 
-type ReportType =
-  | 'level1_content'
-  | 'level2_content'
-  | 'living_person'
-  | 'right_to_oblivion'
-  | 'impersonation'
-  | 'copyright'
-  | 'illegal_content'
-  | 'sensitive_personal_data'
-  | 'defamation'
-  | 'other';
+type ReaderReportType = (typeof READER_REPORT_TYPES)[number];
 
 interface Props {
   biographyId: string;
@@ -43,23 +34,23 @@ interface Props {
 
 export function ReportBiographyModal({ biographyId, open, onOpenChange, onSuccess }: Props) {
   const { t } = useTranslation();
-  const [reportType, setReportType] = useState<ReportType | ''>('');
+  const [reportType, setReportType] = useState<ReaderReportType | ''>('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [inlineError, setInlineError] = useState('');
 
-  const reportTypes: { value: ReportType; label: string }[] = [
-    { value: 'level1_content', label: t.view.reportTypeLevel1 },
-    { value: 'level2_content', label: t.view.reportTypeLevel2 },
-    { value: 'living_person', label: t.view.reportTypeLivingPerson },
-    { value: 'illegal_content', label: t.view.reportTypeIllegalContent },
-    { value: 'right_to_oblivion', label: t.view.reportTypeRightToOblivion },
-    { value: 'sensitive_personal_data', label: t.view.reportTypeSensitivePersonalData },
-    { value: 'defamation', label: t.view.reportTypeDefamation },
-    { value: 'impersonation', label: t.view.reportTypeImpersonation },
-    { value: 'copyright', label: t.view.reportTypeCopyright },
-    { value: 'other', label: t.view.reportTypeOther },
-  ];
+  const typeLabels: Record<ReaderReportType, string> = {
+    level1_content: t.view.reportTypeLevel1,
+    level2_content: t.view.reportTypeLevel2,
+    living_person: t.view.reportTypeLivingPerson,
+    illegal_content: t.view.reportTypeIllegalContent,
+    right_to_oblivion: t.view.reportTypeRightToOblivion,
+    sensitive_personal_data: t.view.reportTypeSensitivePersonalData,
+    defamation: t.view.reportTypeDefamation,
+    impersonation: t.view.reportTypeImpersonation,
+    copyright: t.view.reportTypeCopyright,
+    other: t.view.reportTypeOther,
+  };
 
   const handleClose = (nextOpen: boolean) => {
     if (!submitting) {
@@ -77,43 +68,37 @@ export function ReportBiographyModal({ biographyId, open, onOpenChange, onSucces
     setSubmitting(true);
     setInlineError('');
 
-    const { data: sessionData } = await supabase.auth.getSession();
-    const accessToken = sessionData?.session?.access_token;
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) throw new Error('no_session');
 
-    if (!accessToken) {
+      const res = await fetch('/api/moderation/report', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          biographyId,
+          reportType,
+          description: description.trim() || undefined,
+        }),
+      });
+      if (!res.ok) {
+        setInlineError(res.status === 429 ? t.view.reportRateLimited : t.view.reportError);
+        return;
+      }
+
+      setReportType('');
+      setDescription('');
+      onOpenChange(false);
+      onSuccess();
+    } catch {
       setInlineError(t.view.reportError);
+    } finally {
       setSubmitting(false);
-      return;
     }
-
-    const res = await fetch('/api/moderation/report', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify({
-        biographyId,
-        reportType,
-        description: description.trim() || undefined,
-      }),
-    });
-
-    setSubmitting(false);
-
-    if (res.status === 429) {
-      setInlineError(t.view.reportRateLimited);
-      return;
-    }
-    if (!res.ok) {
-      setInlineError(t.view.reportError);
-      return;
-    }
-
-    setReportType('');
-    setDescription('');
-    onOpenChange(false);
-    onSuccess();
   };
 
   return (
@@ -129,15 +114,15 @@ export function ReportBiographyModal({ biographyId, open, onOpenChange, onSucces
             <Label htmlFor="report-type">{t.view.reportTypeLabel}</Label>
             <Select
               value={reportType}
-              onValueChange={(v) => setReportType(v as ReportType)}
+              onValueChange={(v) => setReportType(v as ReaderReportType)}
             >
               <SelectTrigger id="report-type" className="w-full">
                 <SelectValue placeholder={t.view.reportTypePlaceholder} />
               </SelectTrigger>
               <SelectContent>
-                {reportTypes.map(({ value, label }) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
+                {READER_REPORT_TYPES.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {typeLabels[type]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -160,7 +145,7 @@ export function ReportBiographyModal({ biographyId, open, onOpenChange, onSucces
           </div>
 
           {inlineError && (
-            <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-md px-3 py-2">
+            <div role="alert" className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-md px-3 py-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{inlineError}</span>
             </div>

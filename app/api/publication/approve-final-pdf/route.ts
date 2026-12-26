@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { startAnalysisJob } from '@/lib/server/analysis-jobs';
-import {
-  buildServiceClient,
-  checkPerUserThrottle,
-  routeScreeningFailureToManualReview,
-  runReviewSubmitScreening,
-} from '@/lib/server/review-submit-pipeline';
+import { routeScreeningFailureToManualReview, runReviewSubmitScreening } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
+import { checkPerUserThrottle } from '@/lib/server/submit-throttle';
 import { renderFinalPdf } from '@/lib/server/final-pdf-artifacts';
 import { resolveRecordLanguageTag } from '@/lib/record-language';
 import { isPdfScriptCovered } from '@/lib/pdf/covered-scripts';
@@ -30,6 +27,7 @@ function buildAnonClient(jwt: string): AnyClient {
 const PDF_ERROR_CODES: Record<string, string> = {
   PHOTO_UNAVAILABLE: 'photo_unavailable',
   BOOK_PARTS_UNAVAILABLE: 'book_parts_unavailable',
+  RECORD_UNAVAILABLE: 'record_unavailable',
 };
 
 function pdfErrorCode(err: unknown): string {

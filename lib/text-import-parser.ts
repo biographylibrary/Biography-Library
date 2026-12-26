@@ -1,5 +1,3 @@
-import * as mammoth from 'mammoth';
-import { RTFJS } from 'rtf.js';
 import { appendMarkdown } from '@/lib/editor/single-document';
 import {
   detectSectionsFromHtml,
@@ -14,6 +12,7 @@ import {
   type ContentCleanWarning,
 } from '@/lib/editor-content-clean';
 import { htmlToArchiveMarkdown } from '@/lib/archive-markdown';
+import { isChunkLoadError } from '@/lib/chunk-load-error';
 import type { Language } from '@/lib/i18n/translations';
 
 export interface ParsedSection {
@@ -138,7 +137,7 @@ export async function parseTextFile(
     return finalizeParsed(html, language, file.name);
   } catch (error) {
     if (error instanceof TextImportError) throw error;
-    throw new TextImportError('READ_ERROR');
+    throw new TextImportError(isChunkLoadError(error) ? 'APP_UPDATED' : 'READ_ERROR');
   }
 }
 
@@ -171,6 +170,7 @@ async function readTxtHtml(file: File): Promise<string> {
 }
 
 async function readRtfHtml(file: File): Promise<string> {
+  const { RTFJS } = await import('rtf.js');
   const arrayBuffer = await file.arrayBuffer();
   try {
     const doc = new RTFJS.Document(withoutRtfListTables(arrayBuffer), {});
@@ -181,6 +181,7 @@ async function readRtfHtml(file: File): Promise<string> {
 }
 
 async function readDocxHtml(file: File): Promise<string> {
+  const mammoth = await import('mammoth');
   const arrayBuffer = await file.arrayBuffer();
   try {
     const result = await mammoth.convertToHtml({ arrayBuffer }, { styleMap: MAMMOTH_STYLE_MAP });
@@ -198,7 +199,7 @@ export function parsePastedText(text: string, language: Language = 'en'): Parsed
 
 export function getImportErrorMessage(
   code: string,
-  t: { importDialog: Record<string, string> }
+  t: { importDialog: Record<string, string>; errors: { appUpdated: string } }
 ): string {
   const map: Record<string, string> = {
     FILE_TOO_LARGE: t.importDialog.fileTooLarge,
@@ -208,6 +209,7 @@ export function getImportErrorMessage(
     RTF_READ_ERROR: t.importDialog.fileReadError,
     DOCX_READ_ERROR: t.importDialog.fileReadError,
     TOO_MANY_FILES: t.importDialog.tooManyFiles,
+    APP_UPDATED: t.errors.appUpdated,
   };
   return map[code] ?? t.importDialog.fileReadError;
 }

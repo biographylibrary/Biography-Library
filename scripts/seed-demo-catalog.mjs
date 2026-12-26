@@ -5,11 +5,12 @@
  * Usage: node scripts/seed-demo-catalog.mjs
  */
 
+import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { stopOnProduction } from './lib/dev-only.mjs';
 
-const DEMO_PASSWORD = 'DemoCatalog2026!';
+/** Nuova a ogni esecuzione: vale per gli account creati adesso. */
+const DEMO_PASSWORD = randomBytes(12).toString('base64url');
 
 const DEMOS = [
   {
@@ -238,20 +239,6 @@ const DEMOS = [
   },
 ];
 
-function loadEnv() {
-  const envPath = resolve(process.cwd(), '.env.local');
-  const raw = readFileSync(envPath, 'utf8');
-  const env = {};
-  for (const line of raw.split('\n')) {
-    const t = line.trim();
-    if (!t || t.startsWith('#')) continue;
-    const i = t.indexOf('=');
-    if (i === -1) continue;
-    env[t.slice(0, i).trim()] = t.slice(i + 1).trim().replace(/^["']|["']$/g, '');
-  }
-  return env;
-}
-
 function picsum(seed, w, h) {
   return `https://picsum.photos/seed/${encodeURIComponent(seed)}/${w}/${h}.jpg`;
 }
@@ -385,9 +372,10 @@ async function ensureBiography(supabase, userId, demo) {
 }
 
 async function main() {
-  const env = loadEnv();
-  const url = env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  process.loadEnvFile('.env.local');
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  stopOnProduction(url);
   if (!url || !key) {
     console.error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local');
     process.exit(1);
@@ -406,7 +394,7 @@ async function main() {
   }
 
   console.log('\nDone. Open /biographies to see the catalogue.');
-  console.log(`Demo accounts password (all): ${DEMO_PASSWORD}`);
+  console.log(`Password of the accounts created by this run: ${DEMO_PASSWORD}`);
 }
 
 main().catch((e) => {

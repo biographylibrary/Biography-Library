@@ -46,6 +46,13 @@ describe('che cosa sa l\'autore della decisione', () => {
     expect(await (await get()).json()).toMatchObject({ canAppeal: false });
   });
 
+  it('contro un\'approvazione non c\'è ricorso', async () => {
+    for (const decision of ['publish', 'no_action']) {
+      seed({ decision });
+      expect(await (await get()).json()).toMatchObject({ canAppeal: false });
+    }
+  });
+
   it('un\'altra persona non sa nemmeno che esiste', async () => {
     seed({ decision: 'remove' });
     auth.mockResolvedValue({ user: { id: 'u2' } });

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isBiographyPublicationStatus, isHiddenFromPublicCatalog } from '@/lib/publication-state';
-import type { AnyClient } from '@/lib/server/review-submit-pipeline';
+import type { AnyClient } from '@/lib/server/service-client';
 
 export type BiographyViewAccessType = 'public' | 'share-token' | 'owner-staff';
 

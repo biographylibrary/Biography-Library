@@ -49,7 +49,8 @@ let mediaRows: Row[] = [];
 /** Costruttore di interrogazioni minimo, sufficiente per le letture del generatore PDF. */
 function fakeClient() {
   const query = (table: string) => {
-    let rows: Row[] = table === 'biography_media' ? [...mediaRows] : [];
+    let rows: Row[] =
+      table === 'biography_media' ? [...mediaRows] : table === 'biographies' ? [{ id: BIOGRAPHY_ID }] : [];
     const b: Record<string, unknown> = {};
     b.select = () => b;
     b.eq = (col: string, val: unknown) => ((rows = rows.filter((r) => r[col] === val)), b);
@@ -82,8 +83,7 @@ async function buildPdf(photos: Buffer[]): Promise<Buffer> {
     mediaRows.push({ id: `p${i}`, biography_id: BIOGRAPHY_ID, file_url: `u/b/p${i}.jpg`, layout: 'full-page', display_order: i + 1, caption: null });
   });
 
-  const { generateBiographyPDF, setPdfExportSupabaseClient } = await import('@/lib/pdf-export');
-  setPdfExportSupabaseClient(fakeClient() as never);
+  const { generateBiographyPDF } = await import('@/lib/pdf-export');
   const result = await generateBiographyPDF(
     {
       id: BIOGRAPHY_ID,
@@ -95,14 +95,9 @@ async function buildPdf(photos: Buffer[]): Promise<Buffer> {
       layout: 'default',
       display_order: 0,
     } as never,
-    undefined,
-    { createdWith: 'Creato con Biography Library', allRightsReserved: 'Tutti i diritti riservati' },
-    null,
-    'it',
-    false,
-    true
+    { client: fakeClient() as never, language: 'it', output: 'buffer' }
   );
-  return Buffer.from(result as ArrayBuffer);
+  return Buffer.from(result);
 }
 
 const pageCount = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type\s*\/Page(?![s])/g) ?? []).length;

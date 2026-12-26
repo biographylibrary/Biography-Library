@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/server/onboarding-api-auth';
 import { buildServiceClient } from '@/lib/server/service-client';
+import { ACCOUNT_NOT_ACTIVE_ERROR } from '@/lib/server/require-ai-features';
+import { isPlatformStaffRole } from '@/lib/server/staff-roles';
 import { setAiFeaturesEnabled } from '@/lib/server/ai-features-preference';
 
 export const runtime = 'nodejs';
@@ -28,7 +30,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'enabled must be a boolean' }, { status: 400 });
   }
 
-  const result = await setAiFeaturesEnabled(buildServiceClient(), auth.user.id, body.enabled);
+  const service = buildServiceClient();
+  // Lo spegnimento, che cancella la memoria di Echo, resta possibile anche a chi non è attivo.
+  if (body.enabled) {
+    const { data } = await service
+      .from('profiles')
+      .select('account_status, role')
+      .eq('id', auth.user.id)
+      .maybeSingle();
+    const profile = data as { account_status?: string; role?: string } | null;
+    if (profile?.account_status !== 'active' && !isPlatformStaffRole(profile?.role)) {
+      return NextResponse.json({ error: ACCOUNT_NOT_ACTIVE_ERROR }, { status: 403 });
+    }
+  }
+
+  const result = await setAiFeaturesEnabled(service, auth.user.id, body.enabled);
 
   if (!result.ok) {
     if (result.error === 'memory_purge_failed') {

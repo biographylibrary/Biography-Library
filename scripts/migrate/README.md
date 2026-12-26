@@ -3,8 +3,8 @@
 Sorgente: `gckmusbozgbclokvbnwx` (sola lettura dagli script di dump).  
 Destinazione: `frycyhvhuifznxzamenn` (ogni write è bloccata se l’host non è Zurigo).
 
-**Congelamento schema:** vedi `docs/migrate/SCHEMA-FREEZE.md`.  
-**Checklist cutover:** `docs/migrate/CUTOVER-CHECKLIST.md`.  
+**Passaggio eseguito il 23 ottobre 2026** (`docs/migrate/CUTOVER-RUNBOOK.md`): Zurigo è ora la **produzione**. `apply-baseline` e `restore-dest` la sovrascriverebbero: non lanciarli con `--apply` senza una decisione esplicita. Gli strumenti restano per un eventuale ritorno all'Irlanda e per la Fase 2 su Infomaniak.
+
 **Dump cifrati:** `docs/migrate/DUMPS.md`.
 
 ## Preflight
@@ -53,8 +53,6 @@ read -s MIGRATE_DEST_DB_URL && export MIGRATE_DEST_DB_URL
 
 Mai mettere password in file versionati. Gli script stampano solo URL con password mascherata (`***`).
 
-**Decisioni chiuse:** migrazioni orfane assorbite nel dump live; export Auth già fatto; keep-alive pre-cutover non necessario (Zurigo Pro). Dettaglio in `docs/migrate/CUTOVER-CHECKLIST.md`.
-
 ## Parte A — preparazione (nessun write su Zurigo)
 
 ```bash
@@ -73,9 +71,6 @@ node scripts/migrate/apply-baseline.mjs --dry-run
 node scripts/migrate/restore-dest.mjs --dry-run
 node scripts/migrate/verify-counts.mjs --dry-run
 node scripts/migrate/copy-storage.mjs --dry-run
-
-# Prova B orchestrata (SOURCE+DEST già exportati nel terminale):
-# bash scripts/migrate/run-prova-b.sh
 ```
 
 Output tipico in `MIGRATE_DUMP_DIR` (gitignored):
@@ -98,20 +93,9 @@ Output tipico in `MIGRATE_DUMP_DIR` (gitignored):
 4. `node scripts/migrate/copy-storage.mjs` poi `verify-storage.mjs`
 5. `node scripts/migrate/rewrite-storage-urls.mjs --apply` (host Irlanda → Zurigo nelle colonne URL; `--reverse` per rollback)
 
-`restore-dest` / `apply-baseline` / `reset-dest` / `rewrite-storage-urls` abortiscono se l’URL destinazione non contiene `frycyhvhuifznxzamenn`, se contiene `gckmusbozgbclokvbnwx`, o se coincide con la sorgente.
+`restore-dest` / `apply-baseline` / `rewrite-storage-urls` abortiscono se l’URL destinazione non contiene `frycyhvhuifznxzamenn`, se contiene `gckmusbozgbclokvbnwx`, o se coincide con la sorgente.
 
 **Giorno del passaggio:** `docs/migrate/CUTOVER-RUNBOOK.md`.
-
-### Reset Zurigo (rifare la prova da capo)
-
-Dopo un tentativo fallito o per ripetere i passi 4–6 senza lasciare schema a metà:
-
-```bash
-node scripts/migrate/reset-dest.mjs --dry-run
-node scripts/migrate/reset-dest.mjs --apply
-```
-
-Svuota: `DROP SCHEMA public CASCADE` + schema `public` vuoto con grant Supabase standard; `TRUNCATE auth.users CASCADE`; policy/bucket creati dal baseline su storage; `supabase_migrations.schema_migrations`; `DROP EXTENSION vector`. Poi di nuovo `apply-baseline` → `restore-dest` → `verify-counts` (o `bash scripts/migrate/run-prova-b.sh`).
 
 ## Altri comandi (già esistenti)
 

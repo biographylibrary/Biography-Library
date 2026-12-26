@@ -96,7 +96,7 @@ async function main() {
     const ctxNew = ranking.pickKbChunks(ranking.rankKbChunks(qNew[i], newQueries[i], newFull)).map((r) => `[${r.sourceKey}] ${r.content}`);
     for (const [label, ctx] of [['vecchio', ctxOld], ['nuovo', ctxNew]] as const) {
       const messages = [
-        { role: 'system' as const, content: buildEchoSystemPrompt('it', { page: 'editor_freeflow', biographyMode: 'freeflow' } as never) + `\n\nKnowledge base excerpts:\n${ctx.join('\n---\n')}` },
+        { role: 'system' as const, content: buildEchoSystemPrompt('it', {}) + `\n\nKnowledge base excerpts:\n${ctx.join('\n---\n')}` },
         ...(x.before ? [{ role: 'user' as const, content: x.before }, { role: 'assistant' as const, content: 'Certo, ti spiego volentieri.' }] : []),
         { role: 'user' as const, content: x.q },
       ];

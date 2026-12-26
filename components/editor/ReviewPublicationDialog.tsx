@@ -14,7 +14,6 @@ import {
   FileText,
   Loader as Loader2,
   Send,
-  Sparkles,
   Download,
   ShieldCheck,
   TriangleAlert as AlertTriangle,
@@ -24,13 +23,10 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 import { htmlHasText } from '@/lib/editor/single-document';
 import type { BiographyPublicationStatus } from '@/lib/biographies';
 import { isReviewOrScreeningLockStatus, isLockedPendingScreeningStatus } from '@/lib/publication-state';
-import { cn } from '@/lib/utils';
 
 interface ReviewPublicationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  biographyMode: 'sections' | 'freeflow';
-  completedSections: string[];
   contentFreeflow: string;
   biographyStatus: BiographyPublicationStatus;
   /** Biografia in pausa o bloccata: al posto dei passaggi si spiega perché. */
@@ -39,12 +35,10 @@ interface ReviewPublicationDialogProps {
   publicationActionLoading?: 'start' | 'approve' | 'prepare' | 'cancel' | null;
   canApproveFinalPdf?: boolean;
   pdfDraftIteration?: number | null;
-  draftHasSeverity3Flags?: boolean;
   draftAiHasSuggestions?: boolean;
   submitPreflightError?: string | null;
   publicationActionError?: string | null;
   aiScreeningResult?: 'pending' | 'passed' | 'flagged' | 'ai_error' | 'parse_error' | null;
-  onOpenFinalReview: () => void;
   onSubmitForReview: () => void;
   onPrepareFreeflowFinal: () => void;
   onStartPdfDraft: () => void;
@@ -61,7 +55,6 @@ interface ReviewPublicationDialogProps {
 export function ReviewPublicationDialog({
   open,
   onOpenChange,
-  biographyMode,
   contentFreeflow,
   biographyStatus,
   frozenNotice = null,
@@ -69,12 +62,10 @@ export function ReviewPublicationDialog({
   publicationActionLoading = null,
   canApproveFinalPdf = false,
   pdfDraftIteration = null,
-  draftHasSeverity3Flags = false,
   draftAiHasSuggestions = false,
   submitPreflightError = null,
   publicationActionError = null,
   aiScreeningResult = null,
-  onOpenFinalReview,
   onSubmitForReview,
   onPrepareFreeflowFinal,
   onStartPdfDraft,
@@ -154,31 +145,7 @@ export function ReviewPublicationDialog({
           </div>
         ) : (
           <ol className="space-y-4 pt-2">
-            {earlyDraftStatus && biographyMode === 'sections' && (
-              <li className="flex gap-3 rounded-lg border border-border p-4">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm">
-                  1
-                </div>
-                <div className="flex-1 space-y-2 min-w-0">
-                  <p className="text-sm">{rp.stepChapterOrderTitle}</p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {rp.stepChapterOrderDesc}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className={actionButtonClass}
-                    onClick={() => closeAndRun(onOpenFinalReview)}
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    {rp.stepChapterOrderButton}
-                  </Button>
-                </div>
-              </li>
-            )}
-
-            {earlyDraftStatus && biographyMode === 'freeflow' && (
+            {earlyDraftStatus && (
               <li className="flex gap-3 rounded-lg border border-border p-4">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm">
                   1
@@ -208,12 +175,8 @@ export function ReviewPublicationDialog({
 
             {earlyDraftStatus && (
               <li className="flex gap-3 rounded-lg border border-border p-4">
-                <div
-                  className={cn(
-                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm'
-                  )}
-                >
-                  {biographyMode === 'sections' ? '2' : '2'}
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm">
+                  2
                 </div>
                 <div className="flex-1 space-y-2 min-w-0">
                   <p className="text-sm">{rp.stepSubmitTitle}</p>
@@ -343,11 +306,7 @@ export function ReviewPublicationDialog({
                     </p>
                     {showApproveDisabledHint && (
                       <p className="text-xs text-muted-foreground border-l-2 border-brand-mustardDark/50 pl-2">
-                        {draftHasSeverity3Flags
-                          ? rp.severity3BlockHint
-                          : (pdfDraftIteration ?? 0) < 1
-                            ? rp.approveDisabledHint
-                            : rp.approveAiPendingHint}
+                        {(pdfDraftIteration ?? 0) < 1 ? rp.approveDisabledHint : rp.approveAiPendingHint}
                       </p>
                     )}
                     {canApproveFinalPdf && draftAiHasSuggestions && (

@@ -123,10 +123,10 @@ async function runGrammar(reps: number) {
 async function runEcho(reps: number) {
   const { chat } = await import('@/lib/agents/infomaniak-client');
   const { buildEchoSystemPrompt } = await import('@/lib/agents/prompts/echo');
-  const { getEchoToolsForContext } = await import('@/lib/agents/tools/echo-tools');
+  const { ECHO_TOOL_DEFINITIONS } = await import('@/lib/agents/tools/echo-tools');
   const { getModelParams } = await import('@/lib/agents/models');
   const { recoverTextToolCalls } = await import('@/lib/agents/text-tool-calls');
-  const tools = getEchoToolsForContext({ echoPage: 'editor_freeflow', biographyId: 'bio' });
+  const tools = ECHO_TOOL_DEFINITIONS;
   console.log(`echo (editor): temperatura ${getModelParams('coach').temperature}`);
 
   const instructions = [
@@ -136,7 +136,7 @@ async function runEcho(reps: number) {
     (p: string) => `Rendilo più caldo e più coinvolgente, senza inventare fatti: «${p}»`,
   ];
   const system = (p: string) =>
-    buildEchoSystemPrompt('it', { page: 'editor_freeflow', biographyMode: 'freeflow', publicationStatus: 'draft' } as never) +
+    buildEchoSystemPrompt('it', { publicationStatus: 'draft' }) +
     `\n\n=== ACTIVE DOCUMENT ===\n${p}\n=== END ACTIVE DOCUMENT ===`;
 
   const runs: Array<{ passage: number; m: Measure; output: string; kind: string }> = [];

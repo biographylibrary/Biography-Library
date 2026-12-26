@@ -130,21 +130,26 @@ describe('edizione e originale non pubblicato', () => {
     expect(ensureUm).not.toHaveBeenCalled();
   });
 
-  it('se la scheda non è più locked_pending_screening, non torna in final_version e lo screening prosegue', async () => {
-    const db = editionDb('draft');
-    screen.mockImplementationOnce(async () => {
-      const edition = db.tables.biographies.find((b) => b.id === 'bio-1');
-      if (edition) edition.status = 'under_review';
-      return { passages: [], overall_severity: 0 };
-    });
+  it('anche da under_review aspetta l\'originale: non si pubblica e l\'autore lo sa', async () => {
+    const db = editionDb('removed');
+    const edition = db.tables.biographies.find((b) => b.id === 'bio-1')!;
+    edition.status = 'under_review';
     const result = await runReviewSubmitScreening(db.client, 'bio-1');
-    expect(result.result).not.toBe('held_for_original');
-    expect(result.result).toBe('published');
-    expect(db.tables.biographies.find((b) => b.id === 'bio-1')).toMatchObject({
-      status: 'published',
-      ai_screening_status: 'passed',
-    });
-    expect(ensureUm).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ result: 'held_for_original', returnedTo: 'final_version' });
+    expect(edition).toMatchObject({ status: 'final_version', ai_screening_status: null });
+    expect(db.tables.user_notifications).toEqual([
+      expect.objectContaining({ user_id: 'author-1', link: '/biography/bio-1/edit' }),
+    ]);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('una vecchia scheda a sezioni, senza versione finale, torna in bozza', async () => {
+    const db = editionDb('removed');
+    const edition = db.tables.biographies.find((b) => b.id === 'bio-1')!;
+    Object.assign(edition, { status: 'under_review', final_version: null, biography_mode: 'sections' });
+    db.tables.biography_sections = [{ biography_id: 'bio-1', section_key: 'childhood', content: FINAL }];
+    expect(await runReviewSubmitScreening(db.client, 'bio-1')).toMatchObject({ returnedTo: 'draft' });
+    expect(edition.status).toBe('draft');
   });
 
   it('se l\'originale è pubblicato, l\'edizione si pubblica', async () => {
@@ -179,6 +184,7 @@ describe('screening pulito e pubblicazione', () => {
   it('a ogni pubblicazione successiva lo fa di nuovo', async () => {
     const db = makeDb();
     await runReviewSubmitScreening(db.client, 'bio-1');
+    db.tables.biographies[0].status = 'under_review';
     await runReviewSubmitScreening(db.client, 'bio-1');
     expect(purge).toHaveBeenCalledTimes(2);
   });
@@ -381,9 +387,12 @@ describe('regola di sicurezza: niente pubblicazione automatica se examined_chars
       },
     ];
     const result = await runReviewSubmitScreening(db.client, 'bio-1');
-    expect(result.result).toBe('published');
+    expect(result.result).toBe('under_review');
     expect(screen).toHaveBeenCalledWith(FINAL, undefined, expect.objectContaining({ biographyId: 'bio-1' }));
-    expect(db.tables.moderation_reports.find((r) => r.id === 'old')).toMatchObject({ decision: 'publish' });
+    expect(db.tables.moderation_reports.find((r) => r.id === 'old')).toMatchObject({
+      decision: 'request_edit',
+      decided_at: '2026-09-01T00:00:00Z',
+    });
     expect(db.tables.publication_records.find((r) => r.kind === 'screening')?.scope).toBe('full');
   });
 });

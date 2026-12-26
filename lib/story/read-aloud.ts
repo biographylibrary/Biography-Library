@@ -1,27 +1,16 @@
 import { fetchWithAgentAuth } from '@/lib/auth-token';
+import { baseOf, localVoice } from '@/lib/story/local-voice';
 
 /**
  * Lettura ad alta voce con la voce di Echo (Mistral) nelle quattro lingue dell'app.
  * Se il servizio non risponde, o per le altre lingue, si usano le voci installate sul
- * dispositivo: solo quelle locali, perché alcune voci dei browser mandano il testo al
- * loro produttore.
+ * dispositivo (`local-voice.ts`).
  */
 const ECHO_LANGUAGES = ['it', 'en', 'fr', 'de'];
 /** La prima parte è breve per cominciare subito; le altre si preparano mentre si ascolta. */
 const ECHO_PARTS = [300, 1200, 3000];
 /** Frasi brevi: i browser interrompono da soli una lettura troppo lunga. */
 const DEVICE_PARTS = [220];
-
-const baseOf = (language: string) => language.split('-')[0].toLowerCase();
-
-function localVoice(language: string): SpeechSynthesisVoice | null {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return null;
-  return (
-    window.speechSynthesis
-      .getVoices()
-      .find((voice) => voice.localService && voice.lang.toLowerCase().startsWith(baseOf(language))) ?? null
-  );
-}
 
 export function canReadAloud(language: string): boolean {
   return ECHO_LANGUAGES.includes(baseOf(language)) || localVoice(language) !== null;

@@ -18,7 +18,7 @@ vi.mock('@/lib/server/audio-import', async (original) => {
   };
 });
 
-import { cutVoiceClip, deleteVoiceClip, keepVoiceClip, readVoiceClips, revokeVoiceConsent } from '@/lib/server/voice-clips';
+import { cutVoiceClip, deleteVoiceClip, keepVoiceClip, readVoiceClip, readVoiceClips, revokeVoiceConsent } from '@/lib/server/voice-clips';
 import { createFakeDb, type FakeDbOptions, type Row } from './helpers/fake-supabase';
 
 function setup(consent: boolean, clips = 0, options: FakeDbOptions = {}) {
@@ -38,6 +38,7 @@ function setup(consent: boolean, clips = 0, options: FakeDbOptions = {}) {
       data: [...files].filter((f) => f.startsWith(`${folder}/`)).map((f) => ({ name: f.slice(folder.length + 1) })),
       error: null,
     }),
+    download: async (path: string) => ({ data: files.has(path) ? new Blob([path]) : null, error: null }),
     createSignedUrls: async (paths: string[]) => ({ data: paths.map((p) => ({ signedUrl: `https://x/${p}` })) }),
   };
   (db.client as unknown as { storage: unknown }).storage = { from: () => bucket };
@@ -76,6 +77,12 @@ describe('brani di voce', () => {
     await revokeVoiceConsent(client, 'u1');
     expect([...files]).toEqual(['u2/altro.ogg']);
     expect(tables.voice_consents).toHaveLength(0);
+  });
+
+  it('si riascolta solo un brano proprio', async () => {
+    const { client } = setup(true, 1);
+    expect(await (await readVoiceClip(client, 'u1', 'c0'))?.text()).toBe('u1/0.ogg');
+    expect(await readVoiceClip(client, 'u2', 'c0')).toBeNull();
   });
 
   it('si elimina un brano solo, e solo se è della persona', async () => {

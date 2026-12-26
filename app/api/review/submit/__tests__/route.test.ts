@@ -18,11 +18,9 @@ vi.mock('@/lib/server/analysis-jobs', () => ({
     (startAnalysisJob as (...x: unknown[]) => unknown)(...a),
 }));
 
+vi.mock('@/lib/server/service-client', () => ({ buildServiceClient: () => db.client }));
+vi.mock('@/lib/server/submit-throttle', () => ({ checkPerUserThrottle: async () => true }));
 vi.mock('@/lib/server/review-submit-pipeline', () => ({
-  STAFF_ROLES: new Set(['reviewer', 'admin', 'super_admin']),
-  buildServiceClient: () => db.client,
-  checkPerUserThrottle: async () => true,
-  generateAndStoreExports: async () => undefined,
   runReviewSubmitScreening: (...a: unknown[]) => runReviewSubmitScreening(...a),
   routeScreeningFailureToManualReview: (...a: unknown[]) =>
     (routeScreeningFailureToManualReview as (...x: unknown[]) => Promise<unknown>)(...a),

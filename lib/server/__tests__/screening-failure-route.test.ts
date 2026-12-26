@@ -18,10 +18,7 @@ vi.mock('@/lib/agents/screening/run-publication-screening', () => ({
   runPublicationScreening: vi.fn(),
 }));
 
-import {
-  fetchOpenAiFlaggedReportForRescreen,
-  routeScreeningFailureToManualReview,
-} from '@/lib/server/review-submit-pipeline';
+import { fetchOpenAiFlaggedReportForRescreen, routeScreeningFailureToManualReview } from '@/lib/server/review-submit-pipeline';
 
 describe('routeScreeningFailureToManualReview', () => {
   beforeEach(() => {
@@ -190,6 +187,7 @@ describe('fetchOpenAiFlaggedReportForRescreen', () => {
 
     expect(await fetchOpenAiFlaggedReportForRescreen(db.client, 'bio-1')).toEqual({
       id: 'flagged-report',
+      reviewerId: null,
     });
   });
 });

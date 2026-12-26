@@ -109,6 +109,18 @@ describe('copia locale della registrazione', () => {
     expect((await listRecoverable('u1', 'b1')).recordings).toEqual([]);
   });
 
+  it('eliminando una biografia restano le registrazioni delle altre', async () => {
+    for (const biographyId of ['b1', 'b2']) {
+      const writer = createRecordingWriter({ ...who, biographyId });
+      writer.append(chunk('x'), 1);
+      await writer.flush();
+      await setRecordingBusy(writer.id, false);
+    }
+    await deleteAllRecordings('u1', 'b1');
+    expect((await listRecoverable('u1', 'b1')).recordings).toEqual([]);
+    expect((await listRecoverable('u1', 'b2')).recordings).toHaveLength(1);
+  });
+
   it('senza memoria locale non lancia: dice solo che la copia manca', async () => {
     // @ts-expect-error browser senza IndexedDB
     globalThis.indexedDB = undefined;

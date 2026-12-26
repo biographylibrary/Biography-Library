@@ -1,11 +1,24 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { coverFitsB5, fontStyleFlags, pdfPagesToHtml, type PdfSpan } from '@/lib/import/pdf-text';
-import { renderPdfFirstPageToJpegBuffer, loadPdfJs } from '@/lib/server/render-pdf-first-page-jpeg';
+import { oneAtATime } from '@/lib/server/one-at-a-time';
+import { renderPdfPageToJpegBuffer, withPdf, type PdfPage } from '@/lib/server/render-pdf-first-page-jpeg';
 import { brandHex } from '@/lib/ui-palette';
 
 const COVER_W = 1050;
 const COVER_H = Math.round((COVER_W * 250) / 176);
 const BEIGE = brandHex.beigeBg;
+
+/** pdf.js in Node lavora nel processo che risponde a tutti: migliaia di pagine lo bloccherebbero. */
+export const MAX_IMPORT_PDF_PAGES = 1000;
+
+export class TooManyPagesError extends Error {
+  constructor() {
+    super('too_many_pages');
+    this.name = 'TooManyPagesError';
+  }
+}
+
+const importQueue = oneAtATime();
 
 export interface ImportPdfRead {
   hasText: boolean;
@@ -19,9 +32,6 @@ export interface ImportPdfRead {
 }
 
 type FontStyle = ReturnType<typeof fontStyleFlags>;
-type PdfPage = Awaited<
-  ReturnType<Awaited<ReturnType<Awaited<ReturnType<typeof loadPdfJs>>['getDocument']>['promise']>['getPage']>
->;
 
 /**
  * Stile di ogni carattere dal suo nome vero. Il testo estratto porta solo una famiglia generica
@@ -95,47 +105,49 @@ async function renderContainedCover(page: any): Promise<Buffer> {
   return canvas.toBuffer('image/jpeg', 85);
 }
 
-export async function readImportPdf(pdfBytes: ArrayBuffer): Promise<ImportPdfRead> {
-  const pdfjs = await loadPdfJs();
-  // pdf.js svuota il buffer che riceve: gli si dà una copia, il file serve ancora per la copertina.
-  const data = new Uint8Array(pdfBytes.slice(0));
-  const pdf = await pdfjs.getDocument({ data, useSystemFonts: true }).promise;
+/** Un PDF alla volta, aperto una volta sola. Consuma `pdfBytes`: chi chiama non deve riusarlo. */
+export function readImportPdf(pdfBytes: ArrayBuffer): Promise<ImportPdfRead> {
+  return importQueue(() =>
+    withPdf(pdfBytes, async (pdf) => {
+      if (pdf.numPages > MAX_IMPORT_PDF_PAGES) throw new TooManyPagesError();
 
-  const pages: PdfSpan[][] = [];
-  const fonts = new Map<string, FontStyle>();
-  for (let number = 1; number <= pdf.numPages; number += 1) {
-    const page = await pdf.getPage(number);
-    pages.push(await pageSpans(page, fonts));
-    page.cleanup();
-  }
+      const pages: PdfSpan[][] = [];
+      const fonts = new Map<string, FontStyle>();
+      for (let number = 1; number <= pdf.numPages; number += 1) {
+        const page = await pdf.getPage(number);
+        pages.push(await pageSpans(page, fonts));
+        page.cleanup();
+      }
 
-  const htmlAll = pdfPagesToHtml(pages);
-  const htmlAfterCover = pdfPagesToHtml(pages, 1);
-  const plain = (value: string) => value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  if (plain(htmlAll).length === 0) {
-    return {
-      hasText: false,
-      bodyHasText: false,
-      htmlAll: '',
-      htmlAfterCover: '',
-      previewJpeg: null,
-      coverJpeg: null,
-    };
-  }
+      const htmlAll = pdfPagesToHtml(pages);
+      const htmlAfterCover = pdfPagesToHtml(pages, 1);
+      const plain = (value: string) => value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (plain(htmlAll).length === 0) {
+        return {
+          hasText: false,
+          bodyHasText: false,
+          htmlAll: '',
+          htmlAfterCover: '',
+          previewJpeg: null,
+          coverJpeg: null,
+        };
+      }
 
-  const first = await pdf.getPage(1);
-  const viewport = first.getViewport({ scale: 1 });
-  const coverJpeg = coverFitsB5(viewport.width, viewport.height)
-    ? await renderPdfFirstPageToJpegBuffer(pdfBytes, { scale: 2, quality: 0.85 })
-    : await renderContainedCover(first);
-  const previewJpeg = await renderPdfFirstPageToJpegBuffer(pdfBytes, { scale: 1.25, quality: 0.8 });
+      const first = await pdf.getPage(1);
+      const viewport = first.getViewport({ scale: 1 });
+      const coverJpeg = coverFitsB5(viewport.width, viewport.height)
+        ? await renderPdfPageToJpegBuffer(first)
+        : await renderContainedCover(first);
+      const previewJpeg = await renderPdfPageToJpegBuffer(first, { scale: 1.25, quality: 0.8 });
 
-  return {
-    hasText: true,
-    bodyHasText: plain(htmlAfterCover).length > 0,
-    htmlAll,
-    htmlAfterCover,
-    previewJpeg,
-    coverJpeg,
-  };
+      return {
+        hasText: true,
+        bodyHasText: plain(htmlAfterCover).length > 0,
+        htmlAll,
+        htmlAfterCover,
+        previewJpeg,
+        coverJpeg,
+      };
+    })
+  );
 }

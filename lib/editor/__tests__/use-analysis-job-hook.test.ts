@@ -10,7 +10,7 @@ import {
   ANALYSIS_JOB_POLL_SLOW_MS,
   useAnalysisJob,
 } from '@/hooks/use-analysis-job';
-import { applySubmitOutcome, outcomeFromFailedJob } from '@/lib/editor/analysis-job-outcomes';
+import { applyScreeningOutcome, outcomeFromFailedJob } from '@/lib/editor/analysis-job-outcomes';
 
 const getSession = vi.fn();
 const fetchMock = vi.fn();
@@ -182,7 +182,7 @@ describe('useAnalysisJob', () => {
             biographyStatus === 'locked_pending_screening');
         if (!showingPending) return;
         setAiScreeningResult(
-          applySubmitOutcome(outcomeFromFailedJob()).aiScreeningResult as 'ai_error'
+          applyScreeningOutcome(outcomeFromFailedJob()).aiScreeningResult as 'ai_error'
         );
       }, [job, aiScreeningResult, biographyStatus]);
 

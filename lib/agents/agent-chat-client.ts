@@ -1,16 +1,14 @@
 import type { AgentType } from './models';
 import { fetchWithAgentAuth } from '@/lib/auth-token';
+import { aiErrorCode } from '@/lib/ai-constants';
 
 export type AgentStreamEvent =
   | { event: 'thread'; data: { threadId: string } }
   | { event: 'token'; data: { content: string } }
-  | { event: 'tool_result'; data: { tool: string; sectionKey?: string; contentLength?: number; draftText?: string; replaceText?: string; replaceAll?: boolean; insertBefore?: string; insertAfter?: string; preview?: boolean; wordCount?: number; assistantMessageId?: string } }
+  | { event: 'tool_result'; data: { tool: string; sectionKey?: string; draftText?: string; replaceText?: string; replaceAll?: boolean; insertBefore?: string; insertAfter?: string; preview?: boolean; wordCount?: number; assistantMessageId?: string } }
   | { event: 'kb_sources'; data: { sources: string[] } }
   | { event: 'done'; data: { threadId: string } }
   | { event: 'error'; data: { message: string } };
-
-/** Codice snake_case: l'interfaccia lo traduce, un testo tecnico in inglese no. */
-const ERROR_CODE = /^[a-z][a-z0-9_]*$/;
 
 /**
  * Lancia un errore anche quando la risposta si interrompe a metà: senza l'evento finale `done`
@@ -20,13 +18,8 @@ export async function streamAgentChat(
   params: {
     agentType: AgentType;
     message: string;
-    biographyId?: string;
-    activeSection?: string;
+    biographyId: string;
     language: string;
-    threadId?: string;
-    echoPage?: 'hub' | 'editor_sections' | 'editor_freeflow' | 'publication' | 'dashboard' | 'other';
-    onboardingIncomplete?: boolean;
-    accessToken?: string;
   },
   onEvent: (ev: AgentStreamEvent) => void
 ): Promise<void> {
@@ -35,22 +28,12 @@ export async function streamAgentChat(
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      agentType: params.agentType,
-      message: params.message,
-      biographyId: params.biographyId,
-      activeSection: params.activeSection,
-      language: params.language,
-      threadId: params.threadId,
-      echoPage: params.echoPage,
-      onboardingIncomplete: params.onboardingIncomplete,
-    }),
+    body: JSON.stringify(params),
   });
 
-      if (!res.ok) {
-        const json = await res.json().catch(() => ({}));
-        throw new Error((json.message as string) || (json.error as string) || `HTTP ${res.status}`);
-      }
+  if (!res.ok) {
+    throw new Error(aiErrorCode(await res.json().catch(() => null)));
+  }
 
   if (!res.body) throw new Error('No response body');
 
@@ -82,8 +65,7 @@ export async function streamAgentChat(
         continue;
       }
       if (ev.event === 'error') {
-        const code = ev.data.message?.trim() ?? '';
-        throw new Error(ERROR_CODE.test(code) ? code : 'reply_failed');
+        throw new Error(aiErrorCode({ error: ev.data.message }));
       }
       if (ev.event === 'done') finished = true;
       onEvent(ev);

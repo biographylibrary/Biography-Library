@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import {
   canManageTargetAccount,
   getCallerStaffContext,
-  isAdminOrSuperAdmin,
   type StaffRole,
 } from '@/lib/server/admin-api-auth';
 
@@ -36,7 +35,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
   const service = buildServiceClient();
   const { data: target, error: targetErr } = await service
     .from('profiles')
-    .select('id, role')
+    .select('id, role, account_status')
     .eq('id', targetId)
     .maybeSingle();
 
@@ -45,6 +44,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
   }
 
   const oldRole = (target as { role: StaffRole }).role;
+  const wasSuspended = (target as { account_status?: string }).account_status === 'suspended';
   if (!canManageTargetAccount(ctx.role, ctx.userId, oldRole, targetId)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
@@ -64,6 +64,16 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ userId:
   if (upErr) {
     console.error('[admin/role] profile update', upErr);
     return NextResponse.json({ error: 'Failed to update role' }, { status: 500 });
+  }
+
+  // Chi era sospeso ha anche l'accesso bloccato: tornando attivo deve poter entrare.
+  if (staff && wasSuspended) {
+    const { error: unbanErr } = await service.auth.admin.updateUserById(targetId, { ban_duration: 'none' });
+    if (unbanErr) {
+      console.error('[admin/role] unban', unbanErr);
+      await service.from('profiles').update({ role: oldRole, account_status: 'suspended' }).eq('id', targetId);
+      return NextResponse.json({ error: 'Failed to update role' }, { status: 500 });
+    }
   }
 
   await service.from('role_change_log').insert({

@@ -6,35 +6,30 @@ import {
   AGENT_KEEP_RECENT_RAW,
   AGENT_SUMMARY_MAX_CHARS,
 } from '@/lib/agents/agent-limits';
-import type { AgentMessageRow, AgentThreadRow } from '@/lib/agents/thread-service';
-import {
-  loadAllThreadMessages,
-  loadRecentThreadMessages,
-} from '@/lib/agents/thread-service';
+import type { AgentThreadRow } from '@/lib/agents/thread-service';
+import { loadRecentThreadMessages } from '@/lib/agents/thread-service';
 import { historyToChatMessages } from '@/lib/agents/run-agent-turn';
 import type { ChatMessage } from '@/lib/agents/infomaniak-client';
 import {
   filterToolNoise,
   formatAgentMemoryBlock,
   parseCompressionResponse,
-  splitMessagesForCompression,
   type ThreadMemoryFacts,
-} from '@/lib/agents/thread-memory-format';
-
-export type { ThreadMemoryFacts } from '@/lib/agents/thread-memory-format';
-export {
-  filterToolNoise,
-  formatAgentMemoryBlock,
-  parseCompressionResponse,
-  splitMessagesForCompression,
 } from '@/lib/agents/thread-memory-format';
 
 const FACT_TYPES = ['session_state', 'people', 'preferences', 'open_threads', 'decisions'] as const;
 const COMPRESSION_META_TYPE = 'compression_meta';
 
+/** Quanto testo nuovo entra in un riassunto. Il resto aspetta il giro dopo. */
+const COMPRESS_MAX_ROWS = 200;
+const COMPRESS_MESSAGE_CHARS = 4_000;
+const COMPRESS_TOTAL_CHARS = 40_000;
+const RETRY_BASE_MS = 10 * 60_000;
+const RETRY_MAX_MS = 24 * 60 * 60_000;
+
 const compressingThreads = new Set<string>();
 
-export async function loadThreadMemoryFacts(
+async function loadThreadMemoryFacts(
   serviceClient: SupabaseClient,
   threadId: string
 ): Promise<ThreadMemoryFacts> {
@@ -67,54 +62,27 @@ export async function loadThreadMemoryFacts(
 
 type CompressionMeta = {
   messageCountAtCompress: number;
-  compressedAt: string;
+  compressedAt?: string;
+  /** Ora dell'ultimo messaggio già riassunto. Manca nelle righe scritte prima del 2026-12-31. */
+  compressedUntil?: string;
+  failures?: number;
+  retryAt?: string;
 };
 
 async function loadCompressionMeta(
   serviceClient: SupabaseClient,
   threadId: string
-): Promise<CompressionMeta | null> {
-  const { data } = await serviceClient
+): Promise<CompressionMeta> {
+  const { data, error } = await serviceClient
     .from('agent_memory_facts')
     .select('fact_json')
     .eq('thread_id', threadId)
     .eq('fact_type', COMPRESSION_META_TYPE)
     .maybeSingle();
+  if (error) throw error;
 
-  if (!data) return null;
-  const json = (data as { fact_json: CompressionMeta }).fact_json;
-  return json?.messageCountAtCompress != null ? json : null;
-}
-
-async function saveCompressionMeta(
-  serviceClient: SupabaseClient,
-  threadId: string,
-  messageCount: number
-): Promise<void> {
-  const meta: CompressionMeta = {
-    messageCountAtCompress: messageCount,
-    compressedAt: new Date().toISOString(),
-  };
-
-  const { data: existing } = await serviceClient
-    .from('agent_memory_facts')
-    .select('id')
-    .eq('thread_id', threadId)
-    .eq('fact_type', COMPRESSION_META_TYPE)
-    .maybeSingle();
-
-  if (existing) {
-    await serviceClient
-      .from('agent_memory_facts')
-      .update({ fact_json: meta })
-      .eq('id', (existing as { id: string }).id);
-  } else {
-    await serviceClient.from('agent_memory_facts').insert({
-      thread_id: threadId,
-      fact_type: COMPRESSION_META_TYPE,
-      fact_json: meta,
-    });
-  }
+  const json = (data as { fact_json?: Partial<CompressionMeta> } | null)?.fact_json;
+  return { ...json, messageCountAtCompress: json?.messageCountAtCompress ?? 0 };
 }
 
 async function upsertFact(
@@ -130,63 +98,111 @@ async function upsertFact(
     .eq('fact_type', factType)
     .maybeSingle();
 
-  if (existing) {
-    await serviceClient
-      .from('agent_memory_facts')
-      .update({ fact_json: factJson })
-      .eq('id', (existing as { id: string }).id);
-  } else {
-    await serviceClient.from('agent_memory_facts').insert({
-      thread_id: threadId,
-      fact_type: factType,
-      fact_json: factJson,
-    });
-  }
+  const { error } = existing
+    ? await serviceClient
+        .from('agent_memory_facts')
+        .update({ fact_json: factJson })
+        .eq('id', (existing as { id: string }).id)
+    : await serviceClient.from('agent_memory_facts').insert({
+        thread_id: threadId,
+        fact_type: factType,
+        fact_json: factJson,
+      });
+  if (error) throw error;
 }
 
+/** Una voce assente resta com'era; una voce vuota si svuota, altrimenti i temi chiusi non spariscono mai. */
 async function saveThreadMemoryFacts(
   serviceClient: SupabaseClient,
   threadId: string,
   facts: ThreadMemoryFacts
 ): Promise<void> {
-  if (facts.currentFocus && (facts.currentFocus.sectionKey || facts.currentFocus.topic)) {
-    await upsertFact(serviceClient, threadId, 'session_state', facts.currentFocus);
-  }
-  if (facts.people?.length) {
-    await upsertFact(serviceClient, threadId, 'people', { people: facts.people });
-  }
-  if (facts.preferences && (facts.preferences.tone || facts.preferences.language)) {
-    await upsertFact(serviceClient, threadId, 'preferences', facts.preferences);
-  }
-  if (facts.openThreads?.length) {
-    await upsertFact(serviceClient, threadId, 'open_threads', { items: facts.openThreads });
-  }
-  if (facts.decisions?.length) {
-    await upsertFact(serviceClient, threadId, 'decisions', { items: facts.decisions });
-  }
+  const save = (type: (typeof FACT_TYPES)[number], json: Record<string, unknown>) =>
+    upsertFact(serviceClient, threadId, type, json);
+
+  if (facts.currentFocus) await save('session_state', facts.currentFocus);
+  if (facts.people) await save('people', { people: facts.people });
+  if (facts.preferences) await save('preferences', facts.preferences);
+  if (facts.openThreads) await save('open_threads', { items: facts.openThreads });
+  if (facts.decisions) await save('decisions', { items: facts.decisions });
 }
 
-function formatMessagesForCompression(rows: AgentMessageRow[]): string {
-  return rows
-    .map((row) => {
-      const role = row.role.toUpperCase();
-      const content = row.content.trim();
-      if (!content && row.role === 'assistant' && row.tool_calls) {
-        return `${role}: [tool call]`;
-      }
-      return `${role}: ${content}`;
-    })
-    .join('\n');
+type ConversationRow = { role: 'user' | 'assistant'; content: string; created_at: string };
+
+/** Solo ciò che si sono detti autore ed Echo: mai le risposte degli strumenti, che contengono la biografia. */
+function conversationRows(serviceClient: SupabaseClient, threadId: string) {
+  return serviceClient
+    .from('agent_messages')
+    .select('role, content, created_at')
+    .eq('thread_id', threadId)
+    .in('role', ['user', 'assistant']);
+}
+
+/** Ora dell'ennesimo messaggio contando dal più recente, o `null` se ce ne sono meno. */
+async function nthRecentAt(
+  serviceClient: SupabaseClient,
+  threadId: string,
+  n: number,
+  before?: string
+): Promise<string | null> {
+  let query = conversationRows(serviceClient, threadId);
+  if (before) query = query.lte('created_at', before);
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(n);
+  if (error) throw error;
+  const rows = (data ?? []) as ConversationRow[];
+  return rows.length < n ? null : rows[n - 1].created_at;
+}
+
+/**
+ * I messaggi non ancora riassunti, senza i più recenti che Echo rilegge per intero.
+ * `until` è l'ora dell'ultimo preso; `complete` dice se ne restano altri per il giro dopo.
+ */
+async function loadNewMessages(
+  serviceClient: SupabaseClient,
+  threadId: string,
+  meta: CompressionMeta
+): Promise<{ text: string; until: string; complete: boolean } | null> {
+  const cutoff = await nthRecentAt(serviceClient, threadId, AGENT_KEEP_RECENT_RAW);
+  if (!cutoff) return null;
+  // Le conversazioni riassunte dalla versione precedente non hanno il segno: allora si riassumeva
+  // tutto tranne gli ultimi AGENT_KEEP_RECENT_RAW messaggi di quel momento.
+  const after =
+    meta.compressedUntil ??
+    (meta.compressedAt
+      ? await nthRecentAt(serviceClient, threadId, AGENT_KEEP_RECENT_RAW + 1, meta.compressedAt)
+      : null);
+
+  let query = conversationRows(serviceClient, threadId).lt('created_at', cutoff);
+  if (after) query = query.gt('created_at', after);
+  const { data, error } = await query.order('created_at', { ascending: true }).limit(COMPRESS_MAX_ROWS);
+  if (error) throw error;
+  const rows = (data ?? []) as ConversationRow[];
+  if (!rows.length) return null;
+
+  const lines: string[] = [];
+  let used = 0;
+  let taken = 0;
+  for (const row of rows) {
+    const content = row.content.trim().slice(0, COMPRESS_MESSAGE_CHARS);
+    if (used + content.length > COMPRESS_TOTAL_CHARS) break;
+    used += content.length;
+    taken += 1;
+    if (content) lines.push(`${row.role.toUpperCase()}: ${content}`);
+  }
+  return {
+    text: lines.join('\n'),
+    until: rows[taken - 1].created_at,
+    complete: taken === rows.length && rows.length < COMPRESS_MAX_ROWS,
+  };
 }
 
 async function compressThreadMessages(
   serviceClient: SupabaseClient,
   thread: AgentThreadRow,
-  toCompress: AgentMessageRow[],
+  messageBlock: string,
   existingFacts: ThreadMemoryFacts
 ): Promise<{ summary: string; facts: ThreadMemoryFacts } | null> {
   const locale = thread.locale || 'en';
-  const messageBlock = formatMessagesForCompression(toCompress);
   const existingSummary = thread.rolling_summary?.trim() ?? '';
 
   const systemPrompt = `You maintain rolling memory for a biography-writing assistant chat.
@@ -201,7 +217,8 @@ Respond with JSON only, no markdown fences:
     "decisions": ["user choices or rejections"]
   }
 }
-Merge new information with existing memory. Keep still-relevant people and open threads. Drop resolved open threads.`;
+Merge new information with existing memory. Keep still-relevant people and open threads. Drop resolved open threads.
+Always return every key of "facts" with its full updated value: an empty list or object clears it.`;
 
   const userContent = [
     existingSummary ? `Previous summary:\n${existingSummary}` : 'Previous summary: (none)',
@@ -215,7 +232,9 @@ Merge new information with existing memory. Keep still-relevant people and open 
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userContent },
     ],
-    max_tokens: 768,
+    // Riassunto e fatti insieme: con meno spazio il JSON arrivava troncato, quindi illeggibile.
+    max_tokens: 2048,
+    timeoutMs: 60_000,
     temperature: 0.2,
     stream: false,
     usage: {
@@ -263,30 +282,43 @@ export async function maybeCompressThreadMemory(
     const threadRow = thread as AgentThreadRow;
     const messageCount = threadRow.message_count ?? 0;
     const meta = await loadCompressionMeta(serviceClient, threadId);
-    const sinceLastCompress = messageCount - (meta?.messageCountAtCompress ?? 0);
 
-    if (sinceLastCompress < AGENT_COMPRESS_AFTER_MESSAGES) return;
+    if (messageCount - meta.messageCountAtCompress < AGENT_COMPRESS_AFTER_MESSAGES) return;
+    if (meta.retryAt && Date.now() < Date.parse(meta.retryAt)) return;
 
-    const allRows = await loadAllThreadMessages(serviceClient, threadId);
-    const { toCompress } = splitMessagesForCompression(allRows, AGENT_KEEP_RECENT_RAW);
-    if (!toCompress.length) return;
+    const pending = await loadNewMessages(serviceClient, threadId, meta);
+    if (!pending) return;
 
-    const existingFacts = await loadThreadMemoryFacts(serviceClient, threadId);
-    const compressed = await compressThreadMessages(
-      serviceClient,
-      threadRow,
-      toCompress as AgentMessageRow[],
-      existingFacts
-    );
-    if (!compressed) return;
+    try {
+      if (pending.text) {
+        const existingFacts = await loadThreadMemoryFacts(serviceClient, threadId);
+        const compressed = await compressThreadMessages(serviceClient, threadRow, pending.text, existingFacts);
+        if (!compressed) throw new Error('unreadable compression response');
 
-    await serviceClient
-      .from('agent_threads')
-      .update({ rolling_summary: compressed.summary })
-      .eq('id', threadId);
+        await saveThreadMemoryFacts(serviceClient, threadId, compressed.facts);
+        const { error } = await serviceClient
+          .from('agent_threads')
+          .update({ rolling_summary: compressed.summary })
+          .eq('id', threadId);
+        if (error) throw error;
+      }
+    } catch (err) {
+      // Senza attesa ogni messaggio dell'autore ripeterebbe la stessa chiamata fallita.
+      const failures = (meta.failures ?? 0) + 1;
+      const wait = Math.min(RETRY_BASE_MS * 2 ** (failures - 1), RETRY_MAX_MS);
+      await upsertFact(serviceClient, threadId, COMPRESSION_META_TYPE, {
+        ...meta,
+        failures,
+        retryAt: new Date(Date.now() + wait).toISOString(),
+      });
+      throw err;
+    }
 
-    await saveThreadMemoryFacts(serviceClient, threadId, compressed.facts);
-    await saveCompressionMeta(serviceClient, threadId, messageCount);
+    await upsertFact(serviceClient, threadId, COMPRESSION_META_TYPE, {
+      messageCountAtCompress: pending.complete ? messageCount : meta.messageCountAtCompress,
+      compressedAt: new Date().toISOString(),
+      compressedUntil: pending.until,
+    });
   } finally {
     compressingThreads.delete(threadId);
   }

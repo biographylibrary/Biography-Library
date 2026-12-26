@@ -18,6 +18,9 @@ export const KB_CHUNK_MAX_CHARS = 700;
 export const KB_PICK_K = 5;
 export const KB_MAX_PER_SECTION = 2;
 
+/** Pezzi fissati al massimo: occupano posti di `KB_PICK_K`, non se ne aggiungono altri. */
+export const KB_MAX_PINNED = 2;
+
 /** Peso della corrispondenza di parole, sommata alla somiglianza di significato (0 a 1). */
 export const KB_KEYWORD_WEIGHT = 0.3;
 
@@ -94,6 +97,23 @@ export function keywordOverlap(queryStems: string[], chunkText: string): number 
 export type KbChunkRow = { sourceKey: string; content: string; embedding: number[] };
 export type ScoredKbChunk = { sourceKey: string; content: string; score: number };
 
+/**
+ * Un vettore letto dal database. PostgREST restituisce le colonne `vector` come testo
+ * («[0.1,0.2]»), non come elenco di numeri. `null` se non è un vettore di numeri finiti.
+ */
+export function parseEmbedding(value: unknown): number[] | null {
+  let parsed = value;
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0) return null;
+  return parsed.every((n) => typeof n === 'number' && Number.isFinite(n)) ? (parsed as number[]) : null;
+}
+
 export function cosineSimilarity(a: number[], b: number[]): number {
   let dot = 0;
   let na = 0;
@@ -111,19 +131,23 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 export function rankKbChunks(queryVec: number[], query: string, rows: KbChunkRow[]): ScoredKbChunk[] {
   const stems = keywordStems(query);
   return rows
-    .filter((row) => row.embedding?.length)
+    .filter((row) => row.embedding.length === queryVec.length)
     .map((row) => ({
       sourceKey: row.sourceKey,
       content: row.content,
       score: cosineSimilarity(queryVec, row.embedding) + KB_KEYWORD_WEIGHT * keywordOverlap(stems, row.content),
     }))
+    .filter((row) => Number.isFinite(row.score))
     .sort((a, b) => b.score - a.score);
 }
 
-/** I migliori pezzi, al massimo `perSection` per sezione, in ordine di punteggio. */
+/**
+ * I migliori pezzi, al massimo `perSection` per sezione e `k` in tutto. I primi `KB_MAX_PINNED`
+ * posti vanno, se ci sono, ai pezzi migliori delle sezioni `pinnedKeys`.
+ */
 export function pickKbChunks(
   scored: ScoredKbChunk[],
-  pinned: Array<{ sourceKey: string; content: string }> = [],
+  pinnedKeys: readonly string[] = [],
   k = KB_PICK_K,
   perSection = KB_MAX_PER_SECTION
 ): Array<{ sourceKey: string; content: string }> {
@@ -135,7 +159,10 @@ export function pickKbChunks(
     picked.push({ sourceKey: row.sourceKey, content: row.content });
     count.set(row.sourceKey, (count.get(row.sourceKey) ?? 0) + 1);
   };
-  for (const p of pinned) add(p);
+  for (const row of scored) {
+    if (picked.length >= Math.min(KB_MAX_PINNED, k)) break;
+    if (pinnedKeys.includes(row.sourceKey)) add(row);
+  }
   for (const row of scored) {
     if (picked.length >= k) break;
     add(row);

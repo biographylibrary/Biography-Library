@@ -16,7 +16,7 @@ const state: {
   profile: Row | null;
   bio: Row | null;
   galleryRows: { display_order: number | null }[];
-  coverRows: { id: string; file_url: string }[];
+  coverRows: { id: string; user_id: string; biography_id: string; file_url: string }[];
   uploadError: { message: string } | null;
   insertError: { message: string } | null;
   /** Se impostato, l'inserimento numero N (da 1) fallisce con insertError, gli altri riescono. */
@@ -344,8 +344,8 @@ describe('POST /api/biography/[id]/media: copertina «originale» (cover e cover
 
   it('toglie le righe e il file delle due copertine di prima, ma solo a scrittura riuscita', async () => {
     state.coverRows = [
-      { id: 'old-cover', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/bio-1/vecchia1.jpg' },
-      { id: 'old-a5', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/bio-1/vecchia2.jpg' },
+      { id: 'old-cover', user_id: 'owner-1', biography_id: 'bio-1', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/bio-1/vecchia1.jpg' },
+      { id: 'old-a5', user_id: 'owner-1', biography_id: 'bio-1', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/bio-1/vecchia2.jpg' },
     ];
     const res = await call(upload(await jpeg(600, 400), { layout: 'cover,cover_a5' }));
     expect(res.status).toBe(201);
@@ -353,8 +353,19 @@ describe('POST /api/biography/[id]/media: copertina «originale» (cover e cover
     expect(removed).toContainEqual(['owner-1/bio-1/vecchia1.jpg', 'owner-1/bio-1/vecchia2.jpg']);
   });
 
+  it('una riga che indica il file di un\'altra persona sparisce, ma quel file non si tocca', async () => {
+    state.coverRows = [
+      { id: 'old-cover', user_id: 'owner-1', biography_id: 'bio-1', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/altra-persona/bio-9/copertina.jpg' },
+      { id: 'old-a5', user_id: 'owner-1', biography_id: 'bio-1', file_url: 'owner-1/bio-1/../../altra-persona/bio-9/copertina.jpg' },
+    ];
+    const res = await call(upload(await jpeg(600, 400), { layout: 'cover,cover_a5' }));
+    expect(res.status).toBe(201);
+    expect(deletedIds).toEqual([['old-cover', 'old-a5']]);
+    expect(JSON.stringify(removed)).not.toContain('altra-persona');
+  });
+
   it('se la seconda riga non si scrive annulla tutto: toglie la prima riga e il file e lascia le copertine di prima', async () => {
-    state.coverRows = [{ id: 'old-cover', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/bio-1/vecchia.jpg' }];
+    state.coverRows = [{ id: 'old-cover', user_id: 'owner-1', biography_id: 'bio-1', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/bio-1/vecchia.jpg' }];
     state.insertError = { message: 'boom' };
     state.insertFailsAtCall = 2;
     const res = await call(upload(await jpeg(600, 400), { layout: 'cover,cover_a5' }));
@@ -446,7 +457,7 @@ describe('POST /api/biography/[id]/media: la foto salvata', () => {
   });
 
   it('la copertina nuova sostituisce la vecchia: riga e file di prima si tolgono solo a caricamento riuscito', async () => {
-    state.coverRows = [{ id: 'old-cover', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/bio-1/vecchia.png' }];
+    state.coverRows = [{ id: 'old-cover', user_id: 'owner-1', biography_id: 'bio-1', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/bio-1/vecchia.png' }];
     const res = await call(upload(await jpeg(600, 400), { layout: 'cover' }));
     expect(res.status).toBe(201);
     expect(deletedIds).toEqual([['old-cover']]);
@@ -454,7 +465,7 @@ describe('POST /api/biography/[id]/media: la foto salvata', () => {
   });
 
   it('se il bucket rifiuta la scrittura non crea la riga e non toglie la copertina di prima', async () => {
-    state.coverRows = [{ id: 'old-cover', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/bio-1/vecchia.png' }];
+    state.coverRows = [{ id: 'old-cover', user_id: 'owner-1', biography_id: 'bio-1', file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/owner-1/bio-1/vecchia.png' }];
     state.uploadError = { message: 'boom' };
     const res = await call(upload(await jpeg(600, 400), { layout: 'cover' }));
     expect(res.status).toBe(502);

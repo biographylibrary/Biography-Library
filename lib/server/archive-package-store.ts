@@ -18,7 +18,9 @@ import {
 } from '@/lib/archive-package';
 import { provisionalUntilOnFirstPublish } from '@/lib/provisional-window';
 import { storedToArchiveMarkdown } from '@/lib/archive-markdown';
-import { loadPermanenceExportBundle } from '@/lib/server/permanence-stored-exports';
+import { loadPermanenceExportBundle } from '@/lib/permanence-bundle';
+import { downloadPhoto, storagePathFromFileUrl, type PhotoRow } from '@/lib/server/photo-storage';
+import { listPublishedBiographies } from '@/lib/server/publication-list';
 import { umIdBaseUrl } from '@/lib/um-id-url';
 import { toCanonical } from '@/lib/um-id';
 
@@ -71,8 +73,11 @@ function bodyMarkdown(bio: {
   return '';
 }
 
+type ArchiveMediaRow = PhotoRow & { id: string; file_name: string | null; caption: string | null };
+
 async function downloadMedia(
-  rows: { id: string; file_url: string; file_name: string | null; caption: string | null }[]
+  svc: AnyClient,
+  rows: ArchiveMediaRow[]
 ): Promise<{
   files: ArchiveFile[];
   captions: { path: string; caption: string }[];
@@ -81,13 +86,22 @@ async function downloadMedia(
   const files: ArchiveFile[] = [];
   const captions: { path: string; caption: string }[] = [];
   const mediaPaths: { id: string; path: string }[] = [];
+  // Le due copertine usano lo stesso file: si scarica una volta sola.
+  const bytesByPath = new Map<string, Buffer>();
   for (const row of rows) {
     if (!row.file_url) continue;
     // Il pacchetto v1 si deposita una volta sola: senza una foto resterebbe
     // incompleto per sempre. Meglio fallire e riprovare il giorno dopo.
-    const res = await fetch(row.file_url);
-    if (!res.ok) throw new Error(`archive_media_unavailable:${row.id}:${res.status}`);
-    const bytes = Buffer.from(await res.arrayBuffer());
+    const storedPath = storagePathFromFileUrl(row.file_url);
+    let bytes = bytesByPath.get(storedPath);
+    if (!bytes) {
+      try {
+        bytes = await downloadPhoto(svc, row);
+      } catch (err) {
+        throw new Error(`archive_media_unavailable:${row.id}:${err instanceof Error ? err.message : 'unknown'}`);
+      }
+      bytesByPath.set(storedPath, bytes);
+    }
     const safeName = (row.file_name || `${row.id}.bin`).replace(/[^\w.\-]+/g, '_');
     const path = `media/${row.id}-${safeName}`;
     files.push({ path, bytes });
@@ -234,12 +248,10 @@ export async function syncArchivePackage(
 
   const { data: mediaRows, error: mediaErr } = await svc
     .from('biography_media')
-    .select('id, file_url, file_name, caption')
+    .select('id, file_url, file_name, caption, user_id, biography_id')
     .eq('biography_id', biographyId);
   if (mediaErr) throw new Error(mediaErr.message);
-  const media = await downloadMedia(
-    (mediaRows ?? []) as { id: string; file_url: string; file_name: string | null; caption: string | null }[]
-  );
+  const media = await downloadMedia(svc, (mediaRows ?? []) as ArchiveMediaRow[]);
 
   const publishedEditions = await loadPublishedEditions(svc, biographyId);
   const editionFiles: ArchiveFile[] = [];
@@ -458,18 +470,13 @@ export async function syncDueArchivePackages(svc: AnyClient): Promise<{
   deposited: number;
   failed: string[];
 }> {
-  const { data, error } = await svc
-    .from('biographies')
-    .select('id, biography_type, translation_of, published_at')
-    .eq('status', 'published');
-  if (error) throw new Error(error.message);
-
-  const rows = (data ?? []) as {
+  // Prima tutte le righe: le traduzioni di un originale possono stare in un'altra pagina.
+  const rows = await listPublishedBiographies<{
     id: string;
     biography_type: string | null;
     translation_of: string | null;
     published_at: string | null;
-  }[];
+  }>(svc, 'id, biography_type, translation_of, published_at');
   const originals = rows.filter((row) => !row.translation_of);
 
   /** Null se il pacchetto è aggiornato all'ultima pubblicazione. */

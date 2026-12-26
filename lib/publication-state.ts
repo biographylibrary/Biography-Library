@@ -20,6 +20,12 @@ export const BIOGRAPHY_STATUS_VALUES = [
 
 export type BiographyPublicationStatus = (typeof BIOGRAPHY_STATUS_VALUES)[number];
 
+/**
+ * Decisioni con cui una persona dello staff ha detto no (`returned`, `remove` e `hide` sono nomi
+ * vecchi). Dopo una di queste l'autore può fare ricorso e il nuovo testo lo approva una persona.
+ */
+export const REFUSAL_DECISIONS: readonly string[] = ['request_edit', 'returned', 'removed', 'remove', 'hide'];
+
 export function isBiographyPublicationStatus(s: string): s is BiographyPublicationStatus {
   return (BIOGRAPHY_STATUS_VALUES as readonly string[]).includes(s);
 }
@@ -89,11 +95,6 @@ export function canAuthorWriteText(status: string | null | undefined, isFrozen?:
  */
 export function isLockedPendingScreeningStatus(status: BiographyPublicationStatus): boolean {
   return status === 'locked_pending_screening';
-}
-
-/** Watermarked PDF draft rounds — uses `pdf_draft_iteration` up to PDF_DRAFT_MAX_ITERATION. */
-export function isPdfDraftPhaseStatus(status: BiographyPublicationStatus): boolean {
-  return status === 'pdf_draft';
 }
 
 /**

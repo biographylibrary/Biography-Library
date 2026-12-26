@@ -7,6 +7,8 @@
  * non compaiano segni di Markdown (asterischi, barre) che l'autore non ha scritto.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+// Per primo: mette al suo posto il finto file-saver prima che altri carichino l'esportazione.
+import { wordOf } from './helpers/word-export';
 import {
   archiveMarkdownToHtml,
   normalizeArchiveMarkdown,
@@ -15,8 +17,8 @@ import {
   storedToSafeHtml,
 } from '@/lib/archive-markdown';
 import { concatenateChunkBodies, splitMarkdownIntoChunks } from '@/lib/agents/screening/split-markdown-chunks';
-import { buildBiographyDocxBuffer, buildBiographyTxtContent } from '@/lib/export-utils';
 import { plainFromStored, textsAreIdentical } from '@/lib/edition-text-compare';
+import { buildPermanencePlainText } from '@/lib/permanence-text-export';
 import { parsePastedText } from '@/lib/text-import-parser';
 import { renderSemanticHtmlBody, type SemanticRenderContext } from '@/lib/pdf/semantic-html-renderer';
 import { installDomShims, savedTextsOfJourney } from './helpers/author-journey';
@@ -77,7 +79,7 @@ describe('dal testo salvato alle altre parti del sistema', () => {
         const html = storedToSafeHtml(saved);
         if (/[*\\]/.test(storedToPlainText(saved).replace(/\\?[*\\]/g, (m, off, s) => (saved.includes(m) ? '' : m)))) { /* controllo sotto */ }
 
-        const txt = buildBiographyTxtContent('T', 'A', '2026-01-01', [{ title: 'S', content: saved }]);
+        const txt = buildPermanencePlainText({ title: 'T', author_name: 'A', content_freeflow: saved } as never, []);
         if (!txt.includes(numbered)) fail('esporta-testo', txt.slice(-120), numbered);
 
         // Nel PDF le voci di elenco portano il loro numero o punto: lì il testo non è identico per costruzione.
@@ -97,7 +99,7 @@ describe('dal testo salvato alle altre parti del sistema', () => {
 
         if (docx < 40 && seed % 3 === 0) {
           docx++;
-          const buf = await buildBiographyDocxBuffer('T', 'A', '2026-01-01', [{ title: 'S', content: saved }]);
+          const buf = await wordOf(saved);
           if (!buf || buf.length < 500) fail('docx-vuoto');
         }
       }

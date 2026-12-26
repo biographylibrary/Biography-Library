@@ -1,7 +1,8 @@
 'use client';
 
-import type { EchoOrbState } from '@/components/echo/EchoOrb';
+import type { EchoOrbState } from '@/lib/echo/echo-context';
 import { getEchoVoiceOutputEnabled } from '@/lib/echo/echo-voice-prefs';
+import { localVoice } from '@/lib/story/local-voice';
 
 export type EchoSpeechBackend = 'voxtral' | 'browser' | 'none';
 
@@ -9,23 +10,6 @@ export interface SpeakEchoReplyOptions {
   accessToken?: string;
   onStart?: () => void;
   onEnd?: () => void;
-}
-
-function voiceLang(language: string): string {
-  if (language === 'it') return 'it-IT';
-  if (language === 'fr') return 'fr-FR';
-  if (language === 'de') return 'de-DE';
-  return 'en-US';
-}
-
-function pickBrowserVoice(lang: string): SpeechSynthesisVoice | undefined {
-  const voices = window.speechSynthesis?.getVoices() ?? [];
-  const prefix = lang.slice(0, 2);
-  return (
-    voices.find((v) => v.lang.startsWith(prefix) && !v.name.toLowerCase().includes('compact')) ??
-    voices.find((v) => v.lang.startsWith(prefix)) ??
-    voices[0]
-  );
 }
 
 let activeAudio: HTMLAudioElement | null = null;
@@ -60,10 +44,6 @@ function detachAudio(audio: HTMLAudioElement): void {
   audio.src = '';
 }
 
-export function isEchoSpeaking(): boolean {
-  return speaking;
-}
-
 export function stopEchoSpeech(): void {
   if (typeof window === 'undefined') return;
   speechGeneration += 1;
@@ -91,17 +71,17 @@ function speakWithBrowser(
       resolveActiveSpeech('none');
       return;
     }
-    if (!window.speechSynthesis) {
+    const voice = localVoice(language);
+    if (!voice) {
       resolveActiveSpeech('none');
       return;
     }
 
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text.slice(0, 2000));
-    utter.lang = voiceLang(language);
+    utter.voice = voice;
+    utter.lang = voice.lang;
     utter.rate = 0.95;
-    const voice = pickBrowserVoice(utter.lang);
-    if (voice) utter.voice = voice;
 
     activeOnEnd = options?.onEnd ?? null;
     speaking = true;
@@ -127,7 +107,7 @@ function speakWithBrowser(
 }
 
 /**
- * Speak Echo's reply: Mistral Voxtral TTS when configured, else browser TTS.
+ * Speak Echo's reply: Mistral Voxtral TTS when configured, else a voice installed on the device.
  */
 export async function speakEchoReply(
   text: string,
@@ -237,10 +217,6 @@ export async function speakEchoReply(
 
   if (!isCurrentSpeech(generation)) return 'none';
   return speakWithBrowser(text, language, generation, options);
-}
-
-export function isEchoTtsAvailable(): boolean {
-  return typeof window !== 'undefined' && !!window.speechSynthesis;
 }
 
 /** Map internal mic states to orb animation states */

@@ -4,7 +4,7 @@
 
 Do not open a public GitHub issue for security bugs.
 
-Send a private email describing the issue, steps to reproduce, and potential impact. Include "SECURITY" in the subject line. You will receive an acknowledgement within 48 hours and a resolution timeline within 5 business days.
+Write to support@biographylibrary.org describing the issue, steps to reproduce, and potential impact. Include "SECURITY" in the subject line. You will receive an acknowledgement within 48 hours and a resolution timeline within 5 business days.
 
 ---
 
@@ -17,13 +17,14 @@ This application stores biographical data — personal life stories, photos, and
 | User reads another user's biography content | Supabase RLS: all biography/section queries check `auth.uid() = user_id` |
 | Anon visitor accesses private biography via share token | Share-token path uses a signed RPC (`get_biography_by_share_token`); `link_only` visibility excluded from general anon SELECT |
 | Privilege escalation (user → admin/reviewer) | Role stored in `profiles.role`; only `super_admin` may change it; role changes are logged in `role_change_log` |
-| AI endpoint abuse / prompt injection | Per-user rate limits enforced in the Edge Function (5/min, 40/day, 200/week); content passed to AI is user-owned text only |
+| AI endpoint abuse / prompt injection | Limits enforced by the server routes: grammar in `lib/ai/grammar-limits.ts`, Echo in `lib/agents/thread-service.ts`, token caps per day, week and month in `lib/ai/token-caps.ts`; transcription limits itself in its Edge Function. Content passed to AI is user-owned text only |
 | Mass scraping of published biographies | `increment_view_count` only bumps rows with `status = 'published'`; no rate-limit on public reads — treat published content as public |
 | Anon executes housekeeping / trigger RPCs | Migration `20261024100000`: `cleanup_ai_rate_limits_30d` is `service_role` only; trigger-only functions revoke EXECUTE from `anon`/`authenticated`; `get_ai_usage` requires `p_user_id = auth.uid()` (or `service_role`) and revokes `anon` |
 | Spoofed `userId` on client error reports | Edge Function `log-error` ignores body `userId`; sets `user_id` only from a verified session JWT (not the anon key); global 60/min and per-user 20/min caps |
+| Secrets of private links left in the error log | Client and `log-error` drop query string and fragment from the address; rows are deleted after 90 days |
 | Service-role key exposure | Key is never exposed to the client; used only inside Edge Functions and server-side API routes |
 | Frozen/moderated biography edits | `is_frozen = true` blocks UPDATE via RLS policy (`add_frozen_update_block_policy` migration) |
-| Admin action accountability | All admin actions (freeze, role change, moderation decisions) are written to `admin_action_log` |
+| Admin action accountability | Staff actions on biographies, reports and accounts are written to `admin_action_log` by the server, together with the action |
 
 ---
 
@@ -35,9 +36,15 @@ Every table has RLS enabled. The general pattern:
 - **INSERT** — `WITH CHECK (auth.uid() = user_id)`.
 - **UPDATE / DELETE** — both `USING` and `WITH CHECK` where appropriate.
 - Policies never use `USING (true)` for authenticated data.
-- Anonymous access is limited to: public/published biographies and the `moderation_reports` INSERT policy (reports can be filed without login).
+- Anonymous access is limited to: public/published biographies. `moderation_reports` has no INSERT policy: reports go through the server route, which requires a session.
 
 The `profiles` table uses a `SECURITY DEFINER` helper function to avoid RLS recursion when checking roles. Do not query `profiles` directly inside RLS policies — use the helper.
+
+---
+
+## Author text shown as HTML
+
+The public reading page shows author text with `dangerouslySetInnerHTML`. The defence is `storedToSafeHtml` (`lib/archive-markdown.ts`), which rebuilds the HTML from archive Markdown with a closed list of tags. Any `dangerouslySetInnerHTML` that receives text written by a person must go through it.
 
 ---
 
@@ -45,7 +52,6 @@ The `profiles` table uses a `SECURITY DEFINER` helper function to avoid RLS recu
 
 - DDoS / volumetric attacks (handled at infrastructure level by Infomaniak).
 - Supabase platform security (Supabase's responsibility).
-- Client-side XSS via Tiptap content — content is rendered inside the editor only; exported PDFs/DOCX are generated server-side from sanitised content.
 
 ---
 

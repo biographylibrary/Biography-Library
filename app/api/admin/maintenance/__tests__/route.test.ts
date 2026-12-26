@@ -11,7 +11,7 @@ vi.mock('@/lib/server/admin-api-auth', () => ({
   isAdminOrSuperAdmin: (role: string) => role === 'admin' || role === 'super_admin',
 }));
 
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
+vi.mock('@/lib/server/service-client', () => ({
   buildServiceClient: () => buildServiceClient(),
 }));
 

@@ -5,7 +5,6 @@ import { verifyBiographyOwnership } from '@/lib/agents/thread-service';
 function makeOwnershipClient(
   row: {
     user_id: string;
-    biography_mode?: string;
     status?: string;
     biography_type?: string;
     subject_name?: string | null;
@@ -25,14 +24,12 @@ describe('verifyBiographyOwnership', () => {
   it('returns ok when the biography belongs to the user', async () => {
     const client = makeOwnershipClient({
       user_id: 'user-1',
-      biography_mode: 'sections',
       status: 'draft',
     });
 
     const result = await verifyBiographyOwnership(client, 'bio-1', 'user-1');
     expect(result).toEqual({
       ok: true,
-      biography_mode: 'sections',
       status: 'draft',
       isEdition: false,
       narrative: {
@@ -46,7 +43,6 @@ describe('verifyBiographyOwnership', () => {
   it('returns memorial narrative context when biography is memorial', async () => {
     const client = makeOwnershipClient({
       user_id: 'user-1',
-      biography_mode: 'sections',
       status: 'draft',
       biography_type: 'memorial',
       subject_name: 'Francesco',

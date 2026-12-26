@@ -1,4 +1,6 @@
 /** @vitest-environment jsdom */
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { translations } from '@/lib/i18n/translations';
@@ -24,6 +26,7 @@ vi.mock('@/lib/echo/whisper-stt', async (original) => ({
 
 import { ImportTextDialog } from '@/components/editor/import-text-dialog';
 import { ImportAudioError } from '@/lib/echo/import-audio';
+import { createRecordingWriter, listRecoverable, setRecordingBusy } from '@/lib/echo/recording-store';
 
 const onImported = vi.fn();
 const show = (sheet = '', variant: 'original' | 'edition' = 'original') =>
@@ -42,6 +45,7 @@ const choose = (...files: File[]) =>
 const recording = new File(['x'], 'nonna.m4a', { type: 'audio/mp4' });
 
 beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
   onImported.mockReset();
   transcribe.mockReset().mockResolvedValueOnce('Sono nata a Locarno.').mockResolvedValueOnce('Poi la guerra.');
   importAudioFile.mockReset().mockResolvedValue({
@@ -72,6 +76,26 @@ describe('importare una registrazione', () => {
     choose(recording);
     await waitFor(() => expect(screen.getByText(t.audioImport.errors.too_long)).toBeTruthy());
     expect(screen.getByRole('button', { name: t.audioImport.button })).toBeTruthy();
+  });
+
+  it('un\'importazione interrotta si riprende da qui; i racconti detti a voce no', async () => {
+    const audio = new Blob(['voce']);
+    audio.arrayBuffer = async () => new TextEncoder().encode('voce').buffer as ArrayBuffer;
+    for (const fileName of ['nonna.m4a', undefined]) {
+      const writer = createRecordingWriter({ userId: 'u1', biographyId: 'b1', mimeType: 'audio/ogg', fileName });
+      writer.append(audio, 30, 0);
+      await writer.flush();
+      await setRecordingBusy(writer.id, false);
+    }
+    show();
+    await screen.findByText(/«nonna\.m4a»/);
+    fireEvent.click(screen.getByRole('button', { name: t.echo.voiceRetryTranscription }));
+    await waitFor(() => expect(screen.getByText('Sono nata a Locarno.')).toBeTruthy());
+    screen.getByText('nonna.m4a');
+    await waitFor(async () => {
+      const { recordings } = await listRecoverable('u1', 'b1');
+      expect(recordings.map((r) => r.fileName)).toEqual([undefined]);
+    });
   });
 
   it('una registrazione alla volta, e non nelle traduzioni', () => {

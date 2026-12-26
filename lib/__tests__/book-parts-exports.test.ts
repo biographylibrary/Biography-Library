@@ -7,8 +7,8 @@ import {
   type BookPart,
   type BookStructureRow,
 } from '@/lib/book-parts';
+import { loadPermanenceExportBundle } from '@/lib/permanence-bundle';
 import { buildPermanencePlainText } from '@/lib/permanence-text-export';
-import { loadPermanenceExportBundle } from '@/lib/server/permanence-stored-exports';
 
 const BIO = {
   um_id: 'um0000k3nq7fx2mvp4',
@@ -110,7 +110,6 @@ describe('archivio e testi con parti del libro', () => {
       BIO,
       [],
       [],
-      undefined,
       null,
       parts
     );
@@ -122,9 +121,9 @@ describe('archivio e testi con parti del libro', () => {
     expect(epilogo).toBeGreaterThan(corpo);
 
     const plain = buildPermanencePlainText(BIO, [], []);
-    expect(buildPermanencePlainText(BIO, [], [], undefined, null, undefined)).toBe(plain);
+    expect(buildPermanencePlainText(BIO, [], [], null, undefined)).toBe(plain);
     expect(
-      buildPermanencePlainText(BIO, [], [], undefined, null, { front: [], back: [] })
+      buildPermanencePlainText(BIO, [], [], null, { front: [], back: [] })
     ).toBe(plain);
   });
 

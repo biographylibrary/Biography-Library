@@ -12,6 +12,12 @@ vi.mock('@/lib/server/after-publication', () => ({ afterPublication: async (...a
 const ensureUm = vi.fn();
 vi.mock('@/lib/server/um-id-registry', () => ({ ensureUmIdFor: (...a: unknown[]) => ensureUm(...a) }));
 
+const notify = vi.fn(async (_params: Record<string, unknown>) => true);
+vi.mock('@/lib/server/email/publication-helpers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/email/publication-helpers')>()),
+  notifyAuthorPublicationEmail: (params: Record<string, unknown>) => notify(params),
+}));
+
 import { applyAdminBiographyAction } from '@/lib/server/admin-biography-actions';
 import { computePublicFingerprint, recordScreening } from '@/lib/server/publication-fingerprint';
 
@@ -56,6 +62,7 @@ beforeEach(() => {
   purge.mockReset();
   ensureUm.mockReset();
   afterPublication.mockReset();
+  notify.mockClear();
   purge.mockResolvedValue(undefined);
 });
 
@@ -107,7 +114,27 @@ describe('applyAdminBiographyAction', () => {
     const db = makeDb({ published_at: '2026-01-01T00:00:00Z', biography_type: 'autobiography' });
     await applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'force_publish', actorId: 's1', now: NOW });
     const { id: _id, ...patch } = biographyPatches(db)[0];
-    expect(patch).toEqual({ status: 'published', revised_at: NOW.toISOString() });
+    expect(patch).toEqual({ status: 'published', revised_at: NOW.toISOString(), reviewed_by: null, reviewed_at: null });
+  });
+
+  it('riapre una revisione scaduta: 30 giorni da adesso, e solo se è scaduta', async () => {
+    const db = makeDb({ status: 'revision_overdue' });
+    db.tables.moderation_reports = [
+      { id: 'r1', biography_id: 'b1', author_revision_requested_at: '2026-08-01T00:00:00Z', author_reminder_7_sent_at: 'x', author_reminder_25_sent_at: 'y' },
+      { id: 'r2', biography_id: 'b1', author_revision_requested_at: null },
+      { id: 'vecchio', biography_id: 'b1', author_revision_requested_at: '2026-03-01T00:00:00Z' },
+    ];
+    const run = () => applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'reopen_revision', actorId: 's1', now: NOW });
+    expect(await run()).toEqual({ error: null, status: 'revision_requested' });
+    expect(db.tables.moderation_reports[0]).toMatchObject({
+      author_revision_requested_at: NOW.toISOString(),
+      author_reminder_7_sent_at: null,
+      author_reminder_25_sent_at: null,
+    });
+    expect(db.tables.moderation_reports[1].author_revision_requested_at).toBeNull();
+    expect(db.tables.moderation_reports[2].author_revision_requested_at).toBe('2026-03-01T00:00:00Z');
+    expect(notify.mock.calls[0][0]).toMatchObject({ templateId: 'report_revision_requested' });
+    expect(await run()).toEqual({ error: null, conflict: true });
   });
 
   it('rimuove e ripristina', async () => {
@@ -226,5 +253,65 @@ describe('impronta del testo nelle azioni dello staff', () => {
     const r = await applyAdminBiographyAction(db.client, { biographyId: 'b1', action: 'approve', actorId: 's1', now: NOW });
     expect(r.error).toContain('registro giù');
     expect(db.tables.biographies[0].status).toBe('under_review');
+  });
+});
+
+describe('un’azione dell’elenco vale come una decisione', () => {
+  const withCases = (row: Record<string, unknown> = {}) => {
+    const db = makeDb(row);
+    db.tables.moderation_reports = [
+      { id: 'controllo', biography_id: 'b1', status: 'assigned', origin: 'screening', reporter_id: null },
+      { id: 'lettore', biography_id: 'b1', status: 'unassigned', origin: 'in_app', reporter_id: 'u9' },
+    ];
+    return db;
+  };
+  const act = (db: FakeDb, action: Parameters<typeof applyAdminBiographyAction>[1]['action'], extra = {}) =>
+    applyAdminBiographyAction(db.client, { biographyId: 'b1', action, actorId: 's1', now: NOW, ...extra });
+
+  it('rifiuta: chiude il caso del controllo con motivo e passaggi, lascia aperta la segnalazione del lettore', async () => {
+    const db = withCases();
+    const rejectedPassages = [{ section_key: 'infanzia', ai_reason: 'Dati di un minore' }];
+    await act(db, 'reject', { note: 'Togli il cognome', rejectedPassages });
+    const [screening, reader] = db.tables.moderation_reports;
+    expect(screening).toMatchObject({
+      status: 'decided',
+      decision: 'request_edit',
+      decided_by: 's1',
+      biography_status_before_decision: 'under_review',
+      moderator_notes: { note: 'Togli il cognome', rejectedPassages },
+    });
+    expect(reader.status).toBe('unassigned');
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0][0]).toMatchObject({
+      templateId: 'publication_returned',
+      notificationMessage: { it: expect.stringContaining('- Dati di un minore') },
+    });
+    expect(db.tables.admin_action_log[0]).toMatchObject({ action_type: 'reject', performed_by: 's1' });
+  });
+
+  it('rimuove: chiude tutti i casi e usa l’email che spiega il ricorso', async () => {
+    const db = withCases({ status: 'published' });
+    await act(db, 'remove');
+    expect(db.tables.moderation_reports.map((r) => r.decision)).toEqual(['removed', 'removed']);
+    expect(notify.mock.calls[0][0]).toMatchObject({ templateId: 'publication_removed' });
+  });
+
+  it.each([
+    ['approve', 'published'],
+    ['reject', 'published'],
+    ['restore', 'draft'],
+  ] as const)('%s da «%s»: qualcuno ha già deciso, la scheda resta com’è', async (action, status) => {
+    const db = makeDb({ status });
+    expect((await act(db, action)).conflict).toBe(true);
+    expect(db.tables.biographies[0].status).toBe(status);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('blocco e ripristino avvisano l’autore e lasciano traccia', async () => {
+    const db = makeDb({ status: 'removed' });
+    await act(db, 'freeze');
+    await act(db, 'restore');
+    expect(notify.mock.calls.map(([p]) => p.templateId)).toEqual(['admin_bio_frozen', 'admin_bio_restored']);
+    expect(db.tables.admin_action_log.map((l) => l.action_type)).toEqual(['freeze', 'restore']);
   });
 });

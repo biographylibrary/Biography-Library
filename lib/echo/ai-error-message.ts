@@ -9,6 +9,7 @@ export type EchoErrorCopy = {
   errorRateLimitBurst: string;
   errorRateLimitDaily: string;
   errorNotAvailableForEdition: string;
+  errorAccountNotActive: string;
 };
 
 export type ResolvedAiError = {
@@ -20,6 +21,9 @@ export type ResolvedAiError = {
 
 /** Codice snake_case puro (es. ai_features_disabled). */
 const SNAKE_CODE = /^[a-z][a-z0-9_]*$/;
+
+/** Risposte tecniche senza codice: «Forbidden», «HTTP 502». */
+const TECHNICAL = /^(forbidden|unauthorized|http \d{3})$/i;
 
 function headToken(raw: string): string {
   return raw.trim().split(/\s+/)[0]?.replace(/[.:,;]+$/, '') ?? '';
@@ -50,11 +54,13 @@ export function resolveAiErrorMessage(
       return { message: copy.errorRateLimitDaily, linkToSettings: false };
     case 'echo_not_available_for_edition':
       return { message: copy.errorNotAvailableForEdition, linkToSettings: false };
+    case 'account_not_active':
+      return { message: copy.errorAccountNotActive, linkToSettings: false };
     default:
       break;
   }
 
-  if (SNAKE_CODE.test(trimmed)) {
+  if (SNAKE_CODE.test(trimmed) || TECHNICAL.test(trimmed)) {
     return { message: copy.errorGeneric, linkToSettings: false };
   }
 

@@ -5,7 +5,8 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 import {
   EditionIdentityUnavailableError,
   loadPermanenceExportBundle,
-} from '@/lib/server/permanence-stored-exports';
+  loadPermanenceRecord,
+} from '@/lib/permanence-bundle';
 import { EditionLifeFactsUnavailableError } from '@/lib/edition-life-facts';
 
 const VALID_UM = 'um0000k3nq7fx2mvp4';
@@ -351,7 +352,7 @@ describe('loadPermanenceExportBundle — life facts', () => {
   });
 });
 
-describe('fetchPermanencePdfData — identity', () => {
+describe('loadPermanenceRecord — identity', () => {
   beforeEach(() => {
     vi.resetModules();
   });
@@ -396,18 +397,12 @@ describe('fetchPermanencePdfData — identity', () => {
       },
     };
 
-    const { setPdfExportSupabaseClient, fetchPermanencePdfData } = await import(
-      '@/lib/pdf-export'
-    );
-    setPdfExportSupabaseClient(fake as never);
 
-    const edition = await fetchPermanencePdfData('ed-1');
-    expect(edition.bio?.um_id).toBe(VALID_UM);
+    const edition = await loadPermanenceRecord(fake as never, 'ed-1');
+    expect(edition!.bio.um_id).toBe(VALID_UM);
 
-    const original = await fetchPermanencePdfData('orig-1');
-    expect(original.bio?.um_id).toBe(VALID_UM);
-
-    setPdfExportSupabaseClient(null);
+    const original = await loadPermanenceRecord(fake as never, 'orig-1');
+    expect(original!.bio.um_id).toBe(VALID_UM);
   });
 
   it('edizione con lettura originale fallita: lancia', async () => {
@@ -444,14 +439,9 @@ describe('fetchPermanencePdfData — identity', () => {
       },
     };
 
-    const { setPdfExportSupabaseClient, fetchPermanencePdfData } = await import(
-      '@/lib/pdf-export'
-    );
-    setPdfExportSupabaseClient(fake as never);
-    await expect(fetchPermanencePdfData('ed-1')).rejects.toThrow(
+    await expect(loadPermanenceRecord(fake as never, 'ed-1')).rejects.toThrow(
       'edition_identity_unavailable'
     );
-    setPdfExportSupabaseClient(null);
   });
 
   it('originale: lettura successiva fallita non tocca um_id della riga', async () => {
@@ -490,18 +480,13 @@ describe('fetchPermanencePdfData — identity', () => {
       },
     };
 
-    const { setPdfExportSupabaseClient, fetchPermanencePdfData } = await import(
-      '@/lib/pdf-export'
-    );
-    setPdfExportSupabaseClient(fake as never);
-    const result = await fetchPermanencePdfData('orig-1');
-    expect(result.bio?.um_id).toBe(VALID_UM);
+    const result = await loadPermanenceRecord(fake as never, 'orig-1');
+    expect(result!.bio.um_id).toBe(VALID_UM);
     expect(bioReads).toBe(1);
-    setPdfExportSupabaseClient(null);
   });
 });
 
-describe('fetchPermanencePdfData — life facts', () => {
+describe('loadPermanenceRecord — life facts', () => {
   beforeEach(() => {
     vi.resetModules();
   });
@@ -573,15 +558,10 @@ describe('fetchPermanencePdfData — life facts', () => {
       },
     };
 
-    const { setPdfExportSupabaseClient, fetchPermanencePdfData } = await import(
-      '@/lib/pdf-export'
-    );
-    setPdfExportSupabaseClient(fake as never);
-    const result = await fetchPermanencePdfData('ed-1');
+    const result = await loadPermanenceRecord(fake as never, 'ed-1');
     expect(queried).toContain('person_events:orig-1');
     expect(queried).not.toContain('person_events:ed-1');
-    expect(result.events[0]!.event_label).toBe('birth');
-    setPdfExportSupabaseClient(null);
+    expect(result!.events[0]!.event_label).toBe('birth');
   });
 
   it('edizione: lettura fatti fallita lancia EditionLifeFactsUnavailableError', async () => {
@@ -625,13 +605,7 @@ describe('fetchPermanencePdfData — life facts', () => {
       },
     };
 
-    const { setPdfExportSupabaseClient, fetchPermanencePdfData } = await import(
-      '@/lib/pdf-export'
-    );
-    const { EditionLifeFactsUnavailableError: Err } = await import('@/lib/edition-life-facts');
-    setPdfExportSupabaseClient(fake as never);
-    await expect(fetchPermanencePdfData('ed-1')).rejects.toBeInstanceOf(Err);
-    setPdfExportSupabaseClient(null);
+    await expect(loadPermanenceRecord(fake as never, 'ed-1')).rejects.toBeInstanceOf(EditionLifeFactsUnavailableError);
   });
 });
 

@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
+import { fetchPeople } from '@/lib/admin/people-client';
 import { supabase } from '@/lib/supabase';
 import { ModerationReport, ModerationFilters } from './types';
 
 interface UseModerationReportsResult {
   reports: ModerationReport[];
   unassignedCount: number;
+  appealsCount: number;
   loading: boolean;
   error: string | null;
   refresh: () => void;
@@ -13,6 +15,7 @@ interface UseModerationReportsResult {
 export function useModerationReports(filters: ModerationFilters): UseModerationReportsResult {
   const [reports, setReports] = useState<ModerationReport[]>([]);
   const [unassignedCount, setUnassignedCount] = useState(0);
+  const [appealsCount, setAppealsCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
@@ -65,7 +68,9 @@ export function useModerationReports(filters: ModerationFilters): UseModerationR
             )
           `);
 
-        if (filters.status !== 'all') {
+        if (filters.status === 'appeal_pending') {
+          query = query.eq('appeal_status', 'pending');
+        } else if (filters.status !== 'all') {
           query = query.eq('status', filters.status);
         }
 
@@ -84,23 +89,10 @@ export function useModerationReports(filters: ModerationFilters): UseModerationR
           return;
         }
 
-        const authorIds = Array.from(new Set((data ?? []).map((r: any) => r.biographies?.user_id).filter(Boolean)));
-        const reporterIds = Array.from(new Set((data ?? []).map((r: any) => r.reporter_id).filter(Boolean)));
-        const reviewerIds = Array.from(new Set((data ?? []).map((r: any) => r.reviewed_by).filter(Boolean)));
-        const profileIds = Array.from(new Set([...authorIds, ...reviewerIds, ...reporterIds]));
-        let profileMap: Record<string, { name: string | null; email: string | null }> = {};
-        if (profileIds.length > 0) {
-          const { data: profiles } = await supabase
-            .from('profiles')
-            .select('id, name, email')
-            .in('id', profileIds);
-          for (const p of profiles ?? []) {
-            profileMap[p.id] = { name: p.name ?? null, email: p.email ?? null };
-          }
-        }
-        const authorMap = Object.fromEntries(
-          Object.entries(profileMap).map(([id, p]) => [id, p.name ?? ''])
+        const people = await fetchPeople(
+          (data ?? []).flatMap((r: any) => [r.biographies?.user_id, r.reviewed_by, r.reporter_id])
         );
+        if (cancelled) return;
 
         const mapped: ModerationReport[] = (data ?? []).map((row: any) => ({
           id: row.id,
@@ -108,10 +100,10 @@ export function useModerationReports(filters: ModerationFilters): UseModerationR
           reporter_id: row.reporter_id,
           reporter_email: row.reporter_email
             ?? (row.reporter_id
-              ? (profileMap[row.reporter_id]?.email ?? profileMap[row.reporter_id]?.name ?? null)
+              ? (people[row.reporter_id]?.email ?? people[row.reporter_id]?.name ?? null)
               : null),
           reporter_name: row.reporter_name
-            ?? (row.reporter_id ? (profileMap[row.reporter_id]?.name ?? null) : null),
+            ?? (row.reporter_id ? (people[row.reporter_id]?.name ?? null) : null),
           origin: row.origin ?? null,
           appeal_status: row.appeal_status ?? null,
           appeal_submitted_at: row.appeal_submitted_at ?? null,
@@ -133,11 +125,11 @@ export function useModerationReports(filters: ModerationFilters): UseModerationR
           decided_at: row.decided_at,
           reviewed_by: row.reviewed_by ?? null,
           reviewed_at: row.reviewed_at ?? null,
-          reviewed_by_name: row.reviewed_by ? (authorMap[row.reviewed_by] ?? null) : null,
+          reviewed_by_name: row.reviewed_by ? (people[row.reviewed_by]?.name ?? null) : null,
           created_at: row.created_at,
           updated_at: row.updated_at,
           biography_title: row.biographies?.title ?? null,
-          biography_author: row.biographies?.user_id ? (authorMap[row.biographies.user_id] ?? null) : null,
+          biography_author: row.biographies?.user_id ? (people[row.biographies.user_id]?.name ?? null) : null,
           biography_author_id: row.biographies?.user_id ?? null,
           biography_status: row.biographies?.status ?? null,
         }));
@@ -150,19 +142,23 @@ export function useModerationReports(filters: ModerationFilters): UseModerationR
       }
     }
 
-    async function loadUnassignedCount() {
-      const { count } = await supabase
-        .from('moderation_reports')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'unassigned');
-      if (!cancelled) setUnassignedCount(count ?? 0);
+    async function loadCounts() {
+      const count = async (column: string, value: string) =>
+        (await supabase.from('moderation_reports').select('id', { count: 'exact', head: true }).eq(column, value)).count ?? 0;
+      const [unassigned, appeals] = await Promise.all([
+        count('status', 'unassigned'),
+        count('appeal_status', 'pending'),
+      ]);
+      if (cancelled) return;
+      setUnassignedCount(unassigned);
+      setAppealsCount(appeals);
     }
 
     load();
-    loadUnassignedCount();
+    loadCounts();
 
     return () => { cancelled = true; };
   }, [filters.status, filters.type, filters.sort, tick]);
 
-  return { reports, unassignedCount, loading, error, refresh };
+  return { reports, unassignedCount, appealsCount, loading, error, refresh };
 }

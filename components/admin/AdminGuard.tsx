@@ -3,31 +3,25 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShieldOff } from 'lucide-react';
-import { useAuth, ADMIN_ROLES, UserRole } from '@/lib/auth-context';
+import { useAuth, ADMIN_ROLES } from '@/lib/auth-context';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
-interface AdminGuardProps {
-  children: React.ReactNode;
-  requiredRole?: UserRole;
-  redirectTo?: string;
-}
-
-export function AdminGuard({ children, requiredRole, redirectTo = '/dashboard' }: AdminGuardProps) {
-  const { user, role, loading } = useAuth();
+export function AdminGuard({ children }: { children: React.ReactNode }) {
+  const { user, role, loading, profileReady } = useAuth();
   const { t } = useTranslation();
   const router = useRouter();
   const [countdown, setCountdown] = useState(3);
 
-  const isAllowed = !loading && user && (
-    requiredRole ? role === requiredRole : (role !== null && ADMIN_ROLES.includes(role))
-  );
+  // Il ruolo arriva dopo la sessione: finché manca non si può dire «accesso negato».
+  const waiting = loading || (user !== null && !profileReady);
+  const isAllowed = !waiting && user && role !== null && ADMIN_ROLES.includes(role);
 
-  const isDenied = !loading && !isAllowed;
+  const isDenied = !waiting && !isAllowed;
 
   useEffect(() => {
     if (!isDenied) return;
 
-    const target = !user ? '/login' : redirectTo;
+    const target = !user ? '/login' : '/dashboard';
     const timer = setInterval(() => {
       setCountdown((c) => {
         if (c <= 1) {
@@ -39,9 +33,9 @@ export function AdminGuard({ children, requiredRole, redirectTo = '/dashboard' }
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [isDenied, user, router, redirectTo]);
+  }, [isDenied, user, router]);
 
-  if (loading) return null;
+  if (waiting) return null;
 
   if (isDenied) {
     return (

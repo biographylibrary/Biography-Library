@@ -22,6 +22,10 @@ describe('testi fissi del PDF nella lingua del libro', () => {
     expect(r.backCoverFooter).toBe(d.backCoverFooter);
   });
 
+  it.each(['en', 'it', 'fr', 'de'])('%s: nessuna etichetta del libro è vuota', (lang) => {
+    for (const [key, value] of Object.entries(resolvePdfTranslations(lang))) expect(value, key).toMatch(/\S/);
+  });
+
   it('i tag regionali e le lingue non coperte si riducono alla base o all\'inglese', () => {
     expect(resolvePdfTranslations('it-CH')).toEqual(resolvePdfTranslations('it'));
     expect(resolvePdfTranslations('pt-BR')).toEqual(resolvePdfTranslations('en'));

@@ -6,7 +6,7 @@ const verifyBiographyViewAccess = vi.fn();
 const resolveMediaOwnerId = vi.fn();
 const createSignedUrl = vi.fn();
 
-type MediaRow = { file_url: string; layout: string; biography_id: string };
+type MediaRow = { file_url: string; layout: string; biography_id: string; user_id: string };
 
 const state: {
   media: MediaRow[];
@@ -27,7 +27,7 @@ vi.mock('@/lib/edition-media-owner', () => ({
   resolveMediaOwnerId: (...a: unknown[]) => resolveMediaOwnerId(...a),
 }));
 
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
+vi.mock('@/lib/server/service-client', () => ({
   buildServiceClient: () => ({
     from: (table: string) => {
       if (table !== 'biography_media') throw new Error(`unexpected table ${table}`);
@@ -98,18 +98,21 @@ describe('GET /api/biography/[id]/cover-photo', () => {
     state.media = [
       {
         biography_id: ORIG_ID,
+        user_id: 'u',
         layout: 'cover_a5',
-        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/a5.jpg',
+        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/orig-1/a5.jpg',
       },
       {
         biography_id: ORIG_ID,
+        user_id: 'u',
         layout: 'cover',
-        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/cover.jpg',
+        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/orig-1/cover.jpg',
       },
       {
         biography_id: ORIG_ID,
+        user_id: 'u',
         layout: 'full-page',
-        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/gal.jpg',
+        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/orig-1/gal.jpg',
       },
     ];
 
@@ -119,7 +122,7 @@ describe('GET /api/biography/[id]/cover-photo', () => {
     expect(resolveMediaOwnerId).toHaveBeenCalledWith(expect.anything(), ED_ID);
     expect(state.lastEqBiographyId).toBe(ORIG_ID);
     expect(state.lastInLayouts).toEqual(['cover', 'cover_a5']);
-    expect(createSignedUrl).toHaveBeenCalledWith('u/cover.jpg', 3600);
+    expect(createSignedUrl).toHaveBeenCalledWith('u/orig-1/cover.jpg', 3600);
   });
 
   it('accesso negato: stesso status/body di gallery-photos', async () => {
@@ -135,8 +138,9 @@ describe('GET /api/biography/[id]/cover-photo', () => {
     state.media = [
       {
         biography_id: ORIG_ID,
+        user_id: 'u',
         layout: 'full-page',
-        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/gal.jpg',
+        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/orig-1/gal.jpg',
       },
     ];
     const res = await call(ED_ID);
@@ -149,13 +153,15 @@ describe('GET /api/biography/[id]/cover-photo', () => {
     state.media = [
       {
         biography_id: ORIG_ID,
+        user_id: 'u',
         layout: 'cover_a5',
-        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/a5.jpg',
+        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/orig-1/a5.jpg',
       },
       {
         biography_id: ORIG_ID,
+        user_id: 'u',
         layout: 'two-vertical',
-        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/tv.jpg',
+        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/u/orig-1/tv.jpg',
       },
     ];
     const res = await call(ORIG_ID);
@@ -174,5 +180,20 @@ describe('GET /api/biography/[id]/cover-photo', () => {
     const res = await call(ORIG_ID);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ url: null });
+  });
+
+  it('il file di un\'altra persona non si firma e il suo indirizzo non esce', async () => {
+    state.media = [
+      {
+        biography_id: ORIG_ID,
+        user_id: 'u',
+        layout: 'cover',
+        file_url: 'https://x.supabase.co/storage/v1/object/public/biography-photos/altra-persona/bio-9/foto.jpg',
+      },
+    ];
+    const res = await call(ORIG_ID);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ url: null });
+    expect(createSignedUrl).not.toHaveBeenCalled();
   });
 });

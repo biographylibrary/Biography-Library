@@ -49,8 +49,4 @@ shasum -a 256 "/tmp/bl-dump.tar.gz.age"
 3. Seguire `scripts/migrate/README.md` (restore Postgres / Storage) verso il progetto destinazione.
 4. Non lasciare dump in chiaro su laptop oltre il tempo necessario; dopo il restore riuscito, cancellare la copia in chiaro locale.
 
-## Relazione col piano Zurich
-
-Vedi `.cursor/plans/supabase-zurich-migrate.plan.md`. Gli stessi dump e la stessa procedura servono al trasloco successivo verso Infomaniak.
-
-Durante la prova generale: usare `scripts/migrate/dump-source.mjs` e `build-baseline.mjs` (output solo sotto `var/migrate-dumps/`). **Congelamento schema** fino al cutover: `docs/migrate/SCHEMA-FREEZE.md`.
+Gli stessi dump e la stessa procedura servono a un trasloco successivo verso Infomaniak.

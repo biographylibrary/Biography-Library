@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Loader2, AlertTriangle } from 'lucide-react';
+import { FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -14,7 +14,6 @@ export interface EchoDraftInsertPromptProps {
   showPreviewLabel: string;
   hidePreviewLabel: string;
   readyLabel: string;
-  sectionMismatchWarning?: string;
   /** Il testo che la sostituzione toglie, mostrato prima di quello nuovo. */
   replacedText?: string;
   replacedLabel?: string;
@@ -49,7 +48,6 @@ export function EchoDraftInsertPrompt({
   showPreviewLabel,
   hidePreviewLabel,
   readyLabel,
-  sectionMismatchWarning,
   replacedText,
   replacedLabel,
   preview,
@@ -109,13 +107,6 @@ export function EchoDraftInsertPrompt({
           <p className="text-xs text-muted-foreground">{cardSubtitle}</p>
         </div>
       </div>
-
-      {sectionMismatchWarning && (
-        <div className="notice tone-warning flex items-start gap-1.5 text-xs px-2 py-1.5">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-          <span>{sectionMismatchWarning}</span>
-        </div>
-      )}
 
       {replacedText?.trim() && (
         <p className="text-xs text-muted-foreground rounded border border-border bg-background/40 px-2.5 py-1.5">

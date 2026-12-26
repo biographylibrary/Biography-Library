@@ -13,7 +13,6 @@ import { formatMemorialAuthorAttribution, memorialSubjectName } from '@/lib/biog
 import { isWithinProvisionalWindow } from '@/lib/provisional-window';
 import { BiographyLanguageBadges } from '@/components/biography/BiographyLanguageBadges';
 import { PioneerBadge } from '@/components/biography/PioneerBadge';
-import { supabase } from '@/lib/supabase';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -53,11 +52,6 @@ function biographyHref(version: { id: string; slug: string | null }): string {
 
 function interpolate(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
-}
-
-interface CoverPhotoState {
-  url: string | null;
-  loaded: boolean;
 }
 
 function GraphicCover({ title, authorName }: { title: string; authorName: string }) {
@@ -205,35 +199,7 @@ function BiographyCard({
     ? t.publicBiographies.typeMemorial
     : t.publicBiographies.typeAutobiography;
 
-  const [cover, setCover] = useState<CoverPhotoState>({ url: null, loaded: false });
-
-  useEffect(() => {
-    let cancelled = false;
-    const listingCover = biographyFileHref(bio.id, 'cover', bio.listing_cover_url);
-    if (listingCover) {
-      setCover({ url: listingCover, loaded: true });
-      return () => {
-        cancelled = true;
-      };
-    }
-    supabase
-      .from('biography_media')
-      .select('storage_path, file_url, layout')
-      .eq('biography_id', bio.id)
-      .in('layout', ['cover', 'cover_a5'])
-      .then(({ data }) => {
-        if (cancelled) return;
-        const rows = (data as { file_url?: string | null; storage_path?: string | null; layout?: string }[] | null) ?? [];
-        const prefer = rows.find((r) => r.layout === 'cover') ?? rows[0];
-        const url = prefer?.file_url ?? prefer?.storage_path ?? null;
-        setCover({ url: url ?? null, loaded: true });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [bio.id, bio.listing_cover_url]);
-
-  const showGraphic = !cover.url;
+  const cover = biographyFileHref(bio.id, 'cover', bio.listing_cover_url);
   const href = biographyHref(displayVersion);
   const titleLang =
     languageBase(displayVersion.tag) !== language ? displayVersion.tag : undefined;
@@ -248,14 +214,12 @@ function BiographyCard({
       )}
     >
       <div className="relative w-full overflow-hidden rounded-t-2xl" style={{ aspectRatio: '176 / 250' }}>
-        {!cover.loaded ? (
-          <div className="w-full h-full" style={{ background: brandHex.greenDark }} />
-        ) : showGraphic ? (
+        {!cover ? (
           <GraphicCover title={graphicTitle} authorName={graphicAuthor} />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- cover URLs from storage/CDN; dynamic domains
           <img
-            src={cover.url!}
+            src={cover}
             alt={cardTitle}
             className="w-full h-full object-cover"
             loading="lazy"
@@ -403,10 +367,7 @@ function PublicBiographiesPage() {
     languageMenu,
     isLoading,
     error,
-  } = usePublicCatalogInitialLoad({
-    errorLoadingMessage: t.publicBiographies.errorLoading,
-    language,
-  });
+  } = usePublicCatalogInitialLoad({ language });
 
   useEffect(() => {
     if (!search && langFilter === 'all' && typeFilter === 'all') return;
@@ -441,7 +402,7 @@ function PublicBiographiesPage() {
 
   return (
     <div className="min-h-full bg-background">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="mb-10 space-y-2">
           <h1 className="text-3xl font-serif tracking-tight text-foreground">
             {t.publicBiographies.pageTitle}
@@ -458,12 +419,13 @@ function PublicBiographiesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t.publicBiographies.searchPlaceholder}
+              aria-label={t.publicBiographies.searchPlaceholder}
               className="pl-9"
             />
           </div>
 
           <Select value={langFilter} onValueChange={setLangFilter}>
-            <SelectTrigger className="w-full sm:w-44">
+            <SelectTrigger className="w-full sm:w-44" aria-label={t.publicBiographies.filterLanguage}>
               <SelectValue placeholder={t.publicBiographies.filterLanguage} />
             </SelectTrigger>
             <SelectContent>
@@ -477,7 +439,7 @@ function PublicBiographiesPage() {
           </Select>
 
           <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-full sm:w-44">
+            <SelectTrigger className="w-full sm:w-44" aria-label={t.publicBiographies.filterType}>
               <SelectValue placeholder={t.publicBiographies.filterType} />
             </SelectTrigger>
             <SelectContent>
@@ -489,7 +451,7 @@ function PublicBiographiesPage() {
         </div>
 
         {isLoading && (
-          <div className="flex flex-col items-center justify-center py-24 text-muted-foreground gap-3">
+          <div role="status" className="flex flex-col items-center justify-center py-24 text-muted-foreground gap-3">
             <Loader2 className="h-7 w-7 animate-spin" />
             <p className="text-sm">{t.publicBiographies.loading}</p>
           </div>
@@ -498,7 +460,7 @@ function PublicBiographiesPage() {
         {!isLoading && error && (
           <div className="flex flex-col items-center justify-center py-24 text-muted-foreground gap-3">
             <AlertCircle className="h-7 w-7 text-destructive" />
-            <p className="text-sm text-destructive">{error}</p>
+            <p role="alert" className="text-sm text-destructive">{t.publicBiographies.errorLoading}</p>
           </div>
         )}
 
@@ -576,7 +538,7 @@ function PublicBiographiesPage() {
             />
           </>
         )}
-      </main>
+      </div>
     </div>
   );
 }

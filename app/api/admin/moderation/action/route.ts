@@ -1,27 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCallerStaffContext, isStaffModerator } from '@/lib/server/admin-api-auth';
-import type { BiographyDecisionPatch } from '@/lib/moderation/moderation-actions';
-import type { ModerationDecision } from '@/lib/moderation/types';
+import { STAFF_DECISIONS, type StaffDecision } from '@/lib/moderation/types';
+import { getCallerStaffContext, isAdminOrSuperAdmin, isStaffModerator } from '@/lib/server/admin-api-auth';
 import {
-  serverClaimReportReview,
-  serverFreezeBiography,
-  serverSubmitDecision,
-  serverTakeOwnership,
+  claimReportReview,
+  decideReport,
+  saveModeratorNotes,
+  takeOwnership,
 } from '@/lib/server/moderation-decide-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 
-type ActionBody =
-  | { action: 'claim_review'; reportId: string }
-  | { action: 'take_ownership'; reportId: string }
-  | { action: 'freeze'; biographyId: string; reason?: string }
-  | {
-      action: 'decide';
-      reportId: string;
-      biographyId: string;
-      authorId: string;
-      decision: ModerationDecision;
-      bioPatch: BiographyDecisionPatch | null;
-      notificationMessage: string;
-    };
+type ActionBody = {
+  action?: string;
+  reportId?: string;
+  biographyId?: string;
+  decision?: string;
+  /** Motivo scritto per l'autore. */
+  note?: unknown;
+  expectedStatus?: unknown;
+  /** Note interne. */
+  text?: unknown;
+  /** Una pagina aperta con la versione precedente manda qui il motivo, e altri campi che il server ricava da sé. */
+  notificationMessage?: unknown;
+};
+
+const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
 export async function POST(req: NextRequest) {
   const ctx = await getCallerStaffContext(req);
@@ -36,42 +38,51 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
+  const reportId = body.reportId?.trim();
+  if (!reportId) {
+    return NextResponse.json({ error: 'reportId required' }, { status: 400 });
+  }
+  const service = buildServiceClient();
+
   switch (body.action) {
     case 'claim_review': {
-      if (!body.reportId?.trim()) {
-        return NextResponse.json({ error: 'reportId required' }, { status: 400 });
-      }
-      const result = await serverClaimReportReview(body.reportId.trim(), ctx.userId);
-      return NextResponse.json(result);
+      const result = await claimReportReview(service, reportId, ctx.userId);
+      return NextResponse.json(result, { status: result.error ? 500 : 200 });
     }
     case 'take_ownership': {
-      if (!body.reportId?.trim()) {
-        return NextResponse.json({ error: 'reportId required' }, { status: 400 });
-      }
-      const result = await serverTakeOwnership(body.reportId.trim(), ctx.userId);
-      return NextResponse.json(result);
+      const result = await takeOwnership(service, reportId, {
+        userId: ctx.userId,
+        isAdmin: isAdminOrSuperAdmin(ctx.role),
+      });
+      return NextResponse.json(result, { status: result.conflict ? 409 : result.error ? 500 : 200 });
     }
-    case 'freeze': {
-      if (!body.biographyId?.trim()) {
-        return NextResponse.json({ error: 'biographyId required' }, { status: 400 });
-      }
-      const result = await serverFreezeBiography(body.biographyId.trim(), body.reason);
-      return NextResponse.json(result);
+    case 'save_notes': {
+      const result = await saveModeratorNotes(service, reportId, text(body.text, 10_000));
+      return NextResponse.json(result, { status: result.error ? 500 : 200 });
     }
     case 'decide': {
-      if (!body.reportId?.trim() || !body.biographyId?.trim() || !body.authorId?.trim() || !body.decision) {
-        return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+      const decision = body.decision as StaffDecision;
+      if (!STAFF_DECISIONS.includes(decision)) {
+        return NextResponse.json({ error: 'Invalid decision' }, { status: 400 });
       }
-      const result = await serverSubmitDecision({
-        reportId: body.reportId.trim(),
-        biographyId: body.biographyId.trim(),
-        authorId: body.authorId.trim(),
-        decision: body.decision,
-        bioPatch: body.bioPatch ?? null,
-        notificationMessage: body.notificationMessage ?? '',
-        moderatorId: ctx.userId,
+      const result = await decideReport(service, {
+        reportId,
+        decision,
+        actorId: ctx.userId,
+        note: decision === 'request_edit' ? text(body.note ?? body.notificationMessage, 4000) : undefined,
+        biographyId: text(body.biographyId, 100) || undefined,
+        expectedStatus: text(body.expectedStatus, 100) || undefined,
       });
-      return NextResponse.json(result);
+      return NextResponse.json(
+        {
+          error: result.error,
+          conflict: result.conflict === true,
+          claimedByName: result.claimedByName ?? null,
+          blocked: result.blocked?.code,
+          notified: result.notified !== false,
+        },
+        { status: result.conflict || result.blocked ? 409 : result.error ? 500 : 200 }
+      );
     }
     default:
       return NextResponse.json({ error: 'Unknown action' }, { status: 400 });

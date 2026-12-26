@@ -14,9 +14,7 @@ import { useAuth } from '@/lib/auth-context';
 import { getValidAccessToken, fetchWithAgentAuth } from '@/lib/auth-token';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { streamAgentChat } from '@/lib/agents/agent-chat-client';
-import type { EchoPageContext } from '@/lib/echo/echo-context';
-import { useEcho } from '@/lib/echo/echo-context';
-import type { EchoOrbState } from '@/components/echo/EchoOrb';
+import type { EchoOrbState } from '@/lib/echo/echo-context';
 import { speakEchoReply, stopEchoSpeech } from '@/lib/echo/echo-playback';
 import {
   ECHO_VOICE_OUTPUT_DEFAULT,
@@ -27,7 +25,6 @@ import { BIOGRAPHY_SECTIONS } from '@/lib/editor-constants';
 import {
   pickEchoIcebreakers,
   type EchoIcebreakerItem,
-  type EchoIcebreakerTrigger,
 } from '@/lib/echo/echo-icebreakers';
 import { parseEchoMessageContent } from '@/lib/echo/echo-usage-guide';
 import { isAffirmativeDraftReply, isDismissiveDraftReply } from '@/lib/echo/draft-affirmative';
@@ -126,11 +123,9 @@ interface EchoChatContextValue {
   voiceOutputEnabled: boolean;
   toggleVoiceOutput: () => void;
   stopSpeaking: () => void;
-  /** `false` se il messaggio non è arrivato a Echo. */
+  /** `false` se il messaggio non è arrivato a Echo. Il campo lo svuota chi ne invia il contenuto. */
   sendMessage: (text: string) => Promise<boolean>;
   reportOrbState: (state: EchoOrbState) => void;
-  activeSectionLabel: string | null;
-  dismissSectionLabel: () => void;
   icebreakers: EchoIcebreakerItem[];
   icebreakersVisible: boolean;
   scrollToMessageId: string | null;
@@ -139,13 +134,11 @@ interface EchoChatContextValue {
   loadingOlder: boolean;
   loadOlderMessages: () => Promise<void>;
   recallUsageGuide: () => void;
-  canInsertInEditor: boolean;
   pendingDraftCount: number;
   confirmInsertDraft: (messageId: string) => Promise<void>;
   deferInsertDraft: (messageId: string) => void;
   expandInsertDraft: (messageId: string) => void;
-  activeSection?: string;
-  biographyId?: string;
+  biographyId: string;
 }
 
 const EchoChatContext = createContext<EchoChatContextValue | null>(null);
@@ -158,13 +151,7 @@ export function useEchoChat(): EchoChatContextValue {
   return ctx;
 }
 
-interface EchoChatProviderProps {
-  children: ReactNode;
-  echoPage: EchoPageContext;
-  biographyId?: string;
-  activeSection?: string;
-  biographyMode?: 'sections' | 'freeflow';
-  onboardingIncomplete?: boolean;
+export interface EchoDraftHandlers {
   onDraftApplied?: (
     sectionKey: string,
     change?: { text: string }
@@ -172,28 +159,23 @@ interface EchoChatProviderProps {
   onDraftApplying?: () => void;
   onDraftApplyFinished?: () => void;
   onFlushEditorSave?: () => Promise<void>;
-  onOpenEditor?: (sectionKey: string) => void;
-  onSectionCompletionChanged?: (sectionKey: string, completed: boolean) => void;
-  onOnboardingEvent?: (event: { tool: string; data?: unknown }) => void;
+}
+
+interface EchoChatProviderProps extends EchoDraftHandlers {
+  children: ReactNode;
+  biographyId: string;
 }
 
 export function EchoChatProvider({
   children,
-  echoPage,
   biographyId,
-  activeSection,
-  biographyMode,
-  onboardingIncomplete = false,
   onDraftApplied,
   onDraftApplying,
   onDraftApplyFinished,
   onFlushEditorSave,
-  onSectionCompletionChanged,
-  onOnboardingEvent,
 }: EchoChatProviderProps) {
   const { user } = useAuth();
   const { language, t } = useTranslation();
-  const { setOrbState: setContextOrbState, bubbleOpen } = useEcho();
 
   const [messages, setMessages] = useState<EchoChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -201,19 +183,15 @@ export function EchoChatProvider({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [threadId, setThreadId] = useState<string | undefined>();
-  const [orbState, setOrbState] = useState<EchoOrbState>('idle');
+  const [orbState, setOrb] = useState<EchoOrbState>('idle');
   const [voiceOutputEnabled, setVoiceOutputEnabled] = useState(ECHO_VOICE_OUTPUT_DEFAULT);
-  const [activeSectionLabel, setActiveSectionLabel] = useState<string | null>(null);
   const [icebreakers, setIcebreakers] = useState<EchoIcebreakerItem[]>([]);
   const [icebreakersVisible, setIcebreakersVisible] = useState(false);
   const [scrollToMessageId, setScrollToMessageId] = useState<string | null>(null);
   const [hasMoreOlder, setHasMoreOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
 
-  const prevSectionRef = useRef(activeSection);
-  const lastSentSectionRef = useRef(activeSection);
   const lastIcebreakerUserCountRef = useRef(0);
-  const prevBubbleOpenRef = useRef(false);
   const lastIcebreakerLinesRef = useRef<string[]>([]);
   const oldestLoadedAtRef = useRef<string | null>(null);
   const messagesRef = useRef(messages);
@@ -236,21 +214,7 @@ export function EchoChatProvider({
     setVoiceOutputEnabled(getEchoVoiceOutputEnabled());
   }, []);
 
-  useEffect(() => {
-    prevSectionRef.current = activeSection;
-    lastSentSectionRef.current = activeSection;
-    setActiveSectionLabel(null);
-  }, [biographyId]);
-
   useEffect(() => () => stopEchoSpeech(), []);
-
-  const setOrb = useCallback(
-    (state: EchoOrbState) => {
-      setOrbState(state);
-      setContextOrbState(state);
-    },
-    [setContextOrbState]
-  );
 
   const stopSpeaking = useCallback(() => {
     stopEchoSpeech();
@@ -265,10 +229,6 @@ export function EchoChatProvider({
       return next;
     });
   }, [stopSpeaking]);
-
-  const dismissSectionLabel = useCallback(() => {
-    setActiveSectionLabel(null);
-  }, []);
 
   const reportOrbState = useCallback(
     (state: EchoOrbState) => {
@@ -305,22 +265,15 @@ export function EchoChatProvider({
   }, []);
 
   const showIcebreakers = useCallback(
-    (trigger: EchoIcebreakerTrigger) => {
-      const items = pickEchoIcebreakers({
-        echoPage,
-        onboardingIncomplete,
-        activeSectionTitle: sectionTitleFor(activeSection),
-        trigger,
-        t,
-        exclude: lastIcebreakerLinesRef.current,
-      });
+    (trigger: 'initial' | 'after_reply') => {
+      const items = pickEchoIcebreakers({ trigger, t, exclude: lastIcebreakerLinesRef.current });
       lastIcebreakerLinesRef.current = items
         .filter((item) => item.kind !== 'usage-guide')
         .map((item) => item.text);
       setIcebreakers(items);
       setIcebreakersVisible(items.length > 0);
     },
-    [echoPage, onboardingIncomplete, activeSection, sectionTitleFor, t]
+    [t]
   );
 
   const hideIcebreakers = useCallback(() => {
@@ -409,8 +362,7 @@ export function EchoChatProvider({
   useEffect(() => {
     if (!userId) return;
 
-    const params = new URLSearchParams({ agentType: 'echo', locale: language });
-    if (biographyId) params.set('biographyId', biographyId);
+    const params = new URLSearchParams({ agentType: 'echo', locale: language, biographyId });
 
     let cancelled = false;
     setHistoryLoading(true);
@@ -458,41 +410,9 @@ export function EchoChatProvider({
     }
   }, [historyLoading, messages, showIcebreakers, hasUserMessages]);
 
-  useEffect(() => {
-    if (historyLoading) return;
-    if (prevSectionRef.current === activeSection) return;
-    if (!hasUserMessages(messages)) {
-      prevSectionRef.current = activeSection;
-      return;
-    }
-
-    const title = sectionTitleFor(activeSection);
-    if (title) {
-      setActiveSectionLabel(title);
-    }
-    showIcebreakers('section_change');
-    prevSectionRef.current = activeSection;
-  }, [activeSection, messages.length, sectionTitleFor, historyLoading, showIcebreakers]);
-
-  useEffect(() => {
-    if (!bubbleOpen || loading) {
-      prevBubbleOpenRef.current = bubbleOpen;
-      return;
-    }
-    const justOpened = bubbleOpen && !prevBubbleOpenRef.current;
-    prevBubbleOpenRef.current = bubbleOpen;
-    if (!justOpened || !hasUserMessages(messages)) return;
-
-    const users = userMessageCount(messages);
-    if (users - lastIcebreakerUserCountRef.current >= 2) {
-      showIcebreakers('bubble_open');
-      lastIcebreakerUserCountRef.current = users;
-    }
-  }, [bubbleOpen, loading, messages, showIcebreakers, userMessageCount]);
-
   const confirmInsertDraft = useCallback(
     async (messageId: string) => {
-      if (!user || !biographyId) return;
+      if (!user) return;
       const target = messagesRef.current.find((m) => m.id === messageId);
       if (!target?.pendingDraft) return;
 
@@ -510,16 +430,11 @@ export function EchoChatProvider({
           await onFlushEditorSave();
         }
 
-        const writesToSheet =
-          biographyMode === 'freeflow' ||
-          echoPage === 'editor_freeflow' ||
-          echoPage === 'editor_sections';
+        // Il testo entra sempre nel foglio unico: una sezione indicata da Echo ne diventa il titolo.
+        const sectionKey = 'freeflow';
         const requestedKey = target.pendingDraft.sectionKey;
-        const sectionKey = writesToSheet ? 'freeflow' : requestedKey;
         const chapterTitle =
-          writesToSheet && requestedKey && requestedKey !== 'freeflow'
-            ? sectionTitleFor(requestedKey)
-            : undefined;
+          requestedKey && requestedKey !== sectionKey ? sectionTitleFor(requestedKey) : undefined;
         const rawReplace = target.pendingDraft.replaceText;
         const replaceText = rawReplace && rawReplace.trim() ? rawReplace : undefined;
         const replaceAll = target.pendingDraft.replaceAll === true;
@@ -600,7 +515,7 @@ export function EchoChatProvider({
         onDraftApplyFinished?.();
       }
     },
-    [user, biographyId, biographyMode, echoPage, sectionTitleFor, onDraftApplied, onDraftApplying, onDraftApplyFinished, onFlushEditorSave, t.echo.errorGeneric, t.echo.insertDraftReplaceMissing, t.echo.insertDraftLocked]
+    [user, biographyId, sectionTitleFor, onDraftApplied, onDraftApplying, onDraftApplyFinished, onFlushEditorSave, t.echo.errorGeneric, t.echo.insertDraftReplaceMissing, t.echo.insertDraftLocked]
   );
 
   const deferInsertDraft = useCallback((messageId: string) => {
@@ -624,12 +539,10 @@ export function EchoChatProvider({
       const pendingDraftMessage = findLatestPendingDraftMessage(messagesRef.current);
       if (pendingDraftMessage?.pendingDraft) {
         if (isAffirmativeDraftReply(trimmed)) {
-          setInput('');
           await confirmInsertDraft(pendingDraftMessage.id);
           return true;
         }
         if (isDismissiveDraftReply(trimmed)) {
-          setInput('');
           deferInsertDraft(pendingDraftMessage.id);
           return true;
         }
@@ -639,24 +552,7 @@ export function EchoChatProvider({
       setLoading(true);
       setOrb('thinking');
       stopEchoSpeech();
-      setActiveSectionLabel(null);
       hideIcebreakers();
-
-      const sectionTitle = sectionTitleFor(activeSection);
-      let apiMessage = trimmed;
-      if (
-        echoPage === 'editor_sections' &&
-        activeSection &&
-        sectionTitle &&
-        messagesRef.current.length > 0 &&
-        hasUserMessages(messagesRef.current) &&
-        lastSentSectionRef.current !== activeSection
-      ) {
-        apiMessage = `${t.echo.sectionSwitchPrefix.replace('{section}', sectionTitle)}\n\n${trimmed}`;
-      }
-      if (echoPage === 'editor_sections' && activeSection) {
-        lastSentSectionRef.current = activeSection;
-      }
 
       const userMsg: EchoChatMessage = {
         id: `u-${Date.now()}`,
@@ -678,7 +574,6 @@ export function EchoChatProvider({
         userMsg,
         { id: assistantId, role: 'assistant', content: '', streaming: true },
       ]);
-      setInput('');
 
       let fullReply = '';
       let streamOk = false;
@@ -687,13 +582,9 @@ export function EchoChatProvider({
         await streamAgentChat(
           {
             agentType: 'echo',
-            message: apiMessage,
+            message: trimmed,
             biographyId,
-            activeSection,
             language,
-            threadId: threadIdRef.current,
-            echoPage,
-            onboardingIncomplete,
           },
           (ev) => {
             if (ev.event === 'thread' && ev.data.threadId) {
@@ -739,13 +630,6 @@ export function EchoChatProvider({
                 );
                 setScrollToMessageId(activeAssistantId);
               }
-              if (ev.data.tool === 'complete_section' && ev.data.sectionKey) {
-                onSectionCompletionChanged?.(ev.data.sectionKey, true);
-              }
-              if (ev.data.tool === 'reopen_section' && ev.data.sectionKey) {
-                onSectionCompletionChanged?.(ev.data.sectionKey, false);
-              }
-              onOnboardingEvent?.({ tool: ev.data.tool, data: ev.data });
             }
           }
         );
@@ -816,28 +700,16 @@ export function EchoChatProvider({
       user,
       loading,
       biographyId,
-      activeSection,
       language,
-      echoPage,
-      onboardingIncomplete,
-      onSectionCompletionChanged,
-      onOnboardingEvent,
       t.echo.errorGeneric,
-      t.echo.sectionSwitchPrefix,
       setOrb,
-      sectionTitleFor,
       hideIcebreakers,
       showIcebreakers,
       userMessageCount,
-      hasUserMessages,
       confirmInsertDraft,
       deferInsertDraft,
       findLatestPendingDraftMessage,
     ]
-  );
-
-  const canInsertInEditor = Boolean(
-    biographyId && (echoPage === 'editor_sections' || echoPage === 'editor_freeflow')
   );
 
   const pendingDraftCount = useMemo(
@@ -859,8 +731,6 @@ export function EchoChatProvider({
       stopSpeaking,
       sendMessage,
       reportOrbState,
-      activeSectionLabel,
-      dismissSectionLabel,
       icebreakers,
       icebreakersVisible,
       scrollToMessageId,
@@ -869,12 +739,10 @@ export function EchoChatProvider({
       loadingOlder,
       loadOlderMessages,
       recallUsageGuide,
-      canInsertInEditor,
       pendingDraftCount,
       confirmInsertDraft,
       deferInsertDraft,
       expandInsertDraft,
-      activeSection,
       biographyId,
     }),
     [
@@ -889,8 +757,6 @@ export function EchoChatProvider({
       stopSpeaking,
       sendMessage,
       reportOrbState,
-      activeSectionLabel,
-      dismissSectionLabel,
       icebreakers,
       icebreakersVisible,
       scrollToMessageId,
@@ -899,12 +765,10 @@ export function EchoChatProvider({
       loadingOlder,
       loadOlderMessages,
       recallUsageGuide,
-      canInsertInEditor,
       pendingDraftCount,
       confirmInsertDraft,
       deferInsertDraft,
       expandInsertDraft,
-      activeSection,
       biographyId,
     ]
   );

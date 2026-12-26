@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAgentRequest } from '@/lib/agents/agent-chat-handler';
 import { verifyBiographyOwnership } from '@/lib/agents/thread-service';
 import { assertAiFeaturesEnabled } from '@/lib/server/require-ai-features';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import { appendDraftToBiography } from '@/lib/echo/apply-draft';
 
 export const runtime = 'nodejs';

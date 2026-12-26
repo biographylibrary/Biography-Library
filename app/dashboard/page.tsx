@@ -3,39 +3,38 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
-import { CreateBiographyModal } from '@/components/dashboard/create-biography-modal';
+import { useOnboardingGate } from '@/components/onboarding/OnboardingGateProvider';
+import { patchOnboarding } from '@/lib/onboarding/onboarding-client';
 import { deleteAllRecordings } from '@/lib/echo/recording-store';
 import { DeleteBiographyDialog } from '@/components/dashboard/delete-biography-dialog';
-import { EchoShell } from '@/components/echo/EchoShell';
 import { WhatsNew } from '@/components/dashboard/WhatsNew';
 import { MainBiographyCard } from '@/components/dashboard/MainBiographyCard';
+import { PageLoader } from '@/components/page-loader';
 import {
   fetchBiographies,
-  createBiography,
   deleteBiography,
-  ONE_BIOGRAPHY_PER_USER_ERROR,
   type Biography,
 } from '@/lib/biographies';
 import { Loader as Loader2, CircleAlert as AlertCircle, Mail, CircleCheck as CheckCircle2 } from 'lucide-react';
 import { resendConfirmation, resendErrorText } from '@/lib/client/resend-confirmation';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { toast } from 'sonner';
+
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
   const [biographies, setBiographies] = useState<Biography[]>([]);
   const [isLoadingBios, setIsLoadingBios] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Biography | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
+  const { refreshOnboarding } = useOnboardingGate();
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -47,10 +46,11 @@ export default function DashboardPage() {
   const loadBiographies = useCallback(async (quiet = false) => {
     if (!user) return;
     if (!quiet) setIsLoadingBios(true);
-    setFetchError(null);
+    setLoadFailed(false);
     const { data, error } = await fetchBiographies(user.id);
     if (error) {
-      setFetchError(error);
+      console.error('[dashboard] caricamento biografie:', error);
+      setLoadFailed(true);
     } else {
       setBiographies(data || []);
     }
@@ -63,46 +63,25 @@ export default function DashboardPage() {
     }
   }, [user, loadBiographies]);
 
-  const handleCreate = async (
-    title: string,
-    visibility: 'private' | 'link-only' | 'public',
-    mode: 'sections' | 'freeflow' | 'import',
-    rightsStatementUri?: string | null
-  ) => {
-    if (!user) return;
-    const biographyMode = mode === 'import' ? 'freeflow' : mode;
-    const { data, error } = await createBiography(
-      user.id,
-      title,
-      visibility,
-      biographyMode,
-      user.user_metadata?.name || user.email || '',
-      'autobiography',
-      language,
-      undefined,
-      rightsStatementUri ?? null
-    );
-    if (error === ONE_BIOGRAPHY_PER_USER_ERROR) {
-      throw new Error(t.dashboard.oneBiographyLimit);
+  /** Una nuova biografia nasce sempre dalla guida, che registra anche la dichiarazione. */
+  const handleCreate = async () => {
+    const { error } = await patchOnboarding({ action: 'restart_intro' });
+    if (error) {
+      toast.error(t.toast.requestFailed);
+      return;
     }
-    if (error) throw new Error(error);
-    setShowCreateModal(false);
-    if (data) {
-      const url = mode === 'import'
-        ? `/biography/${data.id}/edit?import=1`
-        : `/biography/${data.id}/edit`;
-      router.push(url);
-    }
+    await refreshOnboarding();
+    router.push('/onboarding');
   };
 
   const handleDelete = async () => {
     if (!deleteTarget || !user) return;
     setIsDeleting(true);
     setDeleteError(null);
-    const { error } = await deleteBiography(deleteTarget.id, user.id);
+    const { error } = await deleteBiography(deleteTarget.id);
     if (!error) {
       // Anche i racconti rimasti su questo dispositivo appartenevano a quella biografia.
-      await deleteAllRecordings(user.id).catch(() => {});
+      await deleteAllRecordings(user.id, deleteTarget.id).catch(() => {});
       setIsDeleting(false);
       setDeleteTarget(null);
       toast.success(t.deleteDialog.successToastBio);
@@ -112,7 +91,6 @@ export default function DashboardPage() {
       setIsDeleting(false);
     }
   };
-
 
   const handleResendVerification = async () => {
     if (!user?.email) return;
@@ -125,16 +103,12 @@ export default function DashboardPage() {
   };
 
   if (authLoading || !user) {
-    return (
-      <div className="h-full flex items-center justify-center bg-[#ECE9E4] dark:bg-[#1F2121]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <PageLoader className="h-full" />;
   }
 
   if (!user.email_confirmed_at) {
     return (
-      <div className="h-full bg-[#ECE9E4] dark:bg-[#1F2121] flex items-center justify-center px-4">
+      <div className="h-full bg-background flex items-center justify-center px-4">
         <div className="w-full max-w-[400px] animate-in fade-in slide-in-from-bottom-4 duration-500">
           <div className="notice tone-info flex flex-col items-center gap-4 p-6 text-center">
             <div className="w-14 h-14 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center">
@@ -183,18 +157,14 @@ export default function DashboardPage() {
     user.user_metadata?.name || user.email?.split('@')[0] || 'there';
 
   return (
-    <EchoShell>
-    <div className="min-h-full bg-[#ECE9E4] dark:bg-[#1F2121] flex items-center justify-center">
-
-      <main className="w-full max-w-2xl px-4 sm:px-6 py-8 space-y-4">
+    <div className="min-h-full bg-background flex items-center justify-center">
+      <div className="w-full max-w-2xl px-4 sm:px-6 py-8 space-y-4">
         {isLoadingBios ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        ) : fetchError ? (
+          <PageLoader className="py-16" />
+        ) : loadFailed ? (
           <div className="rounded-2xl border-0 bg-transparent p-6 sm:p-8 text-center">
             <AlertCircle className="h-8 w-8 text-destructive mx-auto mb-3" />
-            <p className="text-sm text-destructive">{fetchError}</p>
+            <p role="alert" className="text-sm text-destructive">{t.toast.requestFailed}</p>
             <Button
               variant="outline"
               className="mt-4 min-h-[44px] px-6"
@@ -209,21 +179,13 @@ export default function DashboardPage() {
             <MainBiographyCard
               biography={biographies[0] || null}
               userName={displayName}
-              userId={user.id}
               onDeleteClick={() => setDeleteTarget(biographies[0])}
               onChanged={() => void loadBiographies(true)}
-              onCreateClick={biographies.length === 0 ? () => setShowCreateModal(true) : undefined}
+              onCreateClick={biographies.length === 0 ? () => void handleCreate() : undefined}
             />
           </div>
         )}
-      </main>
-
-      <CreateBiographyModal
-        open={showCreateModal}
-        onOpenChange={setShowCreateModal}
-        onSubmit={handleCreate}
-        existingBiographiesCount={biographies.length}
-      />
+      </div>
 
       <DeleteBiographyDialog
         biography={deleteTarget}
@@ -233,6 +195,5 @@ export default function DashboardPage() {
         onCancel={() => { setDeleteTarget(null); setDeleteError(null); }}
       />
     </div>
-    </EchoShell>
   );
 }

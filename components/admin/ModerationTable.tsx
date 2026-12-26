@@ -107,6 +107,11 @@ export function ModerationTable({ reports, loading, error, onOpen }: ModerationT
                 </TableCell>
                 <TableCell>
                   <ReportStatusBadge status={report.status} />
+                  {report.appeal_status === 'pending' && (
+                    <span className="mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-xs whitespace-nowrap tone-warning">
+                      {t.admin.appealPending}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="max-w-xs">
                   {hasTruncation ? (

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { resolveEditionIdentity } from '@/lib/edition-identity';
 import {
-  buildColophonLines,
   buildPermanenceHeaderLines,
   buildPermanencePlainText,
   type PermanenceExportBiography,
@@ -61,11 +60,8 @@ function expectPermanenceByteIdentical(
   expect(buildPermanenceHeaderLines(bioViaIdentity, []).join('\n')).toBe(
     buildPermanenceHeaderLines(bioDirect, []).join('\n')
   );
-  expect(buildColophonLines(bioViaIdentity, 'UM', 'it', UM_BASE).join('\n')).toBe(
-    buildColophonLines(bioDirect, 'UM', 'it', UM_BASE).join('\n')
-  );
-  expect(buildPermanencePlainText(bioViaIdentity, [], [], undefined, UM_BASE)).toBe(
-    buildPermanencePlainText(bioDirect, [], [], undefined, UM_BASE)
+  expect(buildPermanencePlainText(bioViaIdentity, [], [], UM_BASE)).toBe(
+    buildPermanencePlainText(bioDirect, [], [], UM_BASE)
   );
 }
 
@@ -127,7 +123,7 @@ describe('edition permanence identity — originali', () => {
       expectPermanenceByteIdentical(bio, bioViaIdentity);
 
       if (expectedOwn) {
-        const plain = buildPermanencePlainText(bioViaIdentity, [], [], undefined, UM_BASE);
+        const plain = buildPermanencePlainText(bioViaIdentity, [], [], UM_BASE);
         expect(plain).toContain(CANONICAL_UM);
       }
     }
@@ -159,11 +155,9 @@ describe('edition permanence identity — edizioni', () => {
     expect(editionBio.um_id).toBeNull();
 
     const header = buildPermanenceHeaderLines(forPermanence, []).join('\n');
-    const colophon = buildColophonLines(forPermanence, 'UM', 'fr', UM_BASE).join('\n');
-    const plain = buildPermanencePlainText(forPermanence, [], [], undefined, UM_BASE);
+    const plain = buildPermanencePlainText(forPermanence, [], [], UM_BASE);
 
     expect(header).toContain(CANONICAL_UM);
-    expect(colophon).toContain(CANONICAL_UM);
     expect(plain).toContain(CANONICAL_UM);
     expect(plain).toContain(`${UM_BASE}/${CANONICAL_UM}`);
 
@@ -188,7 +182,7 @@ describe('edition permanence identity — edizioni', () => {
     expect(editionBio.um_id).toBeNull();
 
     const forPermanence = { ...editionBio, um_id: identity.umId };
-    const plain = buildPermanencePlainText(forPermanence, [], [], undefined, UM_BASE);
+    const plain = buildPermanencePlainText(forPermanence, [], [], UM_BASE);
     expect(plain).toContain('sconosciuto | UNKNOWN');
     expect(plain).not.toContain(CANONICAL_UM);
     expect(editionBio.um_id).toBeNull();

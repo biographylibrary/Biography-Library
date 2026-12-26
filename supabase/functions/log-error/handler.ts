@@ -45,6 +45,15 @@ function truncate(val: unknown, max: number): string | null {
   return val.slice(0, max);
 }
 
+/** Toglie parametri e frammento: lì stanno i codici dei link privati e dell'accesso. */
+function bareUrl(val: unknown): string | null {
+  return truncate(typeof val === "string" ? val.split(/[?#]/)[0] : null, MAX_URL_LEN);
+}
+
+function isLocalUrl(url: string | null): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(url ?? "");
+}
+
 function jsonResponse(status: number, body: Record<string, unknown>): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -146,9 +155,13 @@ export async function handleLogError(
       }
     }
 
-    const url = truncate(body.url, MAX_URL_LEN);
+    const url = bareUrl(body.url);
+    // Prove sul computer di chi sviluppa: non sono errori di produzione.
+    if (isLocalUrl(url)) return jsonResponse(200, { ok: true });
     const userAgent = truncate(body.userAgent, MAX_USER_AGENT_LEN);
-    const source = truncate(body.source, MAX_SOURCE_LEN);
+    // «server» è riservato alle righe scritte dall'app stessa: qui può scrivere chiunque.
+    const givenSource = truncate(body.source, MAX_SOURCE_LEN);
+    const source = givenSource === "server" ? null : givenSource;
 
     // Ignore body.userId — only a verified JWT (not the anon key) may set user_id.
     const token = bearerToken(req);

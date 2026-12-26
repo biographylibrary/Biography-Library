@@ -8,7 +8,12 @@ import { Logo } from '@/components/logo';
 import { AUDIO_IMPORT_ACCEPT } from '@/lib/audio-import-limits';
 import { useAudioImport } from '@/lib/echo/use-audio-import';
 import { formatEchoClock, ECHO_MAX_RECORDING_SECONDS } from '@/lib/echo/recording-limits';
-import { useVoiceRecorder, type EchoVoiceNotice } from '@/lib/echo/use-voice-recorder';
+import type { StoredRecording } from '@/lib/echo/recording-store';
+import {
+  useVoiceRecorder,
+  type EchoVoiceNotice,
+  type TranscriptOrigin,
+} from '@/lib/echo/use-voice-recorder';
 import { CORRECTION_TEXT_MAX_CHARS } from '@/lib/ai/correction';
 import { grammarLanguageForTag } from '@/lib/ai/grammar';
 import { storedToPlainText } from '@/lib/archive-markdown';
@@ -17,7 +22,12 @@ import { memorialSubjectName } from '@/lib/biography-display';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { AUTHOR_TEXT_WRITABLE_STATUSES } from '@/lib/publication-state';
 import { readDisplayPrefs, TEXT_SIZES, writeDisplayPrefs, type DisplayPrefs } from '@/lib/story/display-prefs';
-import { readStoryDraft, writeStoryDraft, type StoryDraft } from '@/lib/story/draft';
+import {
+  readStoryDraft,
+  writeStoryDraft,
+  type StoryContext,
+  type StoryDraft,
+} from '@/lib/story/draft';
 import {
   answeredIn,
   nextInTheme,
@@ -32,6 +42,7 @@ import { canReadAloud, readAloud, stopReading } from '@/lib/story/read-aloud';
 import {
   blockSource,
   readChapters,
+  sameBlock,
   storyParagraphs,
   textChanges,
   type Block,
@@ -63,9 +74,6 @@ type Screen =
   | 'fix'
   | 'remove'
   | 'settings';
-
-/** A che cosa serve ciò che si sta per dire. */
-type Purpose = 'new' | 'more' | 'addTo' | 'retell' | 'fix';
 
 const FIELDS = [
   'bg-brand-blue dark:bg-[#29414f]',
@@ -111,10 +119,11 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   const [prefs, setPrefs] = useState<DisplayPrefs>({ size: 1, contrast: false });
   const backRef = useRef<Screen>('start');
   const scrollRef = useRef<HTMLDivElement>(null);
-  const purposeRef = useRef<Purpose>('new');
+  /** A che cosa serve ciò che si sta dicendo. */
+  const contextRef = useRef<StoryContext | null>(null);
   const question = questionText(point, language, memorial);
-  const latestRef = useRef({ point, draft, question, picked });
-  latestRef.current = { point, draft, question, picked };
+  const latestRef = useRef({ draft, picked });
+  latestRef.current = { draft, picked };
 
   const sectionTitle = useCallback(
     (key: string) => t.sectionTitles[key as keyof typeof t.sectionTitles] || key,
@@ -223,8 +232,9 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   /**
    * L'autore ha detto che cosa correggere: si prepara il testo nuovo, senza salvarlo. Una
    * seconda correzione parte da quella già proposta, così la parte riuscita non si perde.
+   * `false` se la correzione detta resta da fare.
    */
-  const prepareFix = async (block: Block, instruction: string) => {
+  const prepareFix = async (block: Block, instruction: string): Promise<boolean> => {
     setThinking(true);
     const base = fix ?? blockSource(block);
     const failed = (text: string) => {
@@ -239,11 +249,15 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
         instruction,
         grammarLanguageForTag(speechLanguage) ?? language
       );
-      if (text === null && fix !== null) return failed(copy.fixNone);
-      setFix(text ?? base);
-      go('fix');
+      if (text === null && fix !== null) failed(copy.fixNone);
+      else {
+        setFix(text ?? base);
+        go('fix');
+      }
+      return true;
     } catch (err) {
       failed(err instanceof AiLimitError ? copy.fixLimit : copy.fixFailed);
+      return false;
     } finally {
       setThinking(false);
     }
@@ -251,41 +265,85 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   const prepareFixRef = useRef(prepareFix);
   prepareFixRef.current = prepareFix;
 
-  const receive = useCallback(
-    (text: string, fromQuestion: boolean) => {
-      const { point: at, draft: previous, question: asked, picked: block } = latestRef.current;
-      const purpose = purposeRef.current;
-      purposeRef.current = 'new';
-      if (fromQuestion && block && purpose === 'fix') {
-        void prepareFixRef.current(block, text);
-        return;
+  /** Il riquadro a cui si riferiva una registrazione ripresa, com'è adesso; `null` se non c'è più. */
+  const findBlock = useCallback(
+    async (wanted: Block): Promise<Block | null> => {
+      const open = latestRef.current.picked;
+      if (open && sameBlock(open, wanted)) return open;
+      const [found, { sheet }] = await Promise.all([
+        fetchStories(biographyId),
+        fetchSheet(biographyId, sectionTitle),
+      ]);
+      const chapters = readChapters(sheet, found);
+      for (const chapter of chapters) {
+        const block = chapter.blocks.find((candidate) => sameBlock(candidate, wanted));
+        if (!block) continue;
+        setStories(found);
+        setBook(chapters);
+        setReading(chapter.title);
+        setPicked(block);
+        return block;
       }
-      if (previous && (purpose === 'more' || !fromQuestion)) {
-        changeDraft({ ...previous, body: `${previous.body}\n\n${text}` });
-      } else if (fromQuestion && block && (purpose === 'addTo' || purpose === 'retell')) {
-        const addition = block.story ? text : storyParagraphs(text).join('\n\n');
-        changeDraft({
-          id: crypto.randomUUID(),
-          question_key: block.story?.question_key ?? null,
-          question: block.story?.question ?? '',
-          body: purpose === 'addTo' ? `${blockSource(block)}\n\n${addition}` : text,
-          block,
-        });
-      } else {
-        changeDraft({
-          id: crypto.randomUUID(),
-          question_key: fromQuestion ? questionKey(at) : null,
-          question: fromQuestion ? asked : '',
-          body: text,
-        });
-      }
-      setScreen('review');
+      return null;
     },
-    [changeDraft]
+    [biographyId, sectionTitle]
   );
-  const onTranscript = useCallback((text: string) => receive(text, true), [receive]);
-  // Un racconto ritrovato sul telefono: non si sa più a quale domanda rispondeva.
-  const onRecovered = useCallback((text: string) => receive(text, false), [receive]);
+
+  /** Porta il testo dove serviva. `false` se non ci è arrivato: la registrazione resta. */
+  const receive = useCallback(
+    async (text: string, context?: StoryContext): Promise<boolean> => {
+      const wanted = context?.block;
+      if (!context || !wanted) {
+        const previous = latestRef.current.draft;
+        changeDraft(
+          previous
+            ? { ...previous, body: `${previous.body}\n\n${text}` }
+            : {
+                id: crypto.randomUUID(),
+                question_key: context?.question_key ?? null,
+                question: context?.question ?? '',
+                body: text,
+              }
+        );
+        setScreen('review');
+        return true;
+      }
+
+      let block: Block | null;
+      try {
+        block = await findBlock(wanted);
+      } catch {
+        setNotice({ kind: 'error', text: copy.loadFailed });
+        return false;
+      }
+      if (context.purpose === 'fix') {
+        if (block) return prepareFixRef.current(block, text);
+        setNotice({ kind: 'error', text: copy.fixTextGone.replace('{text}', () => text) });
+        return false;
+      }
+      // Se il riquadro non c'è più, le parole nuove diventano un racconto a sé.
+      const addition = !block || block.story ? text : storyParagraphs(text).join('\n\n');
+      changeDraft({
+        id: crypto.randomUUID(),
+        question_key: wanted.story?.question_key ?? null,
+        question: wanted.story?.question ?? '',
+        body: block && context.purpose === 'addTo' ? `${blockSource(block)}\n\n${addition}` : text,
+        ...(block && { block }),
+      });
+      if (!block) setNotice({ kind: 'error', text: copy.textChangedDraft });
+      setScreen('review');
+      return true;
+    },
+    [changeDraft, copy, findBlock]
+  );
+  const onTranscript = useCallback(
+    (text: string, { context }: TranscriptOrigin) => receive(text, context),
+    [receive]
+  );
+  const onRecovered = useCallback(
+    (text: string, { context }: StoredRecording) => receive(text, context),
+    [receive]
+  );
 
   const recorder = useVoiceRecorder({
     userId,
@@ -302,25 +360,35 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
     biographyId,
     speechLanguage,
     accessToken,
-    onText: onTranscript,
+    onText: (text, _fileName, context) => receive(text, context),
     onError: (text) => setNotice({ kind: 'error', text }),
   });
   const audioInputRef = useRef<HTMLInputElement>(null);
   useWorkInProgress(draft !== null || fix !== null || thinking || saving);
 
   // A ogni cambio di schermata si riparte dall'alto e chi usa un lettore di schermo sente il titolo.
-  const view = audio.busy ? 'importing' : phase !== 'idle' ? phase : thinking ? 'thinking' : screen;
+  const view = audio.busy ? 'importing' : thinking ? 'thinking' : phase !== 'idle' ? phase : screen;
   useEffect(() => {
     if (state !== 'ready') return;
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     scrollRef.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }, [view, point, reading, state]);
 
-  const record = (purpose: Purpose = 'new') => {
+  const contextFor = (purpose: StoryContext['purpose']): StoryContext =>
+    purpose === 'more' && draft
+      ? { purpose, question_key: draft.question_key, question: draft.question, draftId: draft.id }
+      : {
+          purpose,
+          question_key: questionKey(point),
+          question,
+          ...(purpose !== 'new' && picked && { block: picked }),
+        };
+  const canRecord = recorder.supported && !!accessToken && !recorder.starting;
+  const record = (purpose: StoryContext['purpose']) => {
     stopReading();
     setSpeaking('no');
-    purposeRef.current = purpose;
-    void recorder.start();
+    contextRef.current = contextFor(purpose);
+    void recorder.start(contextRef.current);
   };
 
   const askNext = (from: PathPoint, known = stories) => {
@@ -457,15 +525,21 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
     </div>
   );
 
-  const saved = (
+  const savedRecordings = (accepts?: (recording: StoredRecording) => boolean) => (
     <EchoSavedRecordings
       userId={userId}
       biographyId={biographyId}
       accessToken={accessToken}
       speechLanguage={speechLanguage}
+      accepts={accepts}
+      autoResume={!accepts}
       onTranscript={onRecovered}
       onNotice={setNotice}
     />
+  );
+  /** Ciò che si era detto su questo riquadro e non è ancora arrivato. */
+  const savedForPicked = savedRecordings(
+    ({ context }) => !!context?.block && !!picked && sameBlock(context.block, picked)
   );
   const retry = recorder.canRetry && (
     <button type="button" className={button} onClick={recorder.retryFailed}>
@@ -474,7 +548,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
   );
 
   const recordingHint = () => {
-    switch (purposeRef.current) {
+    switch (contextRef.current?.purpose) {
       case 'fix':
         return copy.fixAsk;
       case 'addTo':
@@ -539,7 +613,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                 ))}
               </div>
               <p className="text-[1.5em] tabular-nums">{formatEchoClock(elapsed ?? 0)}</p>
-              {purposeRef.current === 'fix' && picked && (
+              {contextRef.current?.purpose === 'fix' && picked && (
                 <div className={words}>{shownText(picked, fix)}</div>
               )}
               <p>
@@ -589,18 +663,6 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
       );
     }
 
-    if (phase === 'transcribing') {
-      return panel(
-        <>
-          <h1 tabIndex={-1} className={title}>
-            {copy.writing}
-          </h1>
-          <p>{copy.writingDetail}</p>
-          <Loader2 aria-hidden className="h-10 w-10 animate-spin" />
-        </>
-      );
-    }
-
     if (thinking) {
       return panel(
         <>
@@ -608,6 +670,28 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
             {copy.fixWorking}
           </h1>
           <Loader2 aria-hidden className="h-10 w-10 animate-spin" />
+        </>
+      );
+    }
+
+    if (phase === 'transcribing') {
+      return (
+        <>
+          {panel(
+            <>
+              <h1 tabIndex={-1} className={title}>
+                {copy.writing}
+              </h1>
+              <p>{copy.writingDetail}</p>
+              <Loader2 aria-hidden className="h-10 w-10 animate-spin" />
+            </>
+          )}
+          {recorder.canPostpone &&
+            actions(
+              <button type="button" className={button} onClick={recorder.postpone}>
+                {copy.writingLater}
+              </button>
+            )}
         </>
       );
     }
@@ -638,7 +722,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                         ? copy.memorialFirstDetail
                         : copy.firstDetail}
                 </p>
-                {saved}
+                {savedRecordings()}
               </>
             )}
             {actions(
@@ -678,7 +762,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                 >
                   {readLabel(copy.listen)}
                 </button>
-                {saved}
+                {savedRecordings()}
               </>
             )}
             {actions(
@@ -686,8 +770,8 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                 <button
                   type="button"
                   className={main}
-                  disabled={!recorder.supported || !accessToken}
-                  onClick={() => record()}
+                  disabled={!canRecord}
+                  onClick={() => record('new')}
                 >
                   <Mic aria-hidden className="h-[1.3em] w-[1.3em]" />
                   {copy.tell}
@@ -722,8 +806,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     e.target.value = '';
-                    purposeRef.current = 'new';
-                    if (file) void audio.start(file);
+                    if (file) void audio.start(file, contextFor('new'));
                   }}
                 />
               </>
@@ -739,6 +822,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                   {copy.yourWords}
                 </h1>
                 <div className={words}>{draft?.body}</div>
+                {draft && savedRecordings(({ context }) => context?.draftId === draft.id)}
               </>
             )}
             {actions(
@@ -752,7 +836,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                   {copy.keep}
                 </button>
                 {retry}
-                <button type="button" className={button} disabled={saving} onClick={() => record('more')}>
+                <button type="button" className={button} disabled={saving || !canRecord} onClick={() => record('more')}>
                   {copy.addMore}
                 </button>
                 <button type="button" className={button} disabled={saving} onClick={() => go('redo')}>
@@ -971,6 +1055,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                   {copy.changeTitle}
                 </h1>
                 <div className={words}>{plainText(picked)}</div>
+                {savedForPicked}
               </>
             )}
             {actions(
@@ -978,7 +1063,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                 <button
                   type="button"
                   className={main}
-                  disabled={!recorder.supported || !accessToken}
+                  disabled={!canRecord}
                   onClick={() => {
                     if (blockSource(picked).length > CORRECTION_TEXT_MAX_CHARS) {
                       setNotice({ kind: 'error', text: copy.fixTooLong });
@@ -989,12 +1074,12 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                   {copy.fixError}
                 </button>
                 {retry}
-                <button type="button" className={button} onClick={() => record('addTo')}>
+                <button type="button" className={button} disabled={!canRecord} onClick={() => record('addTo')}>
                   {copy.addMore}
                 </button>
                 {picked.story && (
                   <>
-                    <button type="button" className={button} onClick={() => record('retell')}>
+                    <button type="button" className={button} disabled={!canRecord} onClick={() => record('retell')}>
                       {copy.tellAgain}
                     </button>
                     <button type="button" className={button} onClick={() => go('remove')}>
@@ -1039,6 +1124,7 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                     </dd>
                   </dl>
                 ))}
+                {savedForPicked}
               </>
             )}
             {actions(
@@ -1047,7 +1133,13 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                   <Check aria-hidden className="h-[1.3em] w-[1.3em]" />
                   {copy.keep}
                 </button>
-                <button type="button" className={button} disabled={saving} onClick={() => record('fix')}>
+                {retry}
+                <button
+                  type="button"
+                  className={button}
+                  disabled={saving || !canRecord}
+                  onClick={() => record('fix')}
+                >
                   <Mic aria-hidden className="h-[1.3em] w-[1.3em]" />
                   {copy.fixMore}
                 </button>
@@ -1065,14 +1157,16 @@ export function TellScreen({ biographyId, userId, accessToken }: TellScreenProps
                   {copy.fixNone}
                 </h1>
                 <p>{copy.fixAsk}</p>
+                {savedForPicked}
               </>
             )}
             {actions(
               <>
-                <button type="button" className={main} onClick={() => record('fix')}>
+                <button type="button" className={main} disabled={!canRecord} onClick={() => record('fix')}>
                   <Mic aria-hidden className="h-[1.3em] w-[1.3em]" />
                   {copy.fixAgain}
                 </button>
+                {retry}
                 <button type="button" className={button} onClick={leaveFix}>
                   {copy.fixLeave}
                 </button>

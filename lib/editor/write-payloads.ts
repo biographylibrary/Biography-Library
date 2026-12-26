@@ -11,14 +11,13 @@ import { nfcBiographyWriteFields } from '@/lib/nfc-biography';
 type SaveFields = Parameters<typeof nfcBiographyWriteFields>[0];
 
 /**
- * Salvataggio automatico del foglio (funzioni `save` e `flushEditorSave`). In versione finale lo
- * stesso testo va anche in `final_version`: il PDF legge una colonna, la pagina pubblica l'altra.
+ * Salvataggio automatico del foglio (`useSheetAutosave`). In versione finale lo stesso testo va anche
+ * in `final_version`: il PDF legge una colonna, la pagina pubblica l'altra. La visibilità non viaggia
+ * qui: si salva da sola, anche quando il testo è bloccato.
  */
 export function buildEditorSavePayload(params: {
   fields: SaveFields;
   isMemorial: boolean;
-  visibility: string;
-  biographyMode: string;
   isFinalText?: boolean;
 }): Record<string, unknown> {
   return {
@@ -28,21 +27,8 @@ export function buildEditorSavePayload(params: {
         : params.fields
     ),
     ...(params.isMemorial ? {} : { subject_name: null }),
-    visibility: params.visibility,
-    biography_mode: params.biographyMode,
+    biography_mode: 'freeflow',
   };
-}
-
-/** Riapre una sezione completata: lo stato torna a draft. */
-export const REOPEN_SECTION_PAYLOAD = { status: 'draft', completed_at: null } as const;
-
-/** Segna il libro come completo o lo riapre (`handleMarkComplete`). */
-export function buildMarkCompletePayload(
-  currentStatus: string,
-  now: string
-): { status: 'sections_complete' | 'draft'; completed_at: string | null } {
-  const status = currentStatus === 'sections_complete' ? 'draft' : 'sections_complete';
-  return { status, completed_at: status === 'sections_complete' ? now : null };
 }
 
 /** Collegamento di condivisione generato dal browser. */
@@ -69,14 +55,10 @@ export function buildLicenseChoicePayload(params: {
 }
 
 /** Testo finale: lo stesso Markdown nel foglio e in `final_version`, e lo stato `final_version`. */
-export function buildFinalVersionPayload(
-  text: string,
-  narrativeOrder?: string[]
-): Record<string, unknown> {
+export function buildFinalVersionPayload(text: string): Record<string, unknown> {
   return {
     ...nfcBiographyWriteFields({ final_version: text, content_freeflow: text }),
     biography_mode: 'freeflow',
-    ...(narrativeOrder ? { narrative_order: narrativeOrder } : {}),
     status: 'final_version',
   };
 }

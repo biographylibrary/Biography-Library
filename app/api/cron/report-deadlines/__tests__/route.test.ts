@@ -3,10 +3,10 @@ import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
   checkBackup: vi.fn(async () => ({ late: false, notified: 0 })),
-  reports: vi.fn(async () => ({ reminders: 0 })),
+  reports: vi.fn(async () => ({ failed: 0 })),
   completion: vi.fn(async () => ({ reminded: 0, paused: 0 })),
 }));
-vi.mock('@/lib/server/review-submit-pipeline', () => ({ buildServiceClient: () => ({}) }));
+vi.mock('@/lib/server/service-client', () => ({ buildServiceClient: () => ({}) }));
 vi.mock('@/lib/server/backup-check', () => ({ checkBackup: mocks.checkBackup }));
 vi.mock('@/lib/server/report-deadlines-run', () => ({ runReportDeadlines: mocks.reports }));
 vi.mock('@/lib/server/completion-deadline', () => ({ runCompletionDeadlines: mocks.completion }));
@@ -44,6 +44,13 @@ describe('POST /api/cron/report-deadlines', () => {
   it('se un altro lavoro si ferma, il controllo delle copie parte comunque', async () => {
     mocks.reports.mockRejectedValueOnce(new Error('giù'));
     expect((await call('{"lastBackup":null}')).status).toBe(500);
+    expect(mocks.checkBackup).toHaveBeenCalledTimes(1);
+  });
+
+  it('se un caso è stato saltato lo segnala, dopo aver fatto tutti gli altri lavori', async () => {
+    mocks.reports.mockResolvedValueOnce({ failed: 2 });
+    expect((await call('{"lastBackup":null}')).status).toBe(500);
+    expect(mocks.completion).toHaveBeenCalledTimes(1);
     expect(mocks.checkBackup).toHaveBeenCalledTimes(1);
   });
 

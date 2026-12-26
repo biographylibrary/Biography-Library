@@ -17,7 +17,7 @@ La piattaforma è chiusa in beta: le biografie pubblicate sono schede di prova. 
 
 ---
 
-## Stato attuale (15 ottobre 2026)
+## Stato attuale
 
 ### Scrittura
 
@@ -55,7 +55,6 @@ Screening a pezzi sull’intero testo pubblico dell’impronta (`assembleScreeni
 - Scritture fuori Latn/Cyrl/Grek: `approve-text` senza PDF.
 - Impronta SHA-256 del testo pubblico; pubblicazione solo via `gatedPublish`.
 - Pacchetto `archive/{UM}/v{N}/`: autobiografia alla pubblicazione; memorial dopo `provisional_until`; edizioni come `biography.<lingua>.md`. Cron `POST /api/cron/archive-packages`.
-- Cron giornaliero `POST /api/cron/ai-rate-limits-cleanup` → `cleanup_ai_rate_limits_30d` (solo `ai_rate_limits`, mai `ai_token_usage`).
 
 ### Edizioni (traduzioni dell’autore)
 
@@ -67,8 +66,8 @@ Screening a pezzi sull’intero testo pubblico dell’impronta (`assembleScreeni
 
 ### Infrastruttura
 
-- Deploy: push su `main` → GitHub Actions → Jelastic. Integrazione sempre via PR.
-- 5 Edge Functions: `audio-transcription`, `auth-send-email`, `log-error`, `send-engagement-emails`, `user-email-confirmed`.
+- Deploy: push su `main` → GitHub Actions → Jelastic, con ritorno all’immagine precedente se l’app nuova non risponde. Integrazione sempre via PR.
+- Deploy, lavori pianificati, Edge Functions, copie di sicurezza: `DEPLOYMENT.md`.
 - Ruoli staff unici: `lib/server/staff-roles.ts` (`reviewer`, `admin`, `super_admin`).
 
 ---
@@ -78,7 +77,7 @@ Screening a pezzi sull’intero testo pubblico dell’impronta (`assembleScreeni
 - Nessun self-hosting GPU in Fase 1; inferenza su Infomaniak gestito.
 - Supabase per DB/auth/storage fino alla Fase 2 (Public Cloud Infomaniak, rinviata).
 - Streaming agenti su runtime Node.
-- Alla pubblicazione: purge memoria Echo / chunk RAG di quella biografia; `ai_token_usage` resta.
+- Alla pubblicazione: purge memoria Echo di quella biografia (i chunk RAG di biografia non si creano più, si cancellano quelli rimasti); `ai_token_usage` resta.
 - Testo scrivibile solo negli stati dell’elenco chiuso (`AUTHOR_TEXT_WRITABLE_STATUSES` ↔ SQL).
 - Identificativo UM permanente, specifica pubblica; mai riciclato; mai 404 su ID emesso.
 - Licenza contenuto: BY-NC-SA default / BY-SA; metadati CC0.
@@ -100,26 +99,19 @@ Screening a pezzi sull’intero testo pubblico dell’impronta (`assembleScreeni
 ### Formato e dati
 
 - **Conversione HTML → Markdown reale** ancora in attesa (`npm run markdown:legacy -- --apply`). `biography_source_html_legacy` tiene l’HTML 180 giorni; `content_html_legacy` in produzione è vuota — da eliminare insieme dopo i 180 giorni dalla conversione.
-- **`revision_history` su `biography_sections`**: colonna e helper morti (la revisione AI per sezione è tolta); colonna rimossa il 20 ottobre 2026.
-- **PDF non latino**: jsPDF senza subsetting Noto adeguato; serve altro motore.
+- **PDF non latino**: jsPDF copre solo latino, cirillico e greco; per le altre scritture serve un altro motore.
+- **Prova da fare**: alla prossima biografia reale, controllare che l’identificativo UM compaia nella scheda.
 - **Metadati pagina di lettura**: oltre agli `alternates`, mancano titolo/descrizione dedicati.
 - **Sitemap XML** delle biografie pubbliche: assente.
 
 ### Bucket foto
 
-- **Porta larga su `biography_media`**: il browser può ancora fare INSERT e UPDATE sulla riga (policy con solo `user_id = auth.uid()`), quindi un autore può scrivere un `file_url` a piacere — un indirizzo falso in galleria, non un file nel bucket. Tracciato in `docs/SICUREZZA-SCRITTURE-ELENCO.md`.
 - **`allowed_mime_types` assente**: il bucket `biography-photos` non ha ancora un elenco di tipi ammessi. Ora che nessun browser scrive i file (solo la rotta server), si può impostare a `image/jpeg` senza rischiare il flusso.
 - **Limite nginx non verificato**: il bucket ha `file_size_limit` 20 MiB (`20261006120000`), ma sul nodo Jelastic non si è mai controllato `client_max_body_size` di nginx davanti all’app. Se restasse il predefinito da 1 MB, una foto grande darebbe un errore poco chiaro. Controllo: sul nodo, `grep -r client_max_body_size /etc/nginx`; nessun valore significa 1 MB.
 
-### Email e Edge
+### Voce di Echo
 
-- **`shared/email` / Edge Functions**: risolto il 20 ottobre 2026 estraendo `shared/email/um-year.ts` (riesportato da `lib/um.ts`) così `shared/email/` importa solo file locali senza alias Next.js.
 - **Voxtral TTS**: voice ID IT/FR/DE da completare in `.env` (EN ok).
-
-### Sicurezza / DB (tracciati, non in questo blocco)
-
-- Percorso di ricerca dei sei trigger su `biographies` (`function_search_path_mutable`): proposta `SET search_path = ''` con prova su banco.
-- Privilegi residui `TRUNCATE`/`TRIGGER`/`REFERENCES` per `anon`/`authenticated` sulle tabelle `public`.
 
 ### Migrazione piattaforma
 
@@ -131,8 +123,6 @@ Screening a pezzi sull’intero testo pubblico dell’impronta (`assembleScreeni
 
 Elenco documentato: `.env.example` (verificato da `npm run check:env`). Critiche: Supabase, `INFOMANIAK_AI_*`, modelli facoltativi come sopra, `CRON_SECRET`, Resend, `UM_ID_BASE_URL`, voice Echo, secret SSH Jelastic solo in GitHub Actions (non in `.env.example`).
 
-Cron Jelastic tipici: engagement, report-deadlines, analysis-jobs (*/10), archive-packages, **ai-rate-limits-cleanup** (`15 3 * * * …/run-ai-rate-limits-cleanup-cron.sh`).
-
 ---
 
 ## Struttura rilevante
@@ -140,7 +130,7 @@ Cron Jelastic tipici: engagement, report-deadlines, analysis-jobs (*/10), archiv
 ```
 app/api/agents/          Echo SSE, TTS
 app/api/publication/     PDF, preprint, approve
-app/api/cron/            analysis-jobs, archive-packages, report-deadlines, ai-rate-limits-cleanup
+app/api/cron/            lavori pianificati (cronRoute)
 app/api/biography/       grammatica, edizioni, foto, parti libro
 lib/agents/              Echo, screening, client Infomaniak, modelli
 lib/archive-markdown.ts  serializzatore d’archivio
@@ -149,6 +139,3 @@ supabase/migrations/     schema timestampato
 supabase/functions/      5 Edge Functions
 ```
 
----
-
-*Ultimo aggiornamento: 15 ottobre 2026 (blocco 6 — pulizia)*

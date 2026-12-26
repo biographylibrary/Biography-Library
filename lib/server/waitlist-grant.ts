@@ -1,14 +1,14 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { classifyGrantTarget, GRANT_ACCESS_BATCH_SIZE } from '@/lib/waitlist';
 import { sendTemplateEmail } from '@/lib/server/email';
-
-type AnyClient = SupabaseClient<any, any, any>;
+import type { AnyClient } from '@/lib/server/service-client';
 
 export type GrantAccessResult = {
   granted: string[];
   skippedActive: string[];
   skipped: string[];
   failed: { id: string; error: string }[];
+  /** Accesso concesso, ma l'email non è partita. */
+  emailFailed: string[];
 };
 
 async function sleep(ms: number): Promise<void> {
@@ -27,7 +27,7 @@ export async function grantWaitlistAccess(params: {
 }): Promise<GrantAccessResult> {
   const unique = Array.from(new Set(params.userIds.map((id) => id.trim()).filter(Boolean)));
   if (unique.length === 0) {
-    return { granted: [], skippedActive: [], skipped: [], failed: [] };
+    return { granted: [], skippedActive: [], skipped: [], failed: [], emailFailed: [] };
   }
   if (unique.length > GRANT_ACCESS_BATCH_SIZE) {
     throw new Error(`At most ${GRANT_ACCESS_BATCH_SIZE} ids per request`);
@@ -38,6 +38,7 @@ export async function grantWaitlistAccess(params: {
   const skippedActive: string[] = [];
   const skipped: string[] = [];
   const failed: { id: string; error: string }[] = [];
+  const emailFailed: string[] = [];
   const grantedAt = new Date().toISOString();
 
   for (const id of unique) {
@@ -92,16 +93,20 @@ export async function grantWaitlistAccess(params: {
         action_type: 'waitlist_grant_access',
         target_type: 'user',
         target_id: id,
-        details: { email },
       });
 
       if (email) {
-        await send({
-          to: email,
-          templateId: 'waitlist_access_granted',
-          locale: language,
-          idempotencyKey: `waitlist-grant/${id}`,
-        });
+        try {
+          await send({
+            to: email,
+            templateId: 'waitlist_access_granted',
+            locale: language,
+            idempotencyKey: `waitlist-grant/${id}`,
+          });
+        } catch (e) {
+          console.error('[waitlist-grant] email', id, e);
+          emailFailed.push(id);
+        }
         await sleep(120);
       }
 
@@ -111,5 +116,5 @@ export async function grantWaitlistAccess(params: {
     }
   }
 
-  return { granted, skippedActive, skipped, failed };
+  return { granted, skippedActive, skipped, failed, emailFailed };
 }

@@ -83,7 +83,7 @@ async function fetchStats(): Promise<OverviewStats> {
         .select('id', { count: 'exact', head: true })
         .eq('ai_screening_status', 'parse_error')
         .eq('status', 'published')
-        .gte('created_at', sevenDaysAgo)
+        .gte('published_at', sevenDaysAgo)
     ),
   ]);
 

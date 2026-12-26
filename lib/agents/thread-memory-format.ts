@@ -89,24 +89,24 @@ export function formatAgentMemoryBlock(
   return `\n\n## Conversation memory\n${parts.join('\n\n')}\n`;
 }
 
-export function splitMessagesForCompression(
-  allRows: MemoryMessageRow[],
-  keepRecent: number
-): { toCompress: MemoryMessageRow[]; toKeep: MemoryMessageRow[] } {
-  const conversational = allRows.filter((r) => r.role === 'user' || r.role === 'assistant');
-  if (conversational.length <= keepRecent) {
-    return { toCompress: [], toKeep: allRows };
-  }
-
-  const keepConversational = conversational.slice(-keepRecent);
-  const firstKeepAt = keepConversational[0]?.created_at;
-  if (!firstKeepAt) {
-    return { toCompress: [], toKeep: allRows };
-  }
-
+/** Tiene solo le voci della forma attesa: una voce assente o malformata non tocca quella salvata. */
+function readFacts(value: unknown): ThreadMemoryFacts {
+  const raw = (value ?? {}) as Record<string, unknown>;
+  const object = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v);
+  const texts = (v: unknown[]) => v.filter((x): x is string => typeof x === 'string' && x.trim() !== '');
   return {
-    toCompress: allRows.filter((r) => r.created_at < firstKeepAt),
-    toKeep: allRows.filter((r) => r.created_at >= firstKeepAt),
+    ...(object(raw.currentFocus) ? { currentFocus: raw.currentFocus } : {}),
+    ...(Array.isArray(raw.people)
+      ? {
+          people: raw.people.filter(
+            (p): p is { name: string; relation?: string } => object(p) && typeof p.name === 'string'
+          ),
+        }
+      : {}),
+    ...(object(raw.preferences) ? { preferences: raw.preferences } : {}),
+    ...(Array.isArray(raw.openThreads) ? { openThreads: texts(raw.openThreads) } : {}),
+    ...(Array.isArray(raw.decisions) ? { decisions: texts(raw.decisions) } : {}),
   };
 }
 
@@ -121,12 +121,12 @@ export function parseCompressionResponse(
   try {
     const parsed = JSON.parse(jsonMatch[0]) as {
       summary?: string;
-      facts?: ThreadMemoryFacts;
+      facts?: unknown;
     };
     if (!parsed.summary?.trim()) return null;
     return {
       summary: parsed.summary.trim().slice(0, maxSummaryChars),
-      facts: parsed.facts ?? {},
+      facts: readFacts(parsed.facts),
     };
   } catch {
     return null;

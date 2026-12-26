@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { countLabel } from '@/lib/i18n/count-label';
 import { supabase } from '@/lib/supabase';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -90,7 +90,6 @@ function formatDate(iso: string) {
 export default function AdminUsersPage() {
   const { user, role, loading } = useAuth();
   const { t, language } = useTranslation();
-  const { toast } = useToast();
 
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -127,23 +126,11 @@ export default function AdminUsersPage() {
     setLoadingUsers(true);
     setLoadError(null);
     try {
-      let profiles: unknown[] | null = null;
-
-      const full = await supabase
+      const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
         .select('id, name, email, role, account_status, supporter_since, created_at')
         .order('created_at', { ascending: false });
-
-      if (full.error) {
-        const legacy = await supabase
-          .from('profiles')
-          .select('id, name, email, role, created_at')
-          .order('created_at', { ascending: false });
-        if (legacy.error) throw legacy.error;
-        profiles = legacy.data as unknown[];
-      } else {
-        profiles = full.data as unknown[];
-      }
+      if (profilesError) throw profilesError;
 
       const { data: bioCounts, error: bioError } = await supabase
         .from('biographies')
@@ -233,9 +220,9 @@ export default function AdminUsersPage() {
           [userId]: (prev[userId] ?? []).filter((c) => c !== code),
         }));
       }
-      toast({ title: t.admin.usersReviewerLanguagesSaved });
+      toast.success(t.admin.usersReviewerLanguagesSaved);
     } catch {
-      toast({ title: t.admin.usersReviewerLanguagesError, variant: 'destructive' });
+      toast.error(t.admin.usersReviewerLanguagesError);
     } finally {
       setSavingReviewerLangs(null);
     }
@@ -279,11 +266,11 @@ export default function AdminUsersPage() {
                 : x
             )
       );
-      if (action === 'suspend') toast({ title: t.admin.usersToastSuspended });
-      else if (action === 'reinstate') toast({ title: t.admin.usersToastReinstated });
-      else toast({ title: t.admin.usersToastDeleted });
+      if (action === 'suspend') toast.success(t.admin.usersToastSuspended);
+      else if (action === 'reinstate') toast.success(t.admin.usersToastReinstated);
+      else toast.success(t.admin.usersToastDeleted);
     } catch {
-      toast({ title: t.admin.usersActionFailed, variant: 'destructive' });
+      toast.error(t.admin.usersActionFailed);
     } finally {
       setAccountActionLoading(null);
       setConfirmAccount(null);
@@ -352,7 +339,7 @@ export default function AdminUsersPage() {
       const { supporter_since } = (await res.json()) as { supporter_since: string | null };
       setUsers((prev) => prev.map((u) => (u.id === target.id ? { ...u, supporter_since } : u)));
     } catch {
-      toast({ title: t.toast.requestFailed, variant: 'destructive' });
+      toast.error(t.toast.requestFailed);
     } finally {
       setAccountActionLoading(null);
     }
@@ -371,13 +358,15 @@ export default function AdminUsersPage() {
 
   async function handleGrantAccess() {
     if (selectedWaitlistIds.length === 0) {
-      toast({ title: t.admin.usersGrantNoneSelected, variant: 'destructive' });
+      toast.error(t.admin.usersGrantNoneSelected);
       return;
     }
     setGranting(true);
     try {
       let granted = 0;
       let skippedActive = 0;
+      let emailFailed = 0;
+      const failedIds: Record<string, boolean> = {};
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error('no_session');
       for (const chunk of chunkIds(selectedWaitlistIds, GRANT_ACCESS_BATCH_SIZE)) {
@@ -392,11 +381,15 @@ export default function AdminUsersPage() {
         const body = (await res.json().catch(() => ({}))) as {
           granted?: string[];
           skippedActive?: string[];
+          failed?: { id: string }[];
+          emailFailed?: string[];
           error?: string;
         };
         if (!res.ok) throw new Error(body.error ?? 'request_failed');
         granted += body.granted?.length ?? 0;
         skippedActive += body.skippedActive?.length ?? 0;
+        emailFailed += body.emailFailed?.length ?? 0;
+        for (const { id } of body.failed ?? []) failedIds[id] = true;
         const grantedSet = new Set(body.granted ?? []);
         setUsers((prev) =>
           prev.map((u) =>
@@ -404,14 +397,20 @@ export default function AdminUsersPage() {
           )
         );
       }
-      setSelectedIds({});
-      toast({
-        title: t.admin.usersToastGranted
-          .replace('{granted}', String(granted))
-          .replace('{skippedActive}', String(skippedActive)),
-      });
+      // Chi non è passato resta selezionato: si riprova senza cercarlo di nuovo.
+      setSelectedIds(failedIds);
+      const failed = Object.keys(failedIds).length;
+      const summary = t.admin.usersToastGranted
+        .replace('{granted}', String(granted))
+        .replace('{skippedActive}', String(skippedActive));
+      const problems = [
+        failed > 0 && t.admin.usersToastGrantFailed.replace('{failed}', String(failed)),
+        emailFailed > 0 && t.admin.usersToastGrantEmailFailed.replace('{count}', String(emailFailed)),
+      ].filter(Boolean);
+      if (problems.length > 0) toast.error(summary, { description: problems.join(' ') });
+      else toast.success(summary);
     } catch {
-      toast({ title: t.admin.usersActionFailed, variant: 'destructive' });
+      toast.error(t.admin.usersActionFailed);
     } finally {
       setGranting(false);
       setGrantConfirm(false);
@@ -425,7 +424,7 @@ export default function AdminUsersPage() {
   function handleSaveClick(u: UserRow) {
     if (!canEditRoles) return;
     if (u.id === user?.id) {
-      toast({ title: t.admin.usersCannotChangeSelf, variant: 'destructive' });
+      toast.error(t.admin.usersCannotChangeSelf);
       return;
     }
     const newRole = pendingChanges[u.id] ?? u.role;
@@ -457,9 +456,9 @@ export default function AdminUsersPage() {
         delete next[confirmChange.userId];
         return next;
       });
-      toast({ title: t.admin.usersRoleUpdated });
+      toast.success(t.admin.usersRoleUpdated);
     } catch {
-      toast({ title: t.admin.usersActionFailed, variant: 'destructive' });
+      toast.error(t.admin.usersActionFailed);
     } finally {
       setSaving(null);
       setConfirmChange(null);

@@ -275,7 +275,7 @@ describe('PhotoGalleryPanel captions (grid)', () => {
   it('numero d’ordine sulla prima miniatura: bg-black/70 e text-xs', async () => {
     const { container } = await renderPanelReady();
     const firstTile = galleryTiles(container)[0]!;
-    const orderBadge = Array.from(firstTile.querySelectorAll('span')).find(
+    const orderBadge = Array.from(firstTile.querySelectorAll('button')).find(
       (el) => el.textContent?.trim() === '1'
     );
     expect(orderBadge).toBeTruthy();
@@ -284,5 +284,8 @@ describe('PhotoGalleryPanel captions (grid)', () => {
     expect(cls).toContain('text-xs');
     expect(cls).not.toContain('bg-black/50');
     expect(cls).not.toContain('text-[10px]');
+    // È un pulsante: la foto si sceglie anche da tastiera.
+    fireEvent.click(orderBadge!);
+    expect(orderBadge!.getAttribute('aria-pressed')).toBe('true');
   });
 });

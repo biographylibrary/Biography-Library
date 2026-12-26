@@ -86,7 +86,7 @@ describe('EchoVoiceSession: racconti lunghi', () => {
     await pass(400);
     await stop();
     expect(onTranscript).toHaveBeenCalledTimes(1);
-    expect(onTranscript).toHaveBeenCalledWith('uno due tre');
+    expect(onTranscript).toHaveBeenCalledWith('uno due tre', { saved: false });
     expect(onNotice).toHaveBeenCalledTimes(1); // solo la pulizia iniziale
   });
 
@@ -100,7 +100,7 @@ describe('EchoVoiceSession: racconti lunghi', () => {
     await pass(610);
     await stop();
     expect(transcribeMock).toHaveBeenCalledTimes(4);
-    expect(onTranscript).toHaveBeenCalledWith('uno due tre');
+    expect(onTranscript).toHaveBeenCalledWith('uno due tre', { saved: false });
     expect(onNotice).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'error' }));
   });
 
@@ -109,7 +109,7 @@ describe('EchoVoiceSession: racconti lunghi', () => {
     await pass(300.1);
     await stop();
     expect(transcribeMock).toHaveBeenCalledTimes(1);
-    expect(onTranscript).toHaveBeenCalledWith('testo');
+    expect(onTranscript).toHaveBeenCalledWith('testo', { saved: false });
   });
 
   it('a 60 minuti si ferma da sola, invia e avvisa', async () => {

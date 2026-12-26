@@ -4,7 +4,10 @@ import {
   type AnalysisJobStatus,
 } from '@/lib/analysis-job-constants';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
-import { routeScreeningFailureToManualReview } from '@/lib/server/review-submit-pipeline';
+import {
+  routeScreeningFailureToManualReview,
+  type ReviewSubmitPipelineResult,
+} from '@/lib/server/review-submit-pipeline';
 import type { AnyClient } from '@/lib/server/service-client';
 
 /** Messaggio interno uguale a screenRevisionAndAttach quando lo screening non gira. */
@@ -27,17 +30,7 @@ export type AnalysisJobRow = {
   context: AnalysisJobContext;
 };
 
-export type ScreeningJobOutcome =
-  | { result: 'published'; screeningStatus: 'passed'; isRescreen: boolean }
-  | { result: 'held_for_original'; screeningStatus: 'passed'; isRescreen: boolean }
-  | { result: 'author_check'; returnedTo: 'draft' | 'final_version'; isRescreen: boolean; flagCount: number }
-  | {
-      result: 'under_review';
-      message?: string;
-      isRescreen: boolean;
-      screeningDetail?: 'parse_error' | 'ai_error' | 'flagged' | 'text_changed' | 'incomplete' | 'photos_unchecked';
-      flagCount?: number;
-    };
+export type ScreeningJobOutcome = ReviewSubmitPipelineResult;
 
 export type PreprintJobOutcome =
   | { feedback: Record<string, unknown> }

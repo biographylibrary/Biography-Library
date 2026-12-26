@@ -1,9 +1,6 @@
-Esegui la verifica build completa del progetto e mostra l'output integrale.
+Esegui la verifica completa del progetto.
 
-1. `npm run typecheck` — se fallisce, elenca errori con file e riga
-2. `npm run lint` — se fallisce, elenca warning/errori rilevanti
-3. `npm run build` — se fallisce, identifica la causa root
-4. Riporta esito finale: PASS o FAIL per ciascun step
-5. Se FAIL, proponi fix mirati senza refactor non richiesti
-
-Nota: il progetto non ha `npm test`. La verifica automatizzata si ferma a typecheck + lint + build.
+1. `npm run check` — variabili d'ambiente, file inutilizzati, guida, tipi, lint, test
+2. `npm run build`
+3. Riporta PASS o FAIL per ciascun passo, con file e riga degli errori
+4. Se FAIL, proponi correzioni mirate senza refactor non richiesti

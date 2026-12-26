@@ -7,6 +7,7 @@ import type { AnyClient } from '@/lib/server/service-client';
 import { VOICE_CLIPS_MAX, VOICE_CLIP_SECONDS, type VoiceClipsState } from '@/lib/voice-clips';
 
 const BUCKET = 'voice-clips';
+/** Solo per le pagine aperte prima di `readVoiceClip`, che usano ancora l'indirizzo firmato. */
 const LISTEN_SECONDS = 600;
 const RATE = 8000;
 
@@ -68,7 +69,8 @@ export async function revokeVoiceConsent(svc: AnyClient, userId: string): Promis
   await removeFiles(svc, userId);
 }
 
-export async function deleteVoiceClip(svc: AnyClient, userId: string, clipId: string): Promise<boolean> {
+/** Percorso del file, solo se il brano è di questa persona. */
+async function clipPath(svc: AnyClient, userId: string, clipId: string): Promise<string | null> {
   const { data, error } = await svc
     .from('voice_clips')
     .select('storage_path')
@@ -76,8 +78,22 @@ export async function deleteVoiceClip(svc: AnyClient, userId: string, clipId: st
     .eq('user_id', userId)
     .maybeSingle();
   check(error);
-  if (!data) return false;
-  check((await svc.storage.from(BUCKET).remove([data.storage_path])).error);
+  return data?.storage_path ?? null;
+}
+
+/** Il brano da riascoltare. Passa di qui perché la pagina riproduce solo audio del proprio sito. */
+export async function readVoiceClip(svc: AnyClient, userId: string, clipId: string): Promise<Blob | null> {
+  const path = await clipPath(svc, userId, clipId);
+  if (!path) return null;
+  const { data, error } = await svc.storage.from(BUCKET).download(path);
+  check(error);
+  return data;
+}
+
+export async function deleteVoiceClip(svc: AnyClient, userId: string, clipId: string): Promise<boolean> {
+  const path = await clipPath(svc, userId, clipId);
+  if (!path) return false;
+  check((await svc.storage.from(BUCKET).remove([path])).error);
   check((await svc.from('voice_clips').delete().eq('id', clipId).eq('user_id', userId)).error);
   return true;
 }

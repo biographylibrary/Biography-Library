@@ -7,8 +7,9 @@ import { editionIdenticalBlock, editionOriginalBlock } from '@/lib/server/editio
 import { getAuthenticatedUser } from '@/lib/server/onboarding-api-auth';
 import { listPublicationPhotos } from '@/lib/server/photo-screening';
 import { computePublicFingerprint } from '@/lib/server/publication-fingerprint';
-import { checkPerUserThrottle, openScreeningReport } from '@/lib/server/review-submit-pipeline';
+import { openScreeningReport } from '@/lib/server/review-submit-pipeline';
 import { buildServiceClient } from '@/lib/server/service-client';
+import { checkPerUserThrottle } from '@/lib/server/submit-throttle';
 
 export const dynamic = 'force-dynamic';
 

@@ -7,23 +7,10 @@ import {
   clientIp,
   consumeReportIpSlot,
 } from '@/lib/server/report-rate-limit';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
-import type { ReportType } from '@/lib/moderation/types';
+import { buildServiceClient } from '@/lib/server/service-client';
+import { READER_REPORT_TYPES } from '@/lib/moderation/types';
 
 export const dynamic = 'force-dynamic';
-
-const ALLOWED_TYPES = new Set<ReportType>([
-  'level1_content',
-  'level2_content',
-  'living_person',
-  'illegal_content',
-  'right_to_oblivion',
-  'sensitive_personal_data',
-  'defamation',
-  'impersonation',
-  'copyright',
-  'other',
-]);
 
 export async function POST(req: NextRequest) {
   const auth = await getAuthenticatedUser(req);
@@ -43,13 +30,13 @@ export async function POST(req: NextRequest) {
   }
 
   const biographyId = body.biographyId?.trim();
-  const reportType = body.reportType?.trim() as ReportType | undefined;
+  const reportType = READER_REPORT_TYPES.find((type) => type === body.reportType?.trim());
   const description = (body.description ?? '').trim().slice(0, 500) || null;
 
   if (!biographyId) {
     return NextResponse.json({ error: 'Biography id required' }, { status: 400 });
   }
-  if (!reportType || !ALLOWED_TYPES.has(reportType)) {
+  if (!reportType) {
     return NextResponse.json({ error: 'Invalid report type' }, { status: 400 });
   }
 

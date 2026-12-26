@@ -14,7 +14,7 @@ vi.mock('@/lib/server/after-publication', () => ({
   retryMissingFiles: () => retryMissingFiles(),
 }));
 
-vi.mock('@/lib/server/review-submit-pipeline', () => ({
+vi.mock('@/lib/server/service-client', () => ({
   buildServiceClient: () => buildServiceClient(),
 }));
 

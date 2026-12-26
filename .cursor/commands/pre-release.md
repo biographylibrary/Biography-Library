@@ -2,7 +2,7 @@ Esegui la checklist pre-release seguendo `docs/BETA_RELEASE_CHECKLIST.md`.
 
 1. Leggi la checklist completa in `@docs/BETA_RELEASE_CHECKLIST.md`
 2. Verifica localmente:
-   - `npm run typecheck && npm run build && npm run lint`
+   - `npm run check && npm run build`
    - Nessun marker di conflitto git (`<<<<<<<`) nel repo
    - Elenco migrazioni in `supabase/migrations/` da applicare in prod
 3. Controlla variabili d'ambiente richieste (confronta con `.env.example` e `DEPLOYMENT.md`)

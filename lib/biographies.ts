@@ -1,10 +1,10 @@
-import { voiceRequest } from '@/lib/client/voice-clips';
 import { supabase } from './supabase';
 import { ONE_BIOGRAPHY_PER_USER_ERROR, getUserBiographyCount } from './biography-limits';
 import type { BiographyPublicationStatus } from './publication-state';
 import { PUBLIC_EDITIONS_SELECT, PUBLISHED_SELECT } from './public-biography-selects';
+import { clearStoryDraft } from '@/lib/story/draft';
 
-export { ONE_BIOGRAPHY_PER_USER_ERROR } from './biography-limits';
+export { DECLARATION_REQUIRED_ERROR, ONE_BIOGRAPHY_PER_USER_ERROR } from './biography-limits';
 
 export type { BiographyPublicationStatus } from './publication-state';
 
@@ -66,7 +66,7 @@ export interface PublishedBiography {
   is_featured?: boolean;
   featured_at?: string | null;
   slug: string | null;
-  /** Raster of PDF page 1 for catalogue cards; falls back to cover photo when null */
+  /** Raster of PDF page 1 for catalogue cards; falls back to the graphic cover when null */
   listing_cover_url?: string | null;
   /** Memorial only. The catalog still lists the biography while this date is ahead. */
   provisional_until?: string | null;
@@ -206,23 +206,20 @@ export async function fetchBiographies(userId: string) {
   };
 }
 
-export async function resolveAuthorName(userId: string, userEmail?: string | null): Promise<string> {
+async function resolveAuthorName(userId: string): Promise<string> {
   const { data: profile } = await supabase
     .from('profiles')
     .select('name')
     .eq('id', userId)
     .maybeSingle();
 
-  if (profile?.name?.trim()) return profile.name.trim();
-  if (userEmail?.trim()) return userEmail.split('@')[0].trim();
-  return '';
+  return profile?.name?.trim() ?? '';
 }
 
 export async function createBiography(
   userId: string,
   title: string,
   visibility: 'private' | 'link-only' | 'public',
-  biographyMode: 'sections' | 'freeflow',
   authorName: string | undefined,
   biographyType: 'autobiography' | 'memorial',
   contentLanguage: string,
@@ -253,7 +250,6 @@ export async function createBiography(
     body: JSON.stringify({
       title: biographyType === 'memorial' ? resolvedSubject || title : title,
       visibility,
-      biographyMode,
       authorName: resolvedAuthor,
       biographyType,
       contentLanguage,
@@ -281,21 +277,10 @@ export async function createBiography(
   };
 }
 
-async function removePhotos(folder: string) {
-  const bucket = supabase.storage.from('biography-photos');
-  const { data: files } = await bucket.list(folder);
-  if (files && files.length > 0) {
-    await bucket.remove(files.map((f) => `${folder}/${f.name}`));
-  }
-}
-
-export async function deleteBiography(id: string, userId: string) {
+async function deleteOnServer(url: string) {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return { error: 'Authentication required' };
-  await removePhotos(`${userId}/${id}`);
-
-  // Dal server: PDF, testo e Word pubblicati li può togliere solo lui.
-  const res = await fetch(`/api/biography/${id}`, {
+  const res = await fetch(url, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${data.session.access_token}` },
   }).catch(() => null);
@@ -304,32 +289,15 @@ export async function deleteBiography(id: string, userId: string) {
   return { error: body?.error ?? 'Delete failed' };
 }
 
-/**
- * Elimina l'account e tutto ciò che contiene. Le foto si tolgono prima: dopo,
- * senza account, non ci sarebbe più il permesso di farlo.
- */
-export async function deleteAccount(userId: string) {
-  // Brani di voce, PDF, testo e Word stanno in archivi che solo il server può svuotare.
-  const { data: auth } = await supabase.auth.getSession();
-  if (auth.session && !(await voiceRequest(auth.session.access_token, { method: 'DELETE' }))) {
-    return { error: 'delete_failed' };
-  }
-  if (auth.session) {
-    const res = await fetch('/api/account/files', {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${auth.session.access_token}` },
-    }).catch(() => null);
-    if (!res?.ok) return { error: 'delete_failed' };
-  }
+/** Foto, file definitivi e copie d'archivio li toglie il server, solo a eliminazione avvenuta. */
+export async function deleteBiography(id: string) {
+  const result = await deleteOnServer(`/api/biography/${id}`);
+  // Il racconto in rilettura su questo dispositivo apparteneva a quella biografia.
+  if (!result.error) clearStoryDraft(id);
+  return result;
+}
 
-  const { data: folders } = await supabase.storage.from('biography-photos').list(userId);
-  for (const folder of folders ?? []) {
-    await removePhotos(`${userId}/${folder.name}`);
-  }
-
-  // La funzione non solleva errori: li racconta nella risposta.
-  const { data, error } = await supabase.rpc('delete_user_account');
-  if (error) return { error: error.message };
-  const result = data as { success?: boolean; error?: string } | null;
-  return { error: result?.success ? null : result?.error ?? 'delete_failed' };
+/** Elimina l'account e tutto ciò che contiene, con una sola richiesta. */
+export function deleteAccount() {
+  return deleteOnServer('/api/account');
 }

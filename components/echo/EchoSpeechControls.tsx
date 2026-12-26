@@ -36,13 +36,11 @@ export function EchoSpeakingBanner({ onStopSpeaking }: EchoSpeakingBannerProps) 
 interface EchoVoiceOutputButtonProps {
   voiceOutputEnabled: boolean;
   onToggleVoiceOutput: () => void;
-  compact?: boolean;
 }
 
 export function EchoVoiceOutputButton({
   voiceOutputEnabled,
   onToggleVoiceOutput,
-  compact = false,
   className,
 }: EchoVoiceOutputButtonProps & { className?: string }) {
   const { t } = useTranslation();
@@ -73,13 +71,11 @@ export function EchoVoiceOutputButton({
 
 interface EchoStopSpeakingButtonProps {
   onStopSpeaking: () => void;
-  compact?: boolean;
   className?: string;
 }
 
 export function EchoStopSpeakingButton({
   onStopSpeaking,
-  compact = false,
   className,
 }: EchoStopSpeakingButtonProps) {
   const { t } = useTranslation();
@@ -90,7 +86,7 @@ export function EchoStopSpeakingButton({
       type="button"
       size="icon"
       variant="outline"
-      className={cn(compact ? 'h-11 w-11 shrink-0' : 'h-11 w-11 shrink-0', className)}
+      className={cn('h-11 w-11 shrink-0', className)}
       onClick={onStopSpeaking}
       title={t.echo.stopSpeaking}
       aria-label={t.echo.stopSpeaking}

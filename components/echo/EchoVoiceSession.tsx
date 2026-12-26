@@ -12,7 +12,7 @@ import {
   type EchoVoiceNotice,
   type VoiceRecorderOptions,
 } from '@/lib/echo/use-voice-recorder';
-import type { EchoOrbState } from './EchoOrb';
+import type { EchoOrbState } from '@/lib/echo/echo-context';
 
 export type { EchoVoiceNotice };
 
@@ -41,7 +41,7 @@ export function EchoVoiceSession({
   };
 
   const recording = phase === 'recording';
-  const micDisabled = disabled || !recorder.supported || !accessToken || phase === 'transcribing';
+  const micDisabled = disabled || !recorder.supported || !accessToken || recorder.starting || phase === 'transcribing';
 
   return (
     <>
@@ -98,5 +98,3 @@ export function EchoVoiceSession({
     </>
   );
 }
-
-export { stopEchoSpeech, speakEchoReply, isEchoTtsAvailable } from '@/lib/echo/echo-playback';

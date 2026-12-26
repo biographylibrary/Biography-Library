@@ -116,7 +116,7 @@ async function main() {
   if (mode === 'echo') {
     const { runStreamingAgentTurn } = await import('@/lib/agents/run-agent-turn');
     const { buildEchoSystemPrompt } = await import('@/lib/agents/prompts/echo');
-    const { getEchoToolsForContext } = await import('@/lib/agents/tools/echo-tools');
+    const { ECHO_TOOL_DEFINITIONS } = await import('@/lib/agents/tools/echo-tools');
 
     // Finto client di servizio: ogni catena di query restituisce una riga qualunque.
     const chainable: any = new Proxy(function () {}, {
@@ -144,7 +144,7 @@ async function main() {
     const excerpt = sampleText(1800);
     const kb = 'La lista d’attesa: i nuovi account restano in attesa finché l’associazione non concede l’accesso. Non si vede la posizione in coda.\n\nLa licenza dei contenuti pubblici è scelta dall’autore alla pubblicazione (CC BY-NC-SA 4.0 o CC BY-SA 4.0).';
     const system =
-      buildEchoSystemPrompt('it', { page: 'editor_freeflow', biographyMode: 'freeflow', publicationStatus: 'draft' } as never) +
+      buildEchoSystemPrompt('it', { publicationStatus: 'draft' }) +
       `\n\nRelevant biography excerpts:\n${excerpt}\n\nKnowledge base excerpts:\n${kb}`;
     const history: Array<{ role: 'user' | 'assistant'; content: string }> = [];
     const perTurn: Array<{ turno: number; chiamate: number; prompt: number; completion: number; total: number; stimato: boolean }> = [];
@@ -159,13 +159,10 @@ async function main() {
           userMessage: userTurns[i],
           systemPrompt: system,
           role: 'coach',
-          agentType: 'echo',
-          tools: getEchoToolsForContext({ echoPage: 'editor_freeflow', biographyId: 'bio' }),
+          tools: ECHO_TOOL_DEFINITIONS,
           biographyId: 'bio',
           userId: 'u',
           locale: 'it',
-          echoPage: 'editor_freeflow',
-          biographyMode: 'freeflow',
         },
         chainable,
         (event, data) => {

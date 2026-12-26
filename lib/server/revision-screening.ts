@@ -1,14 +1,31 @@
 import { runScreeningForReview, type ReviewScreeningOutcome } from '@/lib/server/review-submit-pipeline';
 import { writeModerationMessage } from '@/lib/server/moderation-register';
-import { editionOriginalBlock } from '@/lib/server/edition-publish';
+import { editionOriginalBlock, notifyWaitingForOriginal } from '@/lib/server/edition-publish';
+import { moveBiography } from '@/lib/server/publication-transition';
 import type { AnyClient } from '@/lib/server/service-client';
 
-async function releaseEditionRevision(svc: AnyClient, biographyId: string): Promise<void> {
-  await svc
-    .from('biographies')
-    .update({ status: 'revision_requested', ai_screening_status: null })
-    .eq('id', biographyId)
-    .eq('status', 'revision_pending_review');
+/** L'originale è stato ritirato dopo l'invio: la correzione torna all'autore, e lui e il revisore lo sanno. */
+async function releaseEditionRevision(
+  svc: AnyClient,
+  params: { biographyId: string; reportId: string | null; authorId: string }
+): Promise<void> {
+  const moved = await moveBiography(svc, params.biographyId, ['revision_pending_review'], {
+    status: 'revision_requested',
+    ai_screening_status: null,
+  });
+  if (!moved) return;
+  await notifyWaitingForOriginal(svc, { userId: params.authorId, biographyId: params.biographyId });
+  if (!params.reportId) return;
+  try {
+    await writeModerationMessage(svc, {
+      reportId: params.reportId,
+      senderId: params.authorId,
+      message:
+        'The original is no longer published, so this translation went back to its author. It can be sent again when the original is published.',
+    });
+  } catch (err) {
+    console.error('[revision-screening] message failed', err);
+  }
 }
 
 function summaryOf(outcome: ReviewScreeningOutcome): string {
@@ -42,8 +59,8 @@ export async function screenRevisionAndAttach(
   params: { biographyId: string; reportId: string | null; authorId: string }
 ): Promise<{ ok: boolean; verdict?: ReviewScreeningOutcome['verdict'] }> {
   if (await editionOriginalBlock(svc, params.biographyId)) {
-    await releaseEditionRevision(svc, params.biographyId);
-    return { ok: true, verdict: 'passed' };
+    await releaseEditionRevision(svc, params);
+    return { ok: true };
   }
 
   let outcome: ReviewScreeningOutcome;
@@ -68,7 +85,7 @@ export async function screenRevisionAndAttach(
   }
 
   if (await editionOriginalBlock(svc, params.biographyId)) {
-    await releaseEditionRevision(svc, params.biographyId);
+    await releaseEditionRevision(svc, params);
     return { ok: true, verdict: outcome.verdict };
   }
 

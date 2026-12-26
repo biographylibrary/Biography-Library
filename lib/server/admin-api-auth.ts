@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 
 export type StaffRole = 'user' | 'reviewer' | 'admin' | 'super_admin';
 
@@ -35,12 +35,17 @@ export async function getCallerStaffContext(
   const service = buildServiceClient();
   const { data: profile } = await service
     .from('profiles')
-    .select('role')
+    .select('role, account_status')
     .eq('id', user.id)
     .maybeSingle();
 
-  const role = ((profile as { role?: string } | null)?.role ?? 'user') as StaffRole;
-  return { userId: user.id, role };
+  const row = profile as { role?: string; account_status?: string } | null;
+  if (!row) return null;
+  const role = (row.role ?? 'user') as StaffRole;
+  // Il token di chi è stato sospeso vale ancora per un po': qui non basta. Chi è della redazione
+  // lavora anche se il suo account è rimasto in lista d'attesa, come nel resto dell'app.
+  const allowed = row.account_status === 'active' || (row.account_status === 'waitlist' && isStaffModerator(role));
+  return allowed ? { userId: user.id, role } : null;
 }
 
 /** Admin and super_admin may manage accounts; reviewers cannot. */

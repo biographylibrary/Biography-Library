@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCallerStaffContext, isAdminOrSuperAdmin } from '@/lib/server/admin-api-auth';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import { getKbIndexDrift } from '@/lib/agents/rag/kb-index-state';
 
 export const runtime = 'nodejs';
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const drift = await getKbIndexDrift(buildServiceClient(), 'en');
+    const drift = await getKbIndexDrift(buildServiceClient());
     return NextResponse.json(drift);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'kb status failed';

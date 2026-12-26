@@ -5,7 +5,8 @@ vi.mock('@/lib/um-id-url', () => ({ umIdBaseUrl: () => 'https://id.example.test'
 
 import { syncArchivePackage, syncDueArchivePackages } from '@/lib/server/archive-package-store';
 import { loadBiographyDataForPdfExport } from '@/lib/server/final-pdf-artifacts';
-import { generateAndStorePermanenceTextExports, loadPermanenceExportBundle } from '@/lib/server/permanence-stored-exports';
+import { loadPermanenceExportBundle } from '@/lib/permanence-bundle';
+import { generateAndStorePermanenceTextExports } from '@/lib/server/permanence-stored-exports';
 import { mintUmIdNow, normalizeUmId } from '@/lib/um-id';
 import { withFakeStorage } from './helpers/fake-storage';
 import { createFakeDb, type FakeDb, type FakeDbOptions } from './helpers/fake-supabase';

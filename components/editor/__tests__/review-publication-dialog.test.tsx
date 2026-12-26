@@ -11,8 +11,8 @@ import { ReviewPublicationDialog } from '@/components/editor/ReviewPublicationDi
 
 const noop = () => undefined;
 const props = {
-  open: true, onOpenChange: noop, biographyMode: 'freeflow' as const, completedSections: [], contentFreeflow: '<p>Testo</p>',
-  onOpenFinalReview: noop, onSubmitForReview: noop, onPrepareFreeflowFinal: noop, onStartPdfDraft: noop,
+  open: true, onOpenChange: noop, contentFreeflow: '<p>Testo</p>',
+  onSubmitForReview: noop, onPrepareFreeflowFinal: noop, onStartPdfDraft: noop,
   onOpenExport: noop, onApproveFinalPdf: noop, onBackToWriting: vi.fn(),
 };
 afterEach(cleanup);

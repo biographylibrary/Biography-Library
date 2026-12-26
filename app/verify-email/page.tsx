@@ -3,7 +3,6 @@
 import { Suspense, useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth-context';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { toast } from 'sonner';
@@ -11,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { resendConfirmation, resendErrorText } from '@/lib/client/resend-confirmation';
 import { Logo } from '@/components/logo';
-import { Loader as Loader2, Mail, CircleCheck as CheckCircle2, CircleAlert as AlertCircle, RefreshCw } from 'lucide-react';
+import { Loader as Loader2, Mail, CircleCheck as CheckCircle2, CircleAlert as AlertCircle } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { postLoginPath } from '@/lib/waitlist';
 import { brandHex } from '@/lib/ui-palette';
@@ -29,10 +28,6 @@ function VerifyEmail() {
   const [resendLoading, setResendLoading] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [verifyError, setVerifyError] = useState('');
-  const [checkingStatus, setCheckingStatus] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const { user, accountStatus, role, profileReady } = useAuth();
@@ -44,33 +39,15 @@ function VerifyEmail() {
   const [typedEmail, setTypedEmail] = useState('');
   const emailForResend = knownEmail || typedEmail.trim();
 
-  useEffect(() => {
-    const errorParam = searchParams.get('error');
-    if (errorParam) {
-      setVerifyError(decodeURIComponent(errorParam));
-      return;
-    }
-
-    pollRef.current = setInterval(async () => {
-      const { data } = await supabase.auth.getSession();
-      const currentUser = data.session?.user;
-      if (currentUser?.email_confirmed_at) {
-        if (pollRef.current) clearInterval(pollRef.current);
-        setConfirmed(true);
-        setTimeout(() => router.push(postLoginPath({ accountStatus, role })), 2500);
-      }
-    }, 4000);
-
-    return () => {
-      if (pollRef.current) clearInterval(pollRef.current);
-    };
-  }, [router, searchParams]);
+  const verifyError = searchParams.has('error');
+  // Il link aperto in questo browser fa arrivare la sessione anche qui, senza chiederla di continuo.
+  const confirmed = Boolean(user?.email_confirmed_at) && !verifyError;
 
   useEffect(() => {
-    if (user?.email_confirmed_at && !verifyError && profileReady) {
+    if (confirmed && profileReady) {
       router.push(postLoginPath({ accountStatus, role }));
     }
-  }, [user, verifyError, router, profileReady, accountStatus, role]);
+  }, [confirmed, router, profileReady, accountStatus, role]);
 
   useEffect(() => {
     return () => {
@@ -103,17 +80,6 @@ function VerifyEmail() {
     }
     setResendSuccess(true);
     startCooldown();
-  };
-
-  const handleManualCheck = async () => {
-    setCheckingStatus(true);
-    const { data } = await supabase.auth.getSession();
-    const currentUser = data.session?.user;
-    if (currentUser?.email_confirmed_at) {
-      setConfirmed(true);
-      setTimeout(() => router.push('/dashboard'), 2500);
-    }
-    setCheckingStatus(false);
   };
 
   const emailField = (
@@ -220,24 +186,12 @@ function VerifyEmail() {
               <div className="flex flex-col gap-2 w-full">
                 {!knownEmail && emailField}
                 <Button
+                  asChild
                   variant="outline"
-                  size="sm"
-                  onClick={handleManualCheck}
-                  disabled={checkingStatus}
-                  className="border-brand-blue hover:bg-brand-blue/40"
+                  className="min-h-[44px] border-brand-blue hover:bg-brand-blue/40"
                   style={{ color: brandHex.ink }}
                 >
-                  {checkingStatus ? (
-                    <>
-                      <Loader2 className="mr-2 h-3 w-3 animate-spin" />
-                      {t.auth.verifyEmailChecking}
-                    </>
-                  ) : (
-                    <>
-                      <RefreshCw className="mr-2 h-3 w-3" />
-                      {t.auth.verifyEmailAlreadyConfirmed}
-                    </>
-                  )}
+                  <Link href="/login">{t.auth.verifyEmailAlreadyConfirmed}</Link>
                 </Button>
 
                 {resendSuccess ? (

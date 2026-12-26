@@ -265,6 +265,14 @@ describe('confronto prima di pubblicare', () => {
     expect(gate).toMatchObject({ ok: false, code: 'no_screening_record' });
   });
 
+  it.each(['human_approval', 'restore'] as const)('%s: rifiutata finché la scheda è bloccata', async (mode) => {
+    const { db } = await withScreening();
+    db.tables.biographies[0].is_frozen = true;
+    expect(await checkPublishGate(db.client, { biographyId: 'b1', mode })).toMatchObject({ ok: false, code: 'frozen' });
+    db.tables.biographies[0].is_frozen = false;
+    expect((await checkPublishGate(db.client, { biographyId: 'b1', mode })).ok).toBe(true);
+  });
+
   it('la riga "testo cambiato" non fa da screening del testo nuovo', async () => {
     const { db } = await withScreening();
     db.tables.biographies[0].final_version = 'Testo nuovo';

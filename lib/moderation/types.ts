@@ -12,6 +12,23 @@ export type ReportType =
   | 'sensitive_personal_data'
   | 'defamation';
 
+/** Tipi che un lettore può scegliere, nell'ordine del modulo. */
+export const READER_REPORT_TYPES = [
+  'level1_content',
+  'level2_content',
+  'living_person',
+  'illegal_content',
+  'right_to_oblivion',
+  'sensitive_personal_data',
+  'defamation',
+  'impersonation',
+  'copyright',
+  'other',
+] as const satisfies readonly ReportType[];
+
+/** Segnalazioni arrivate per email: `level2_content` non ha una corsia, e lo staff sceglie un tipo più preciso. */
+export const EMAIL_REPORT_TYPES = READER_REPORT_TYPES.filter((type) => type !== 'level2_content');
+
 export type ReportOrigin = 'in_app' | 'email_channel' | 'screening';
 
 export type AppealStatus = 'pending' | 'upheld' | 'rejected';
@@ -36,17 +53,22 @@ export function reportLane(type: ReportType): ReportLane | null {
 
 export type ReportStatus = 'unassigned' | 'assigned' | 'in_review' | 'decided';
 
+export const OPEN_REPORT_STATUSES: readonly ReportStatus[] = ['unassigned', 'assigned', 'in_review'];
+
+/** Anche una segnalazione arrivata per email viene da un lettore, pur senza account. */
+export function isReaderReport(report: { reporter_id: string | null; origin: string | null }): boolean {
+  return report.reporter_id != null || report.origin === 'in_app' || report.origin === 'email_channel';
+}
+
 export type SortOrder = 'newest' | 'oldest';
 
-export type ModerationDecision =
-  | 'publish'
-  | 'publish_warning'
-  | 'returned'
-  | 'removed'
-  | 'hide'
-  | 'remove'
-  | 'request_edit'
-  | 'no_action';
+/** Decisioni che lo staff può prendere oggi. */
+export const STAFF_DECISIONS = ['publish', 'publish_warning', 'request_edit', 'removed', 'no_action'] as const;
+
+export type StaffDecision = (typeof STAFF_DECISIONS)[number];
+
+/** `returned`, `hide` e `remove` si leggono ancora nei casi vecchi. */
+export type ModerationDecision = StaffDecision | 'returned' | 'hide' | 'remove';
 
 export interface FlaggedPassage {
   text: string;
@@ -109,7 +131,7 @@ export interface ModerationReport {
 }
 
 export interface ModerationFilters {
-  status: ReportStatus | 'all';
+  status: ReportStatus | 'all' | 'appeal_pending';
   type: ReportType | 'all';
   sort: SortOrder;
 }

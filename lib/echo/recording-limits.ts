@@ -20,8 +20,9 @@ export const ECHO_RECORDING_WARNING_SECONDS = 30;
 export const ECHO_RECORDING_BITS_PER_SECOND = 32_000;
 
 /**
- * Tetto di peso accettato dalla Edge Function: ampio margine sopra i 5 minuti
- * anche a 128 kbit/s (4,8 MB), per i browser che ignorano il bitrate richiesto.
+ * Tetto di peso accettato dalla Edge Function (MAX_AUDIO_BYTES, un test li confronta): ampio
+ * margine sopra i 5 minuti anche a 128 kbit/s (4,8 MB), per i browser che ignorano il bitrate
+ * richiesto.
  */
 export const ECHO_MAX_AUDIO_BYTES = 12 * 1024 * 1024;
 

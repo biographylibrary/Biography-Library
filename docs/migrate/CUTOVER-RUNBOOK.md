@@ -1,5 +1,7 @@
 # Runbook — giorno del passaggio Irlanda → Zurigo
 
+**Eseguito il 23 ottobre 2026** (esito in fondo). Resta come traccia per un eventuale ritorno all'Irlanda e per la Fase 2. Zurigo è la produzione: i passi 3 e 7 oggi la sovrascriverebbero.
+
 Progetto destinazione: `frycyhvhuifznxzamenn` (eu-central-2).  
 Sorgente (sola lettura fino allo spegnimento): `gckmusbozgbclokvbnwx`.
 
@@ -31,7 +33,7 @@ export MIGRATE_DUMP_DIR="var/migrate-dumps/$(date -u +%Y%m%d-%H%M)-cutover"
 | **Atteso** | `pg_dump` / `pg_restore` / `psql` ≥ 17 |
 | **Stop** | Tool mancanti o troppo vecchi → installare client 17, non proseguire |
 
-Schema già presente su Zurigo dalla prova: **non** rieseguire `build-baseline` / `apply-baseline` salvo reset completo (`reset-dest`).
+Schema già presente su Zurigo dalla prova: **non** rieseguire `build-baseline` / `apply-baseline`.
 
 ### 1. Manutenzione ON
 
@@ -104,8 +106,6 @@ Chiavi che puntano a Supabase (cercate nel codice):
 | `SUPABASE_SERVICE_ROLE_KEY` | Route server, bypass manutenzione HMAC, Edge auto |
 | `CRON_SECRET` | Cron Next + `run-engagement-cron.sh` → Edge `send-engagement-emails` — **stesso valore** già in `.env` e nei secret Edge Zurigo |
 
-Opzionale per il cron shell: `SUPABASE_PROJECT_REF=frycyhvhuifznxzamenn` (default Zurigo se assente; oppure lasciare `NEXT_PUBLIC_SUPABASE_URL` e lo script deriva l’URL della function).
-
 Altre variabili app (Infomaniak AI, `NEXT_PUBLIC_APP_URL`, `UM_ID_BASE_URL`, …) **non** cambiano progetto Supabase: lasciarle come sono salvo se già tipate all’Irlanda per errore.
 
 | | |
@@ -167,8 +167,6 @@ Dopo il deploy: ridistribuire Edge Functions su **Zurigo** se non già allineate
 
 ## Riferimenti
 
-- Checklist sintetica: `docs/migrate/CUTOVER-CHECKLIST.md`
-- Congelamento schema: `docs/migrate/SCHEMA-FREEZE.md`
 - Script: `scripts/migrate/README.md`
 - Deploy / env: `DEPLOYMENT.md`
 - Istantanea schema: `supabase/baseline/`

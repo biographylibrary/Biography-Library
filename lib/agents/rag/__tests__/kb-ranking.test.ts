@@ -3,9 +3,11 @@ import { HELP_KB_SECTIONS, KB_LOCALES } from '@/lib/agents/kb/help-kb-sections';
 import {
   KB_CHUNK_MAX_CHARS,
   KB_MAX_PER_SECTION,
+  KB_MAX_PINNED,
   buildKbQuery,
   keywordOverlap,
   keywordStems,
+  parseEmbedding,
   pickKbChunks,
   rankKbChunks,
   splitKbSection,
@@ -105,13 +107,39 @@ describe('rankKbChunks e pickKbChunks', () => {
     expect(picked.filter((p) => p.sourceKey === 'a')).toHaveLength(KB_MAX_PER_SECTION);
   });
 
-  it('i pezzi fissati vengono per primi e non si ripetono', () => {
-    const scored = [{ sourceKey: 'a', content: 'x', score: 0.9 }];
-    const picked = pickKbChunks(scored, [{ sourceKey: 'a', content: 'x' }, { sourceKey: 'z', content: 'y' }], 5);
-    expect(picked).toEqual([
-      { sourceKey: 'a', content: 'x' },
-      { sourceKey: 'z', content: 'y' },
-    ]);
+  it('i pezzi fissati sono i migliori della loro sezione e non occupano tutti i posti', () => {
+    const scored = [
+      { sourceKey: 'cerca', content: 'risposta', score: 0.9 },
+      { sourceKey: 'faq', content: 'f1', score: 0.5 },
+      { sourceKey: 'account', content: 'a1', score: 0.4 },
+      { sourceKey: 'faq', content: 'f2', score: 0.3 },
+      { sourceKey: 'altro', content: 'x', score: 0.2 },
+    ];
+    const picked = pickKbChunks(scored, ['faq', 'account'], 3);
+    expect(picked.map((p) => p.content)).toEqual(['f1', 'a1', 'risposta']);
+    expect(KB_MAX_PINNED).toBeLessThan(3);
+  });
+});
+
+describe('vettori letti dal database', () => {
+  it('PostgREST li restituisce come testo: si leggono e ordinano davvero', () => {
+    const row = (sourceKey: string, raw: unknown) => ({ sourceKey, content: sourceKey, embedding: parseEmbedding(raw)! });
+    const ranked = rankKbChunks([1, 0], '', [row('lontano', '[0,1]'), row('vicino', '[0.9,0.1]')]);
+    expect(ranked.map((r) => r.sourceKey)).toEqual(['vicino', 'lontano']);
+    expect(ranked.every((r) => Number.isFinite(r.score))).toBe(true);
+  });
+
+  it('un valore che non è un vettore di numeri finiti si scarta, come una lunghezza diversa', () => {
+    for (const bad of [null, '', 'x', '[]', '[1,null]', [1, NaN], ['1']]) expect(parseEmbedding(bad)).toBeNull();
+    expect(rankKbChunks([1, 0], '', [{ sourceKey: 'a', content: 'a', embedding: [1, 0, 0] }])).toEqual([]);
+  });
+
+  it('un punteggio che non è un numero non entra in classifica: un NaN lascerebbe tutto in ordine sparso', () => {
+    const rows = [
+      { sourceKey: 'rotto', content: 'r', embedding: [NaN, 1] },
+      { sourceKey: 'buono', content: 'b', embedding: [1, 0] },
+    ];
+    expect(rankKbChunks([1, 0], '', rows).map((r) => r.sourceKey)).toEqual(['buono']);
   });
 });
 

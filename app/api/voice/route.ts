@@ -6,12 +6,15 @@ import {
   deleteVoiceClip,
   grantVoiceConsent,
   keepVoiceClip,
+  readVoiceClip,
   readVoiceClips,
   revokeVoiceConsent,
 } from '@/lib/server/voice-clips';
 import { VOICE_UPLOAD_MAX_BYTES } from '@/lib/voice-clips';
 
 export const dynamic = 'force-dynamic';
+
+const CLIP_ID = /^[0-9a-f-]{36}$/i;
 
 const fail = (status: number, error: string) => NextResponse.json({ error }, { status });
 
@@ -29,8 +32,17 @@ async function withUser(
   }
 }
 
+/** Con `?clip=` l'audio di un brano; senza, il consenso e l'elenco. */
 export async function GET(req: NextRequest) {
-  return withUser(req, async (svc, userId) => NextResponse.json(await readVoiceClips(svc, userId)));
+  return withUser(req, async (svc, userId) => {
+    const clip = req.nextUrl.searchParams.get('clip');
+    if (!clip) return NextResponse.json(await readVoiceClips(svc, userId));
+    const audio = CLIP_ID.test(clip) ? await readVoiceClip(svc, userId, clip) : null;
+    if (!audio) return fail(404, 'not_found');
+    return new NextResponse(audio, {
+      headers: { 'Content-Type': 'audio/ogg', 'Cache-Control': 'private, no-store' },
+    });
+  });
 }
 
 /** Consenso scritto: il nome firmato e il testo esatto che la persona ha letto. */
@@ -60,7 +72,7 @@ export async function DELETE(req: NextRequest) {
   return withUser(req, async (svc, userId) => {
     const clip = req.nextUrl.searchParams.get('clip');
     if (!clip) await revokeVoiceConsent(svc, userId);
-    else if (!/^[0-9a-f-]{36}$/i.test(clip) || !(await deleteVoiceClip(svc, userId, clip))) return fail(404, 'not_found');
+    else if (!CLIP_ID.test(clip) || !(await deleteVoiceClip(svc, userId, clip))) return fail(404, 'not_found');
     return NextResponse.json(await readVoiceClips(svc, userId));
   });
 }

@@ -11,6 +11,8 @@ import {
   splitMarkdownIntoChunks,
   type MarkdownChunk,
 } from '@/lib/agents/screening/split-markdown-chunks';
+import { isInfomaniakConfigured } from '@/lib/agents/models';
+import { getLangName } from '@/lib/ai/grammar';
 import {
   PREPRINT_CHECK_MAX_PER_30_DAYS,
   PREPRINT_CHECK_WINDOW_DAYS,
@@ -120,13 +122,6 @@ function normalizeChunkFeedback(input: unknown): Omit<PreprintFeedback, 'aiError
   };
 }
 
-const LANG_NAMES: Record<string, string> = {
-  en: 'English',
-  it: 'Italian',
-  de: 'German',
-  fr: 'French',
-};
-
 const QUALITY_FOCUS =
   'This is the final quality check before print. Focus on:\n' +
   '- Narrative flow and completeness of life moments\n' +
@@ -151,7 +146,7 @@ async function reviewOneChunk(
   };
 
   const langCode = (contentLanguage || 'en').toLowerCase().split(/[-_]/)[0];
-  const langName = LANG_NAMES[langCode] ?? 'English';
+  const langName = getLangName(langCode);
   const partNote = chunk.partTitle ? `Part title: ${chunk.partTitle}. ` : '';
   const posNote = `Chunk ${chunk.index + 1}, characters ${chunk.start}–${chunk.end}. `;
 
@@ -346,7 +341,7 @@ export async function runPreprintCheck(
     return { ...errorResult, emptyText: true };
   }
 
-  if (!process.env.INFOMANIAK_AI_TOKEN || !process.env.INFOMANIAK_AI_ENDPOINT) {
+  if (!isInfomaniakConfigured()) {
     console.warn('[preprint-check] Infomaniak AI not configured');
     return errorResult;
   }

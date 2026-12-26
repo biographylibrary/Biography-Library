@@ -1,11 +1,9 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  REOPEN_SECTION_PAYLOAD,
   buildEditorSavePayload,
   buildFinalVersionPayload,
   buildLicenseChoicePayload,
-  buildMarkCompletePayload,
   buildMediaInsertPayload,
   buildShareTokenPayload,
 } from '@/lib/editor/write-payloads';
@@ -120,7 +118,7 @@ describe('un nuovo utente: registrazione e onboarding, dichiarazione legale comp
     // 4. finishCreate: POST /api/biography/create (sessione dell'utente) poi complete_wizard.
     const created = buildBiographyInsertPayload(
       NEW,
-      { title: 'La mia vita', visibility: 'private', biographyMode: 'sections', authorName: 'Anna', biographyType: 'autobiography', contentLanguage: 'it' },
+      { title: 'La mia vita', visibility: 'private', authorName: 'Anna', biographyType: 'autobiography', contentLanguage: 'it' },
       now
     );
     expect(created.ok).toBe(true);
@@ -176,16 +174,16 @@ describe('dashboard: creazione della biografia', () => {
   const now = '2026-09-30T10:00:00.000Z';
 
   it.each([
-    ['autobiografia a sezioni, privata', { title: 'Vita', visibility: 'private' as const, biographyMode: 'sections' as const, authorName: 'Anna', biographyType: 'autobiography' as const, contentLanguage: 'it' }],
-    ['foglio libero, link riservato', { title: 'Vita', visibility: 'link-only' as const, biographyMode: 'freeflow' as const, authorName: 'Anna', biographyType: 'autobiography' as const, contentLanguage: 'en' }],
-    ['memoriale', { title: 'Francesco', visibility: 'private' as const, biographyMode: 'freeflow' as const, authorName: 'Maria', biographyType: 'memorial' as const, subjectName: 'Francesco', contentLanguage: 'it' }],
-    ['pubblica con licenza', { title: 'Vita', visibility: 'public' as const, biographyMode: 'freeflow' as const, authorName: 'Anna', biographyType: 'autobiography' as const, contentLanguage: 'de', rightsStatementUri: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' }],
+    ['autobiografia, privata', { title: 'Vita', visibility: 'private' as const, authorName: 'Anna', biographyType: 'autobiography' as const, contentLanguage: 'it' }],
+    ['link riservato', { title: 'Vita', visibility: 'link-only' as const, authorName: 'Anna', biographyType: 'autobiography' as const, contentLanguage: 'en' }],
+    ['memoriale', { title: 'Francesco', visibility: 'private' as const, authorName: 'Maria', biographyType: 'memorial' as const, subjectName: 'Francesco', contentLanguage: 'it' }],
+    ['pubblica con licenza', { title: 'Vita', visibility: 'public' as const, authorName: 'Anna', biographyType: 'autobiography' as const, contentLanguage: 'de', rightsStatementUri: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' }],
   ])('crea: %s', async (_label, body) => {
     const built = buildBiographyInsertPayload(U.fresh, body, now);
     expect(built.ok).toBe(true);
     if (!built.ok) return;
     const [row] = await insert('authenticated', U.fresh, 'biographies', built.payload);
-    expect(row).toMatchObject({ user_id: U.fresh, status: 'draft', schema_version: 2, ai_screening_status: 'pending' });
+    expect(row).toMatchObject({ user_id: U.fresh, status: 'draft', schema_version: 2, biography_mode: 'freeflow', ai_screening_status: 'pending' });
   });
 
   it('la rotta conia poi l\'identificativo UM col servizio e l\'utente lo rilegge ma non lo cambia', async () => {
@@ -198,7 +196,7 @@ describe('dashboard: creazione della biografia', () => {
     expect(await errorOf(() => update('authenticated', U.fresh, 'biographies', row.id as string, { um_id: 'altro' }))).toContain('server_only_column');
   });
 
-  it('con importazione: creata a foglio libero, poi il testo importato arriva col salvataggio normale', async () => {
+  it('con importazione: foglio libero anche se un\'app vecchia chiede le sezioni, poi il testo importato arriva col salvataggio normale', async () => {
     const built = buildBiographyInsertPayload(U.fresh, { title: 'Vita', biographyMode: 'sections', authorName: 'Anna', contentLanguage: 'it' }, now);
     if (!built.ok) throw new Error('payload');
     const [row] = await insert('authenticated', U.fresh, 'biographies', built.payload);
@@ -206,8 +204,6 @@ describe('dashboard: creazione della biografia', () => {
     const save = buildEditorSavePayload({
       fields: { title: 'Vita', author_name: 'Anna', content: {}, content_freeflow: imported },
       isMemorial: false,
-      visibility: 'private',
-      biographyMode: 'freeflow',
     });
     await update('authenticated', U.fresh, 'biographies', row.id as string, save);
     const after = await bioOf(row.id as string);
@@ -238,8 +234,6 @@ describe('editor: scrivere, completare, condividere, licenza, visibilità, foto'
         content_freeflow: '<p>Il fiume e la casa.</p>',
       },
       isMemorial: false,
-      visibility: 'private',
-      biographyMode: 'freeflow',
     });
     for (let i = 0; i < 2; i++) {
       const rows = await update('authenticated', U.author, 'biographies', BIO.draft, payload);
@@ -254,16 +248,14 @@ describe('editor: scrivere, completare, condividere, licenza, visibilità, foto'
     const payload = buildEditorSavePayload({
       fields: { title: 'Francesco', subject_name: 'Francesco', author_name: 'Maria', content: {}, content_freeflow: '<p>Ricordo.</p>' },
       isMemorial: true,
-      visibility: 'link-only',
-      biographyMode: 'freeflow',
     });
-    await update('authenticated', U.author, 'biographies', BIO.draft, payload);
+    // La versione precedente dell'app manda la visibilità insieme al testo.
+    await update('authenticated', U.author, 'biographies', BIO.draft, { ...payload, visibility: 'link-only' });
     expect(await bioOf(BIO.draft)).toMatchObject({ subject_name: 'Francesco', visibility: 'link-only' });
   });
 
-  it('completa e riapre una sezione', async () => {
-    const complete = buildMarkCompletePayload('draft', isoNow);
-    expect(complete).toEqual({ status: 'sections_complete', completed_at: isoNow });
+  it('completa e riapre una sezione (versione precedente dell\'app)', async () => {
+    const complete = { status: 'sections_complete', completed_at: isoNow };
     await as(
       db,
       'authenticated',
@@ -277,13 +269,12 @@ describe('editor: scrivere, completare, condividere, licenza, visibilità, foto'
 
     // "Riapri sezione": si toglie il segno di completamento e lo stato torna a draft.
     await as(db, 'authenticated', U.author, `delete from section_completions where biography_id = $1 and section_key = 'childhood'`, [BIO.draft]);
-    await update('authenticated', U.author, 'biographies', BIO.draft, { ...REOPEN_SECTION_PAYLOAD });
+    await update('authenticated', U.author, 'biographies', BIO.draft, { status: 'draft', completed_at: null });
     expect(await bioOf(BIO.draft)).toMatchObject({ status: 'draft', completed_at: null });
-    expect(buildMarkCompletePayload('sections_complete', isoNow)).toEqual({ status: 'draft', completed_at: null });
   });
 
   it('prepara il testo finale (final_version) dal percorso di pubblicazione', async () => {
-    await update('authenticated', U.author, 'biographies', BIO.draft, buildFinalVersionPayload('# Vita\n\nTesto.', ['childhood', 'family']));
+    await update('authenticated', U.author, 'biographies', BIO.draft, buildFinalVersionPayload('# Vita\n\nTesto.'));
     expect(await bioOf(BIO.draft)).toMatchObject({ status: 'final_version', final_version: '# Vita\n\nTesto.' });
     await update('authenticated', U.author, 'biographies', BIO.draft, { final_version: '# Vita\n\nTesto rivisto.' });
     // il pulsante "Torna alla modifica" da final_version è uno spostamento fra stati d'autore
@@ -291,19 +282,13 @@ describe('editor: scrivere, completare, condividere, licenza, visibilità, foto'
     expect((await bioOf(BIO.draft)).status).toBe('draft');
   });
 
-  it('genera il collegamento di condivisione (token dal browser e funzioni dedicate)', async () => {
+  it('genera il collegamento di condivisione (token dal browser)', async () => {
     const token = '5f7c6e1e-0a7b-4d3a-9f57-0a4f5f0a1111';
     await update('authenticated', U.author, 'biographies', BIO.draft, buildShareTokenPayload(token));
     expect((await bioOf(BIO.draft)).share_token).toBe(token);
-
-    const [regen] = await as<{ regenerate_share_token: string }>(db, 'authenticated', U.author, `select public.regenerate_share_token($1)`, [BIO.draft]);
-    expect(regen.regenerate_share_token).toHaveLength(36);
-    expect((await bioOf(BIO.draft)).share_token).toBe(regen.regenerate_share_token);
-    await as(db, 'authenticated', U.author, `select public.revoke_share_token($1)`, [BIO.draft]);
-    expect((await bioOf(BIO.draft)).share_token).toBeNull();
-
-    // un altro utente non può toccare il token di questa scheda
-    expect(await errorOf(() => as(db, 'authenticated', U.other, `select public.regenerate_share_token($1)`, [BIO.draft]))).toContain('Insufficient privilege');
+    // un altro utente non può toccare il collegamento di questa scheda
+    await update('authenticated', U.other, 'biographies', BIO.draft, buildShareTokenPayload('altro-token'));
+    expect((await bioOf(BIO.draft)).share_token).toBe(token);
   });
 
   it('sceglie la licenza e cambia visibilità; senza licenza "pubblica" resta rifiutata', async () => {

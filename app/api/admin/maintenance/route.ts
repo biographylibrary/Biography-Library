@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCallerStaffContext, isAdminOrSuperAdmin } from '@/lib/server/admin-api-auth';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
+import { buildServiceClient } from '@/lib/server/service-client';
 import {
   readMaintenanceStatus,
   writeMaintenanceEnabled,

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { executeCoachTool } from '@/lib/agents/tools/coach-tools';
+import { executeEchoTool } from '@/lib/agents/tools/echo-tools';
 import { replacePassageExists } from '@/lib/echo/apply-draft';
 
 /**
@@ -31,11 +31,10 @@ const ctx = (client: SupabaseClient) => ({
   serviceClient: client,
   userId: 'user-1',
   biographyId: 'bio-1',
-  deferDraftApply: true,
 });
 
 const call = (client: SupabaseClient, args: Record<string, unknown>) =>
-  executeCoachTool('propose_draft', JSON.stringify({ sectionKey: 'freeflow', ...args }), ctx(client));
+  executeEchoTool('propose_draft', JSON.stringify({ sectionKey: 'freeflow', ...args }), ctx(client));
 
 describe('propose_draft: il pezzo da sostituire deve esistere nel testo salvato', () => {
   it('rifiuta un pezzo fatto unendo punti diversi del documento, e non mostra nessuna scheda', async () => {

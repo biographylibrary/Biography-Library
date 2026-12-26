@@ -37,6 +37,19 @@ const BURST_WINDOW_MS = 60_000;
 
 const burstBuckets = new Map<string, { count: number; resetAt: number }>();
 
+/** Richieste nell'ultimo minuto per questa chiave, contate in memoria. Conta anche quella in corso. */
+export function withinBurstLimit(key: string, limit: number): boolean {
+  const now = Date.now();
+  const burst = burstBuckets.get(key);
+  if (burst && now < burst.resetAt) {
+    burst.count += 1;
+    return burst.count <= limit;
+  }
+  for (const [other, { resetAt }] of Array.from(burstBuckets)) if (now >= resetAt) burstBuckets.delete(other);
+  burstBuckets.set(key, { count: 1, resetAt: now + BURST_WINDOW_MS });
+  return true;
+}
+
 export async function checkAgentRateLimit(
   serviceClient: SupabaseClient,
   userId: string,
@@ -45,16 +58,7 @@ export async function checkAgentRateLimit(
   if (options?.skip) {
     return { allowed: true };
   }
-  const now = Date.now();
-  const burst = burstBuckets.get(userId);
-  if (!burst || now >= burst.resetAt) {
-    burstBuckets.set(userId, { count: 1, resetAt: now + BURST_WINDOW_MS });
-  } else {
-    burst.count += 1;
-    if (burst.count > BURST_LIMIT) {
-      return { allowed: false, reason: 'burst' };
-    }
-  }
+  if (!withinBurstLimit(userId, BURST_LIMIT)) return { allowed: false, reason: 'burst' };
 
   const today = new Date().toISOString().slice(0, 10);
   const { data: usage } = await serviceClient
@@ -158,15 +162,6 @@ export async function loadRecentThreadMessages(
   return ((data ?? []) as AgentMessageRow[]).reverse();
 }
 
-/** @deprecated Use loadRecentThreadMessages — kept for callers passing explicit limits */
-export async function loadThreadMessages(
-  serviceClient: SupabaseClient,
-  threadId: string,
-  limit = AGENT_CONTEXT_MESSAGE_LIMIT
-): Promise<AgentMessageRow[]> {
-  return loadRecentThreadMessages(serviceClient, threadId, limit);
-}
-
 export async function loadThreadMessagesBefore(
   serviceClient: SupabaseClient,
   threadId: string,
@@ -183,40 +178,6 @@ export async function loadThreadMessagesBefore(
 
   if (error) throw error;
   return ((data ?? []) as AgentMessageRow[]).reverse();
-}
-
-export async function loadAllThreadMessages(
-  serviceClient: SupabaseClient,
-  threadId: string
-): Promise<AgentMessageRow[]> {
-  const pageSize = 500;
-  const all: AgentMessageRow[] = [];
-  let before: string | undefined;
-
-  while (true) {
-    let query = serviceClient
-      .from('agent_messages')
-      .select('*')
-      .eq('thread_id', threadId)
-      .order('created_at', { ascending: false })
-      .limit(pageSize);
-
-    if (before) {
-      query = query.lt('created_at', before);
-    }
-
-    const { data, error } = await query;
-    if (error) throw error;
-
-    const batch = (data ?? []) as AgentMessageRow[];
-    if (!batch.length) break;
-
-    all.unshift(...batch.reverse());
-    if (batch.length < pageSize) break;
-    before = batch[batch.length - 1].created_at;
-  }
-
-  return all;
 }
 
 export function getAgentUiMessageLimit(): number {
@@ -295,7 +256,6 @@ export async function verifyBiographyOwnership(
   userId: string
 ): Promise<{
   ok: boolean;
-  biography_mode?: string;
   status?: string;
   isEdition?: boolean;
   narrative?: BiographyNarrativeContext;
@@ -303,7 +263,7 @@ export async function verifyBiographyOwnership(
   const { data } = await serviceClient
     .from('biographies')
     .select(
-      'user_id, biography_mode, status, biography_type, subject_name, title, author_name, translation_of'
+      'user_id, status, biography_type, subject_name, title, author_name, translation_of'
     )
     .eq('id', biographyId)
     .maybeSingle();
@@ -313,7 +273,6 @@ export async function verifyBiographyOwnership(
   const translationOf = (data as { translation_of?: string | null }).translation_of;
   return {
     ok: true,
-    biography_mode: (data as { biography_mode?: string }).biography_mode,
     status: (data as { status?: string }).status,
     isEdition:
       typeof translationOf === 'string' && translationOf.length > 0,

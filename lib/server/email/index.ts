@@ -1,14 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { insertNotification } from '@/lib/server/notifications';
 import { normalizeEmailLocale } from '@shared/email/locale';
-import { getNotificationMessage } from '@shared/email/render';
 import { sendTransactionalEmail } from '@shared/email/send';
-import type { EmailLocale, EmailTemplateId, EmailTemplateVars } from '@shared/email/types';
+import type { EmailTemplateId, EmailTemplateVars } from '@shared/email/types';
 
-export type { EmailLocale, EmailTemplateId, EmailTemplateVars };
-export { renderEmailTemplate, getNotificationMessage } from '@shared/email/render';
-export { sendTransactionalEmail } from '@shared/email/send';
-export { normalizeEmailLocale } from '@shared/email/locale';
+export type { EmailTemplateId, EmailTemplateVars };
 
 export async function sendTemplateEmail(params: {
   to: string;
@@ -35,45 +31,38 @@ export async function notifyUserEmailAndInApp(params: {
   locale?: string | null;
   vars?: EmailTemplateVars;
   idempotencyKey?: string;
-  notificationMessage?: string;
+  notificationMessage: string;
   /** Percorso interno a cui porta la notifica nell'app. */
   link?: string | null;
 }): Promise<void> {
-  const locale = normalizeEmailLocale(params.locale);
-  const message =
-    params.notificationMessage ??
-    getNotificationMessage(params.templateId, locale, params.vars);
-
-  await insertNotification(params.supabase, { userId: params.userId, message, link: params.link });
+  await insertNotification(params.supabase, {
+    userId: params.userId,
+    message: params.notificationMessage,
+    link: params.link,
+  });
 
   if (params.email) {
     await sendTemplateEmail({
       to: params.email,
       templateId: params.templateId,
-      locale,
+      locale: params.locale,
       vars: params.vars,
       idempotencyKey: params.idempotencyKey,
     });
   }
 }
 
+/** Nella chiave: una seconda sospensione, un altro giorno, va comunicata di nuovo. */
+const today = () => new Date().toISOString().slice(0, 10);
+
 export async function sendAccountSuspendedEmail(to: string, locale?: string | null): Promise<void> {
-  await sendTemplateEmail({ to, templateId: 'account_suspended', locale, idempotencyKey: `account-suspended/${to}` });
+  await sendTemplateEmail({ to, templateId: 'account_suspended', locale, idempotencyKey: `account-suspended/${to}/${today()}` });
 }
 
 export async function sendAccountReinstatedEmail(to: string, locale?: string | null): Promise<void> {
-  await sendTemplateEmail({ to, templateId: 'account_reinstated', locale, idempotencyKey: `account-reinstated/${to}` });
+  await sendTemplateEmail({ to, templateId: 'account_reinstated', locale, idempotencyKey: `account-reinstated/${to}/${today()}` });
 }
 
 export async function sendAccountDeletedEmail(to: string, locale?: string | null): Promise<void> {
   await sendTemplateEmail({ to, templateId: 'account_deleted', locale, idempotencyKey: `account-deleted/${to}` });
-}
-
-export async function sendWelcomeEmail(to: string, locale?: string | null, userId?: string): Promise<void> {
-  await sendTemplateEmail({
-    to,
-    templateId: 'welcome',
-    locale,
-    idempotencyKey: userId ? `welcome/${userId}` : `welcome/${to}`,
-  });
 }

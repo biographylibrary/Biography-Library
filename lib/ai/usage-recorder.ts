@@ -9,6 +9,7 @@ export const AI_PURPOSES = [
   'grammar',
   'preprint_check',
   'screening',
+  'review_translation',
   'embedding',
   'memory_compression',
   'transcription',
@@ -35,6 +36,8 @@ export interface AiUsageRecord extends AiUsageContext {
   usageUnit?: 'seconds' | 'characters' | 'bytes' | null;
   usageUnits?: number | null;
   ok?: boolean;
+  /** Perché il tentativo è fallito: codice HTTP e codice del fornitore, mai testo dell'autore. */
+  errorDetail?: string | null;
 }
 
 export type UsageSink = (record: AiUsageRecord) => Promise<void>;
@@ -53,6 +56,7 @@ const dbSink: UsageSink = async (r) => {
     usage_unit: r.usageUnit ?? null,
     usage_units: r.usageUnits ?? null,
     ok: r.ok ?? true,
+    ...(r.errorDetail ? { error_detail: r.errorDetail } : {}),
   });
   if (error) throw error;
 };

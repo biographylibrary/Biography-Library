@@ -6,10 +6,10 @@ import { useAuth } from '@/lib/auth-context';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useWorkInProgress } from '@/lib/work-in-progress';
 import { useEchoChat } from '@/lib/echo/echo-chat-context';
+import type { StoredRecording } from '@/lib/echo/recording-store';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { IconHint } from '@/components/ui/icon-hint';
-import { EchoAvatar } from './EchoAvatar';
 import { EchoVoiceSession, type EchoVoiceNotice } from './EchoVoiceSession';
 import { EchoRecordingBanner } from './EchoRecordingBanner';
 import { EchoSavedRecordings } from './EchoSavedRecordings';
@@ -45,20 +45,14 @@ function instructionBeforeDraft(
   return '';
 }
 
-export type { EchoChatMessage } from '@/lib/echo/echo-chat-context';
+const TOOL_SIZE = 'h-10 w-10 lg:h-8 lg:w-8';
 
-export interface EchoChatProps {
+/** Le registrazioni importate si riprendono dalla finestra di importazione, le correzioni da «Racconta». */
+const belongsToEcho = (recording: StoredRecording) =>
+  recording.fileName === undefined && !recording.context?.block;
+
+interface EchoChatProps {
   className?: string;
-  emptyState?: string;
-  loadHistory?: boolean;
-  showOrb?: boolean;
-  orbSize?: 'sm' | 'md' | 'lg' | 'xl';
-  /** Compact horizontal header (icon + name side by side) for guided editor workspace. */
-  headerLayout?: 'vertical' | 'horizontal';
-  voiceEnabled?: boolean;
-  compact?: boolean;
-  /** When false, the conversation is hidden and only the composer stays. */
-  conversationOpen?: boolean;
   /** Same size as the biography text, on every screen. */
   fontSize?: number;
   onGrammarCheck?: () => void;
@@ -70,13 +64,6 @@ export interface EchoChatProps {
 
 export function EchoChat({
   className,
-  emptyState,
-  showOrb = true,
-  orbSize = 'lg',
-  headerLayout = 'vertical',
-  voiceEnabled = true,
-  compact = false,
-  conversationOpen = true,
   fontSize = 15,
   onGrammarCheck,
   grammarLoading = false,
@@ -97,8 +84,6 @@ export function EchoChat({
     toggleVoiceOutput,
     stopSpeaking,
     sendMessage,
-    activeSectionLabel,
-    dismissSectionLabel,
     reportOrbState,
     icebreakers,
     icebreakersVisible,
@@ -108,12 +93,10 @@ export function EchoChat({
     loadingOlder,
     loadOlderMessages,
     recallUsageGuide,
-    canInsertInEditor,
     pendingDraftCount,
     confirmInsertDraft,
     deferInsertDraft,
     expandInsertDraft,
-    activeSection,
     biographyId,
   } = useEchoChat();
 
@@ -122,18 +105,36 @@ export function EchoChat({
 
   const latestRef = useRef({ loading, input, sendMessage, setInput });
   latestRef.current = { loading, input, sendMessage, setInput };
-  const handleTranscript = useCallback((text: string) => {
+  /** Rimette nel campo un testo non arrivato, senza toccare quello già scritto. */
+  const addToInput = useCallback((text: string) => {
     const now = latestRef.current;
-    if (now.loading) {
-      // Echo sta ancora rispondendo: il racconto aspetta nel campo, non si perde.
-      now.setInput(now.input.trim() ? `${now.input.trim()}\n\n${text}` : text);
-      return;
-    }
-    void now.sendMessage(text).then((sent) => {
-      // La copia sul telefono non c'è più: se l'invio fallisce il racconto torna nel campo.
-      if (!sent) latestRef.current.setInput(text);
-    });
+    now.setInput(now.input.trim() ? `${now.input.trim()}\n\n${text}` : text);
   }, []);
+  const handleTranscript = useCallback(
+    async (text: string, { saved }: { saved: boolean }): Promise<boolean> => {
+      const now = latestRef.current;
+      // Echo sta ancora rispondendo: il racconto aspetta nel campo, sotto gli occhi di chi scrive.
+      if (now.loading) addToInput(text);
+      else if (!(await now.sendMessage(text))) {
+        // Se c'è la copia sul telefono si riprova da lì: nel campo il racconto sarebbe doppio.
+        if (saved) return false;
+        addToInput(text);
+      }
+      return true;
+    },
+    [addToInput]
+  );
+  const handleRecovered = useCallback(
+    (text: string) => handleTranscript(text, { saved: true }),
+    [handleTranscript]
+  );
+  const sendInput = () => {
+    if (loading || !input.trim()) return;
+    setInput('');
+    void sendMessage(input).then((sent) => {
+      if (!sent) addToInput(input);
+    });
+  };
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -228,15 +229,6 @@ export function EchoChat({
     };
   }, [scrollToMessageId, clearScrollToMessageId, scrollGuideIntoView]);
 
-  const orbStatusText =
-    orbState === 'listening'
-      ? t.echo.statusListening
-      : orbState === 'speaking'
-        ? t.echo.statusSpeaking
-        : orbState === 'thinking'
-          ? t.echo.statusThinking
-          : undefined;
-
   const streamingMessage = messages.find((m) => m.streaming);
   const hasUserMessages = messages.some((m) => m.role === 'user');
   const activityStatus = useEchoActivityStatus({
@@ -251,8 +243,6 @@ export function EchoChat({
     copy: t.echo,
   });
 
-  const flushChrome = headerLayout === 'horizontal' && !compact;
-
   const icebreakersBlock = icebreakersVisible ? (
     <EchoIcebreakers
       hint={t.echo.icebreakerHint}
@@ -260,7 +250,6 @@ export function EchoChat({
       items={icebreakers}
       onSelect={(line) => void sendMessage(line)}
       onRecallUsageGuide={recallUsageGuide}
-      centered={!!emptyState}
     />
   ) : null;
 
@@ -270,64 +259,15 @@ export function EchoChat({
         {activityStatus}
       </p>
 
-      {conversationOpen && showOrb && !compact && headerLayout !== 'horizontal' && (
-        <div className="flex justify-center py-4 shrink-0">
-          <EchoAvatar state={orbState} size={orbSize} statusText={orbStatusText} />
-        </div>
-      )}
-
-      {conversationOpen && compact && showOrb && (
-        <div className="flex items-center gap-2 px-1 py-1.5 shrink-0 border-b border-border">
-          <EchoAvatar state={orbState} size="sm" />
-          {orbStatusText && (
-            <span className="text-xs text-muted-foreground truncate">{orbStatusText}</span>
-          )}
-          {pendingDraftCount > 0 && (
-            <span className="ml-auto text-[10px] uppercase tracking-wide text-primary bg-primary/10 px-1.5 py-0.5 rounded shrink-0">
-              {t.echo.insertDraftPendingBadge.replace('{count}', String(pendingDraftCount))}
-            </span>
-          )}
-        </div>
-      )}
-
-      {conversationOpen && !compact && pendingDraftCount > 0 && (
-        <div
-          className={cn(
-            'mb-2 px-3 py-1.5 rounded-lg bg-primary/10 border border-border text-xs text-primary shrink-0',
-            flushChrome ? 'mx-3' : 'mx-2'
-          )}
-        >
+      {pendingDraftCount > 0 && (
+        <div className="mb-2 mx-3 px-3 py-1.5 rounded-lg bg-primary/10 border border-border text-xs text-primary shrink-0">
           {t.echo.insertDraftPendingBadge.replace('{count}', String(pendingDraftCount))}
         </div>
       )}
 
-      {conversationOpen && activeSectionLabel && !compact && (
-        <div
-          className={cn(
-            'mb-2 px-3 py-2 rounded-lg bg-muted/60 border border-border text-xs text-muted-foreground shrink-0 flex items-center justify-between gap-2 min-w-0 overflow-hidden',
-            flushChrome ? 'mx-3' : 'mx-2'
-          )}
-        >
-          <span className="min-w-0 flex-1 truncate">
-            {t.echo.activeSectionContext.replace('{section}', activeSectionLabel)}
-          </span>
-          <button
-            type="button"
-            className="text-[10px] uppercase tracking-wide hover:text-foreground shrink-0"
-            onClick={dismissSectionLabel}
-          >
-            {t.common.close}
-          </button>
-        </div>
-      )}
-
-      {conversationOpen && <div
+      <div
         ref={scrollContainerRef}
-        className={cn(
-          'flex-1 min-h-0 overflow-y-auto pt-1 pb-1 space-y-2',
-          flushChrome ? 'px-3' : 'px-2',
-          compact ? 'max-h-24' : 'space-y-3'
-        )}
+        className="flex-1 min-h-0 overflow-y-auto px-3 pt-1 pb-1 space-y-3"
       >
         {historyLoading && messages.length === 0 && (
           <div className="flex justify-center py-8">
@@ -357,13 +297,8 @@ export function EchoChat({
             </button>
           </div>
         )}
-        {!historyLoading && messages.length === 0 && !compact && (
-          <div className={cn('space-y-1', emptyState ? 'py-6' : 'py-3')}>
-            {emptyState && (
-              <p className="text-sm text-muted-foreground text-center">{emptyState}</p>
-            )}
-            {icebreakersBlock}
-          </div>
+        {!historyLoading && messages.length === 0 && (
+          <div className="space-y-1 py-3">{icebreakersBlock}</div>
         )}
         {visibleMessages.map((m) => {
           if (m.streaming && m.role === 'assistant' && !m.content?.trim() && !m.pendingDraft) {
@@ -389,7 +324,7 @@ export function EchoChat({
             {m.role === 'assistant' ? (
               <>
                 <EchoMessageContent content={m.content} />
-                {canInsertInEditor && m.pendingDraft && (() => {
+                {m.pendingDraft && (() => {
                   const intent = classifyEditIntent(instructionBeforeDraft(messages, m.id));
                   const replaceAll =
                     Boolean(m.pendingDraft.replaceAll && m.pendingDraft.replaceText) ||
@@ -431,17 +366,6 @@ export function EchoChat({
                     showPreviewLabel={t.echo.insertDraftShowPreview}
                     hidePreviewLabel={t.echo.insertDraftHidePreview}
                     readyLabel={t.echo.insertDraftReady}
-                    sectionMismatchWarning={
-                      activeSection &&
-                      activeSection !== 'freeflow' &&
-                      m.pendingDraft.sectionKey !== 'freeflow' &&
-                      m.pendingDraft.sectionKey !== activeSection
-                        ? t.echo.insertDraftSectionMismatch.replace(
-                            '{section}',
-                            sectionTitleFor(m.pendingDraft.sectionKey)
-                          )
-                        : undefined
-                    }
                     replacedText={replaceOne ? m.pendingDraft.replaceText : undefined}
                     replacedLabel={t.echo.insertDraftReplacedLabel}
                     preview={m.pendingDraft.draftText}
@@ -480,90 +404,67 @@ export function EchoChat({
             </Alert>
           </div>
         )}
-        {!historyLoading && !loading && icebreakersVisible && messages.length > 0 && !compact && (
+        {!historyLoading && !loading && icebreakersVisible && messages.length > 0 && (
           <div className="px-1">{icebreakersBlock}</div>
         )}
-      </div>}
+      </div>
 
       {loading && !streamingMessage?.content?.trim() && (
-        <div
-          className={cn(
-            'flex items-center gap-2 shrink-0 py-1.5 text-sm text-muted-foreground',
-            flushChrome ? 'px-3' : 'px-2'
-          )}
-        >
+        <div className="flex items-center gap-2 shrink-0 px-3 py-1.5 text-sm text-muted-foreground">
           <Loader className="h-3.5 w-3.5 animate-spin shrink-0" />
           <span>{activityStatus}</span>
         </div>
       )}
 
-      {voiceEnabled && session?.user?.id && biographyId && recordingElapsed === null && (
-        <div className={cn('shrink-0', flushChrome ? 'px-3' : 'px-2')}>
+      {session?.user?.id && biographyId && recordingElapsed === null && (
+        <div className="shrink-0 px-3">
           <EchoSavedRecordings
             userId={session.user.id}
             biographyId={biographyId}
             accessToken={session.access_token}
             speechLanguage={speechLanguage}
             disabled={loading}
-            onTranscript={handleTranscript}
+            accepts={belongsToEcho}
+            onTranscript={handleRecovered}
             onNotice={setVoiceNotice}
           />
         </div>
       )}
 
       {recordingElapsed !== null && (
-        <div className={cn('shrink-0 py-1', flushChrome ? 'px-3' : 'px-2')}>
+        <div className="shrink-0 px-3 py-1">
           <EchoRecordingBanner elapsedSeconds={recordingElapsed} />
         </div>
       )}
 
-      {orbState === 'speaking' && !compact && (
-        <div className={cn('shrink-0', flushChrome && 'px-3')}>
+      {orbState === 'speaking' && (
+        <div className="shrink-0 px-3">
           <EchoSpeakingBanner onStopSpeaking={stopSpeaking} />
         </div>
       )}
 
-      <div
-        className={cn(
-          'border-t border-border shrink-0 min-w-0',
-          flushChrome ? 'flex flex-col-reverse gap-1.5 px-2 py-2 lg:grid lg:grid-cols-[auto_1fr] lg:items-stretch' : 'flex items-end gap-2',
-          !flushChrome && (compact ? 'px-2 pt-2 mt-1' : 'px-2 pt-3 mt-2')
-        )}
-      >
-        <div className={cn(flushChrome
-                ? 'flex gap-2 lg:flex-col lg:gap-1 [&>*:last-child]:ml-auto lg:[&>*:last-child]:ml-0'
-                : 'contents')}>
-          {voiceEnabled && (
-            <EchoVoiceSession
-              speechLanguage={speechLanguage}
-              accessToken={session?.access_token}
-              disabled={loading}
-              userId={session?.user?.id}
-              biographyId={biographyId}
-              onTranscript={handleTranscript}
-              onRecordingElapsed={handleRecordingElapsed}
-              onNotice={setVoiceNotice}
-              onOrbStateChange={reportOrbState}
-              className={flushChrome ? 'h-10 w-10 lg:h-8 lg:w-8' : 'h-11 w-11'}
-            />
+      <div className="border-t border-border shrink-0 min-w-0 flex flex-col-reverse gap-1.5 px-2 py-2 lg:grid lg:grid-cols-[auto_1fr] lg:items-stretch">
+        <div className="flex gap-2 lg:flex-col lg:gap-1 [&>*:last-child]:ml-auto lg:[&>*:last-child]:ml-0">
+          <EchoVoiceSession
+            speechLanguage={speechLanguage}
+            accessToken={session?.access_token}
+            disabled={loading}
+            userId={session?.user?.id}
+            biographyId={biographyId}
+            onTranscript={handleTranscript}
+            onRecordingElapsed={handleRecordingElapsed}
+            onNotice={setVoiceNotice}
+            onOrbStateChange={reportOrbState}
+            className={TOOL_SIZE}
+          />
+          {orbState === 'speaking' && (
+            <EchoStopSpeakingButton onStopSpeaking={stopSpeaking} className={TOOL_SIZE} />
           )}
-          {voiceEnabled && (
-            <>
-              {orbState === 'speaking' && !compact && (
-                <EchoStopSpeakingButton
-                  onStopSpeaking={stopSpeaking}
-                  compact={compact}
-                  className={cn(flushChrome ? 'h-10 w-10 lg:h-8 lg:w-8' : 'max-sm:hidden')}
-                />
-              )}
-              <EchoVoiceOutputButton
-                voiceOutputEnabled={voiceOutputEnabled}
-                onToggleVoiceOutput={toggleVoiceOutput}
-                compact={compact}
-                className={flushChrome ? 'h-10 w-10 lg:h-8 lg:w-8' : undefined}
-              />
-            </>
-          )}
+          <EchoVoiceOutputButton
+            voiceOutputEnabled={voiceOutputEnabled}
+            onToggleVoiceOutput={toggleVoiceOutput}
+            className={TOOL_SIZE}
+          />
           {onGrammarCheck && (
             <IconHint label={grammarUnavailable || t.editor.checkGrammar}>
               <Button
@@ -576,15 +477,12 @@ export function EchoChat({
                 disabled={loading || grammarLoading || Boolean(grammarUnavailable)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={grammarUnavailable ? undefined : onGrammarCheck}
-                className={cn(
-                  'shrink-0 rounded-md',
-                  flushChrome ? 'h-10 w-10 lg:h-8 lg:w-8' : 'h-11 w-11'
-                )}
+                className={cn('shrink-0 rounded-md', TOOL_SIZE)}
               >
                 {grammarLoading ? (
-                  <Loader className={cn(flushChrome ? 'h-3.5 w-3.5' : 'h-4 w-4', 'animate-spin')} />
+                  <Loader className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <SpellCheck className={flushChrome ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+                  <SpellCheck className="h-3.5 w-3.5" />
                 )}
               </Button>
             </IconHint>
@@ -596,7 +494,7 @@ export function EchoChat({
             variant="ghost"
             className={cn(
               'group shrink-0 rounded-md border border-brand-ink',
-              flushChrome ? 'h-10 w-10 lg:h-8 lg:w-8' : 'h-11 w-11',
+              TOOL_SIZE,
               'bg-brand-blue text-brand-ink',
               'enabled:hover:bg-brand-ink enabled:hover:border-brand-ink enabled:hover:text-brand-paper',
               'enabled:active:bg-brand-ink/90 enabled:active:text-brand-paper',
@@ -605,10 +503,10 @@ export function EchoChat({
               'dark:enabled:hover:bg-brand-ink dark:enabled:hover:border-brand-ink dark:enabled:hover:text-brand-beigeLight'
             )}
             disabled={loading || !input.trim()}
-            onClick={() => void sendMessage(input)}
+            onClick={sendInput}
             aria-label={t.conversation.send}
           >
-            <Send className={flushChrome ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+            <Send className="h-3.5 w-3.5" />
           </Button>
           </IconHint>
         </div>
@@ -620,16 +518,13 @@ export function EchoChat({
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
-              void sendMessage(input);
+              sendInput();
             }
           }}
           placeholder={t.echo.inputPlaceholder}
-          rows={flushChrome ? 1 : 2}
+          rows={1}
           style={{ ['--writing-size' as string]: `${fontSize}px`, lineHeight: 1.5 }}
-          className={cn(
-            'min-w-0 rounded-md border bg-background px-3 py-2 overflow-y-auto text-[length:var(--writing-size)] max-sm:!text-[length:calc(var(--writing-size)*0.85)]',
-            flushChrome ? 'h-11 min-h-0 resize-none lg:h-full' : 'flex-1 resize-y min-h-14 max-h-40'
-          )}
+          className="h-11 min-h-0 min-w-0 resize-none rounded-md border bg-background px-3 py-2 overflow-y-auto text-[length:var(--writing-size)] max-sm:!text-[length:calc(var(--writing-size)*0.85)] lg:h-full"
           disabled={loading}
         />
       </div>

@@ -32,6 +32,7 @@ export async function isOverMinuteLimit(service: AnyClient, userId: string): Pro
     .from('ai_rate_limits')
     .select('*', { count: 'exact', head: true })
     .eq('user_id', userId)
+    .eq('action', 'grammar')
     .gte('created_at', windowStart);
   return count !== null && count >= GRAMMAR_RATE_LIMIT;
 }

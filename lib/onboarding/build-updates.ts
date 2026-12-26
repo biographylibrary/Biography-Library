@@ -1,6 +1,7 @@
 import {
   LEGAL_DECLARATION_VERSION,
   WIZARD_STEP_ORDER,
+  type BiographyTypeChoice,
   type OnboardingPatchBody,
   type OnboardingProfileState,
   type WizardStep,
@@ -19,6 +20,14 @@ function nextWizardStep(current: WizardStep | null): WizardStep {
   if (!current) return 'biography_type';
   const idx = WIZARD_STEP_ORDER.indexOf(current);
   return WIZARD_STEP_ORDER[Math.min(idx + 1, WIZARD_STEP_ORDER.length - 1)];
+}
+
+/** Cambiare tipo annulla la dichiarazione: quella per la propria vita non vale per un memorial. */
+function declareType(type: BiographyTypeChoice, state: OnboardingProfileState): Record<string, unknown> {
+  return {
+    legal_declaration_type: type,
+    ...(state.legal_declaration_type === type ? {} : { legal_declaration_accepted_at: null }),
+  };
 }
 
 export type OnboardingUpdatesResult =
@@ -58,9 +67,7 @@ export function buildOnboardingUpdates(
       break;
     }
     case 'advance_wizard': {
-      if (body.biographyType) {
-        updates.legal_declaration_type = body.biographyType;
-      }
+      if (body.biographyType) Object.assign(updates, declareType(body.biographyType, state));
       if (body.wizardStep === 'legal' && body.biographyType) {
         updates.legal_declaration_accepted_at = now;
         updates.legal_declaration_version = LEGAL_DECLARATION_VERSION;
@@ -82,6 +89,7 @@ export function buildOnboardingUpdates(
       updates.onboarding_skipped_at = now;
       break;
     }
+    // Solo per le schede aperte prima: senza effetto, la loro pagina della guida chiederebbe all'infinito.
     case 'resume': {
       updates.onboarding_phase = 'wizard';
       updates.onboarding_skipped_at = null;
@@ -121,7 +129,7 @@ export function buildOnboardingUpdates(
         updates.onboarding_skipped_at = null;
       }
       if (body.writingPath) updates.onboarding_writing_path = body.writingPath;
-      if (body.biographyType) updates.legal_declaration_type = body.biographyType;
+      if (body.biographyType) Object.assign(updates, declareType(body.biographyType, state));
   }
 
   return { ok: true, updates };

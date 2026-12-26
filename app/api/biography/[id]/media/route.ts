@@ -8,7 +8,7 @@ import {
   MAX_BIOGRAPHY_GALLERY_PHOTOS,
 } from '@/lib/biography-media-constants';
 import { canAuthorWriteText } from '@/lib/publication-state';
-import { PHOTO_BUCKET, storagePathFromFileUrl } from '@/lib/server/photo-storage';
+import { ownedPhotoPath, PHOTO_BUCKET, type PhotoRow } from '@/lib/server/photo-storage';
 import {
   MAX_UPLOAD_BYTES,
   PhotoError,
@@ -151,14 +151,14 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
   // Le copertine (cover, cover_a5) sono una per tipo: si ricordano le righe di prima, e si tolgono
   // solo a caricamento riuscito, a differenza del vecchio flusso che toglieva prima di caricare.
-  let previousCovers: { id: string; file_url: string }[] = [];
+  let previousCovers: (PhotoRow & { id: string })[] = [];
   if (isCover) {
     const { data } = await service
       .from('biography_media')
-      .select('id, file_url')
+      .select('id, file_url, user_id, biography_id')
       .eq('biography_id', biographyId)
       .in('layout', layouts);
-    previousCovers = (data as { id: string; file_url: string }[] | null) ?? [];
+    previousCovers = (data as (PhotoRow & { id: string })[] | null) ?? [];
   }
 
   const { data: urlData } = bucket.getPublicUrl(storagePath);
@@ -212,7 +212,8 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
   if (previousCovers.length) {
     await service.from('biography_media').delete().in('id', previousCovers.map((c) => c.id));
-    await bucket.remove(previousCovers.map((c) => storagePathFromFileUrl(c.file_url)));
+    const oldPaths = previousCovers.map(ownedPhotoPath).filter((p): p is string => p !== null);
+    if (oldPaths.length) await bucket.remove(oldPaths);
   }
 
   return NextResponse.json({ media: insertedRows[0], medias: insertedRows }, { status: 201 });

@@ -12,6 +12,7 @@ function copyFor(lang: Language) {
     errorRateLimitBurst: e.errorRateLimitBurst,
     errorRateLimitDaily: e.errorRateLimitDaily,
     errorNotAvailableForEdition: e.errorNotAvailableForEdition,
+    errorAccountNotActive: e.errorAccountNotActive,
   };
 }
 
@@ -34,6 +35,13 @@ describe('resolveAiErrorMessage', () => {
       message: copy.errorNotAvailableForEdition,
       linkToSettings: false,
     });
+    expect(resolveAiErrorMessage('account_not_active', copy)).toEqual({
+      message: copy.errorAccountNotActive,
+      linkToSettings: false,
+    });
+    for (const technical of ['Forbidden', 'HTTP 502']) {
+      expect(resolveAiErrorMessage(technical, copy).message).toBe(copy.errorGeneric);
+    }
     expect(resolveAiErrorMessage('some_unknown_code', copy)).toEqual({
       message: copy.errorGeneric,
       linkToSettings: false,

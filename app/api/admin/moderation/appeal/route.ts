@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCallerStaffContext, isStaffModerator } from '@/lib/server/admin-api-auth';
 import { statusRestoredByAppeal } from '@/lib/public-visibility';
+import type { BiographyPublicationStatus } from '@/lib/publication-state';
+import { getCallerStaffContext, isStaffModerator } from '@/lib/server/admin-api-auth';
+import { afterPublication } from '@/lib/server/after-publication';
 import { notifyAuthorPublicationEmail } from '@/lib/server/email/publication-helpers';
 import { NOTICES } from '@/lib/server/notifications';
-import { writeModerationMessage } from '@/lib/server/moderation-register';
+import { logStaffAction, writeModerationMessage } from '@/lib/server/moderation-register';
 import { checkPublishGate, gatedPublish } from '@/lib/server/publication-fingerprint';
-import { buildServiceClient } from '@/lib/server/review-submit-pipeline';
-import { afterPublication } from '@/lib/server/after-publication';
+import { moveBiography } from '@/lib/server/publication-transition';
 import { runAfterResponse } from '@/lib/server/run-after-response';
+import { buildServiceClient } from '@/lib/server/service-client';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +19,15 @@ const OUTCOME: Record<string, { upheld: string; rejected: string }> = {
   fr: { upheld: 'accueilli', rejected: 'rejeté' },
   de: { upheld: 'angenommen', rejected: 'abgelehnt' },
 };
+
+/** Stati in cui la scheda si trova ancora per effetto della decisione contestata. */
+const AFTER_REMOVAL: readonly BiographyPublicationStatus[] = ['removed'];
+const AFTER_CORRECTION: readonly BiographyPublicationStatus[] = [
+  'draft',
+  'revision_requested',
+  'revision_pending_review',
+  'revision_overdue',
+];
 
 export async function POST(req: NextRequest) {
   const ctx = await getCallerStaffContext(req);
@@ -39,22 +50,41 @@ export async function POST(req: NextRequest) {
   const svc = buildServiceClient();
   const { data: report } = await svc
     .from('moderation_reports')
-    .select('id, biography_id, appeal_status, biography_status_before_decision')
+    .select('id, biography_id, decision, decided_by, appeal_status, biography_status_before_decision')
     .eq('id', reportId)
     .maybeSingle();
   const row = report as {
     id: string;
     biography_id: string;
+    decision: string | null;
+    decided_by: string | null;
     appeal_status: string | null;
     biography_status_before_decision: string | null;
   } | null;
-  if (!row || row.appeal_status !== 'pending') {
-    return NextResponse.json({ error: 'No open appeal' }, { status: 400 });
+  if (!row) return NextResponse.json({ error: 'No open appeal' }, { status: 400 });
+  if (row.appeal_status !== 'pending') {
+    return NextResponse.json({ error: 'already_decided' }, { status: 409 });
   }
 
   // Un ricorso accolto può riportare la scheda a `published`: è una pubblicazione
   // come le altre, il testo deve essere quello dell'ultima pubblicazione.
-  const restoredStatus = statusRestoredByAppeal(outcome, row.biography_status_before_decision);
+  const { data: bioRow, error: bioReadErr } = await svc
+    .from('biographies')
+    .select('user_id, status')
+    .eq('id', row.biography_id)
+    .maybeSingle();
+  if (bioReadErr || !bioRow) {
+    return NextResponse.json({ error: bioReadErr?.message ?? 'Biography not found' }, { status: 500 });
+  }
+  const { user_id: authorId, status: currentStatus } = bioRow as {
+    user_id: string | null;
+    status: BiographyPublicationStatus;
+  };
+  // Se nel frattempo la scheda è cambiata per altri motivi, il ricorso non la riporta indietro.
+  const fromDecision = ['removed', 'remove', 'hide'].includes(row.decision ?? '') ? AFTER_REMOVAL : AFTER_CORRECTION;
+  const restoredStatus = fromDecision.includes(currentStatus)
+    ? statusRestoredByAppeal(outcome, row.biography_status_before_decision)
+    : null;
   if (restoredStatus === 'published') {
     const pre = await checkPublishGate(svc, { biographyId: row.biography_id, mode: 'restore' });
     if (!pre.ok) {
@@ -63,48 +93,54 @@ export async function POST(req: NextRequest) {
   }
 
   const now = new Date().toISOString();
-  const { error: appealErr } = await svc
+  const { data: decided, error: appealErr } = await svc
     .from('moderation_reports')
     .update({ appeal_status: outcome, appeal_decided_at: now })
     .eq('id', reportId)
-    .eq('appeal_status', 'pending');
+    .eq('appeal_status', 'pending')
+    .select('id')
+    .maybeSingle();
   if (appealErr) return NextResponse.json({ error: appealErr.message }, { status: 500 });
+  if (!decided) return NextResponse.json({ error: 'already_decided' }, { status: 409 });
 
   const reopenAppeal = async () => {
     const { error } = await svc
       .from('moderation_reports')
       .update({ appeal_status: 'pending', appeal_decided_at: null })
-      .eq('id', reportId);
+      .eq('id', reportId)
+      .eq('appeal_decided_at', now);
     if (error) console.error('[appeal-decision] appeal not reopened', error.message);
+  };
+
+  let moved = true;
+  const restore = async (): Promise<string | null> => {
+    try {
+      moved = await moveBiography(svc, row.biography_id, [currentStatus], { status: restoredStatus });
+      return moved ? null : 'status_changed';
+    } catch (err) {
+      return err instanceof Error ? err.message : 'restore_failed';
+    }
+  };
+  const failed = async (error: string) => {
+    await reopenAppeal();
+    return NextResponse.json({ error: moved ? error : 'status_changed' }, { status: moved ? 500 : 409 });
   };
 
   if (restoredStatus === 'published') {
     const published = await gatedPublish(
       svc,
       { biographyId: row.biography_id, mode: 'restore', actorId: ctx.userId },
-      async () => {
-        const { error: bioErr } = await svc
-          .from('biographies')
-          .update({ status: restoredStatus })
-          .eq('id', row.biography_id);
-        return bioErr ? bioErr.message : null;
-      }
+      restore
     );
-    if (!published.ok) await reopenAppeal();
     if (!published.ok && published.blocked) {
+      await reopenAppeal();
       return NextResponse.json({ error: published.code, message: published.message }, { status: 409 });
     }
-    if (!published.ok) return NextResponse.json({ error: published.error }, { status: 500 });
+    if (!published.ok) return failed(published.error);
     runAfterResponse(() => afterPublication(svc, row.biography_id));
   } else if (restoredStatus) {
-    const { error: bioErr } = await svc
-      .from('biographies')
-      .update({ status: restoredStatus })
-      .eq('id', row.biography_id);
-    if (bioErr) {
-      await reopenAppeal();
-      return NextResponse.json({ error: bioErr.message }, { status: 500 });
-    }
+    const error = await restore();
+    if (error) return failed(error);
   }
   const restored = restoredStatus != null;
 
@@ -116,26 +152,34 @@ export async function POST(req: NextRequest) {
     senderId: ctx.userId,
     message,
   });
+  await logStaffAction(svc, {
+    actorId: ctx.userId,
+    action: 'decide_appeal',
+    biographyId: row.biography_id,
+    details: {
+      report_id: reportId,
+      outcome,
+      old_status: currentStatus,
+      new_status: restoredStatus ?? currentStatus,
+      // Per ora si registra soltanto: con uno staff di una persona nessun altro potrebbe decidere.
+      ...(row.decided_by === ctx.userId ? { same_person_as_decision: true } : {}),
+      ...(authorId === ctx.userId ? { own_biography: true } : {}),
+    },
+  });
 
-  const { data: bio } = await svc.from('biographies').select('user_id').eq('id', row.biography_id).maybeSingle();
-  const authorId = (bio as { user_id?: string | null } | null)?.user_id;
   if (authorId) {
     const { data: profile } = await svc.from('profiles').select('language').eq('id', authorId).maybeSingle();
     const lang = ((profile as { language?: string | null } | null)?.language || 'en').split('-')[0];
     const words = OUTCOME[lang] ?? OUTCOME.en;
-    try {
-      await notifyAuthorPublicationEmail({
-        client: svc,
-        authorId,
-        biographyId: row.biography_id,
-        templateId: 'report_appeal_result',
-        vars: { outcome: words[outcome] },
-        notificationMessage: outcome === 'upheld' ? NOTICES.appealAccepted : NOTICES.appealRejected,
-        idempotencyKey: `report-appeal-result/${reportId}`,
-      });
-    } catch (err) {
-      console.error('[appeal-decision] email', err);
-    }
+    await notifyAuthorPublicationEmail({
+      client: svc,
+      authorId,
+      biographyId: row.biography_id,
+      templateId: 'report_appeal_result',
+      vars: { outcome: words[outcome] },
+      notificationMessage: outcome === 'upheld' ? NOTICES.appealAccepted : NOTICES.appealRejected,
+      idempotencyKey: `report-appeal-result/${reportId}`,
+    });
   }
 
   return NextResponse.json({ ok: true, restored });

@@ -57,8 +57,7 @@ db(migrations): add reviewed_by and reviewed_at columns to biographies
 ## Before opening a PR
 
 ```bash
-npm run typecheck   # zero type errors
-npm run lint        # zero lint errors
+npm run check       # env, unused files, knowledge base, types, lint, tests
 npm run build       # build must succeed
 ```
 

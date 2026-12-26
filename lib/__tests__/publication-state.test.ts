@@ -5,7 +5,6 @@ import {
   isBiographyPublicationStatus,
   isFinalVersionSourceStatus,
   isLockedPendingScreeningStatus,
-  isPdfDraftPhaseStatus,
   isHiddenFromPublicCatalog,
   isReviewOrScreeningLockStatus,
   type BiographyPublicationStatus,
@@ -43,11 +42,6 @@ describe('publication-state', () => {
     for (const status of locked) {
       expect(isAuthorTextEditableStatus(status)).toBe(false);
     }
-  });
-
-  it('identifies PDF draft phase', () => {
-    expect(isPdfDraftPhaseStatus('pdf_draft')).toBe(true);
-    expect(isPdfDraftPhaseStatus('final_version')).toBe(false);
   });
 
   it('identifies locked pending screening', () => {

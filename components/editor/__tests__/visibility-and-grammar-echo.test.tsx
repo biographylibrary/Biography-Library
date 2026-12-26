@@ -3,14 +3,10 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SectionSidebar } from '@/components/editor/section-sidebar';
-import {
-  VisibilityDialog,
-  type BiographyVisibility,
-} from '@/components/editor/VisibilityDialog';
+import { VisibilityDialog } from '@/components/editor/VisibilityDialog';
 import { LicenseChoiceDialog } from '@/components/editor/LicenseChoiceDialog';
 import { RichTextToolbar } from '@/components/editor/rich-text-toolbar';
 import { EchoChat } from '@/components/echo/EchoChat';
-import { getEmptyContent } from '@/lib/editor-constants';
 import { translations } from '@/lib/i18n/translations';
 import {
   LICENSE_BY_NC_SA_4,
@@ -18,6 +14,7 @@ import {
   type ContentLicenseUri,
 } from '@/lib/rights';
 import { pickGrammarCheckExcerpt } from '@/lib/ai/grammar';
+import type { BiographyVisibility } from '@/lib/visibility-options';
 
 const updateMock = vi.fn(() => ({ eq: vi.fn(async () => ({ error: null })) }));
 
@@ -109,9 +106,6 @@ function mockEditor() {
 }
 
 const sidebarBase = {
-  content: getEmptyContent(),
-  activeSection: 'freeflow',
-  onSectionChange: vi.fn(),
   globalNotesCount: 0,
   globalTodosCount: 0,
   onToggleNotesPanel: vi.fn(),
@@ -129,10 +123,6 @@ const sidebarBase = {
   chapters: [] as { index: number; title: string; offset: number }[],
   onSelectChapter: vi.fn(),
   onAddChapter: vi.fn(),
-  biographyMode: 'freeflow' as const,
-  contentFreeflow: '',
-  onModeChange: vi.fn(),
-  onFreeflowChange: vi.fn(),
   title: 'Titolo',
   onTitleChange: vi.fn(),
   saveStatus: 'saved' as const,
@@ -486,13 +476,7 @@ describe('Barra di formattazione e controllo grammatica su selezione/paragrafo',
 
   it('mostra il pulsante Controlla Grammatica nel pannello di Echo e invoca onGrammarCheck al clic', () => {
     const onGrammarCheck = vi.fn();
-    render(
-      <EchoChat
-        headerLayout="horizontal"
-        showOrb
-        onGrammarCheck={onGrammarCheck}
-      />
-    );
+    render(<EchoChat onGrammarCheck={onGrammarCheck} />);
 
     const btn = screen.getByTestId('echo-grammar-btn');
     expect(btn).toBeTruthy();

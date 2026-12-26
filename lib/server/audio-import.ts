@@ -37,6 +37,12 @@ async function sizeOf(path: string): Promise<number> {
   return (await stat(path).catch(() => null))?.size ?? 0;
 }
 
+/** Ferma da un'ora. Una conversione in corso non scade: la cartella non cambia finché lavora. */
+async function isExpired(dir: string): Promise<boolean> {
+  const info = await stat(dir).catch(() => null);
+  return !!info && !running.has(dir) && Date.now() - info.mtimeMs > KEEP_MS;
+}
+
 /** Toglie i resti vecchi e gli altri file della stessa persona: se ne importa uno per volta. */
 async function makeRoom(dir: string, userId: string): Promise<boolean> {
   await mkdir(ROOT, { recursive: true, mode: 0o700 });
@@ -44,9 +50,7 @@ async function makeRoom(dir: string, userId: string): Promise<boolean> {
   for (const name of await readdir(ROOT)) {
     const path = join(ROOT, name);
     if (path === dir) continue;
-    const info = await stat(path).catch(() => null);
-    if (!info) continue;
-    if (name.startsWith(`${userId}_`) || Date.now() - info.mtimeMs > KEEP_MS) await discardImport(path);
+    if (name.startsWith(`${userId}_`) || (await isExpired(path))) await discardImport(path);
     else others += 1;
   }
   return others < MAX_IMPORTS;
@@ -68,8 +72,7 @@ function forgetLater(dir: string, delay = KEEP_MS): void {
 export async function sweepAudioImports(): Promise<void> {
   for (const name of await readdir(ROOT).catch(() => [] as string[])) {
     const path = join(ROOT, name);
-    const info = await stat(path).catch(() => null);
-    if (info && !running.has(path) && Date.now() - info.mtimeMs > KEEP_MS) await discardImport(path);
+    if (await isExpired(path)) await discardImport(path);
   }
 }
 
@@ -91,7 +94,8 @@ export async function receiveChunk(dir: string, userId: string, offset: number, 
   return { ok: true, received: received + data.length };
 }
 
-const running = new Map<string, Promise<void>>();
+/** Conversioni in corso o in attesa, con il modo di fermarle. */
+const running = new Map<string, AbortController>();
 /** Una conversione per volta: il server serve anche tutti gli altri. */
 let queue: Promise<void> = Promise.resolve();
 
@@ -112,20 +116,26 @@ export async function startConversion(dir: string): Promise<boolean> {
   if (running.has(dir)) return true;
   if ((await importState(dir)) !== null) return true;
   if (!(await sizeOf(source(dir)))) return false;
-  const work = queue.then(async () => {
+  const controller = new AbortController();
+  const { signal } = controller;
+  running.set(dir, controller);
+  queue = queue.then(async () => {
+    if (signal.aborted) return;
     try {
-      await writeState(dir, { state: 'ready', parts: await convert(dir) });
+      await writeState(dir, { state: 'ready', parts: await convert(dir, signal) });
     } catch (err) {
+      // Annullata: la cartella è già sparita, o è di un file nuovo.
+      if (signal.aborted) return;
       const error: AudioImportError = err instanceof ConversionError ? err.code : 'failed';
       if (error === 'failed') console.error('[audio-import]', err instanceof Error ? err.message : 'unknown');
       await writeState(dir, { state: 'failed', error }).catch(() => {});
     } finally {
-      await rm(source(dir), { force: true }).catch(() => {});
-      running.delete(dir);
+      if (!signal.aborted) {
+        await rm(source(dir), { force: true }).catch(() => {});
+        running.delete(dir);
+      }
     }
   });
-  queue = work;
-  running.set(dir, work);
   return true;
 }
 
@@ -135,7 +145,10 @@ export async function readPart(dir: string, index: number): Promise<Buffer | nul
     : null;
 }
 
+/** Chi annulla ferma anche la conversione: altrimenti gli altri aspetterebbero un file che non serve più. */
 export async function discardImport(dir: string): Promise<void> {
+  running.get(dir)?.abort();
+  running.delete(dir);
   await rm(dir, { recursive: true, force: true });
 }
 
@@ -146,12 +159,17 @@ class ConversionError extends Error {
 }
 
 /** Avvia ffmpeg; `onOutput` riceve ciò che scrive sull'uscita. */
-export function ffmpeg(args: string[], onOutput?: (data: Buffer) => void): Promise<void> {
+export function ffmpeg(
+  args: string[],
+  onOutput?: (data: Buffer) => void,
+  signal?: AbortSignal
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn('ffmpeg', ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', ...args], {
       stdio: ['ignore', onOutput ? 'pipe' : 'ignore', 'ignore'],
       timeout: CONVERSION_TIMEOUT_MS,
       killSignal: 'SIGKILL',
+      signal,
     });
     child.stdout?.on('data', onOutput ?? (() => {}));
     child.on('error', reject);
@@ -221,7 +239,7 @@ export function findCuts(levels: number[], windowSeconds = WINDOW_SECONDS): numb
   return cuts;
 }
 
-async function convert(dir: string): Promise<number[]> {
+async function convert(dir: string, signal: AbortSignal): Promise<number[]> {
   const whole = join(dir, 'whole.ogg');
   const meter = createLevelMeter();
   const limit = ['-t', String(AUDIO_IMPORT_MAX_SECONDS + 5)];
@@ -232,7 +250,8 @@ async function convert(dir: string): Promise<number[]> {
       '-map', '0:a:0', ...limit, '-map_metadata', '-1', '-ac', '1', '-c:a', 'libopus', '-b:a', '32k', '-application', 'voip', whole,
       '-map', '0:a:0', ...limit, '-ac', '1', '-ar', String(RATE), '-f', 's16le', 'pipe:1',
     ],
-    meter.add
+    meter.add,
+    signal
   );
   await rm(source(dir), { force: true });
 
@@ -242,10 +261,14 @@ async function convert(dir: string): Promise<number[]> {
 
   const cuts = findCuts(meter.levels);
   if (cuts.length) {
-    await ffmpeg([
-      '-i', whole, '-c', 'copy', '-f', 'segment', '-segment_times', cuts.join(','),
-      '-segment_format', 'ogg', '-reset_timestamps', '1', join(dir, 'part-%03d.ogg'),
-    ]);
+    await ffmpeg(
+      [
+        '-i', whole, '-c', 'copy', '-f', 'segment', '-segment_times', cuts.join(','),
+        '-segment_format', 'ogg', '-reset_timestamps', '1', join(dir, 'part-%03d.ogg'),
+      ],
+      undefined,
+      signal
+    );
     await rm(whole, { force: true });
   } else {
     await rename(whole, partFile(dir, 0));

@@ -8,10 +8,9 @@ const getUser = vi.fn();
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({ auth: { getUser } }),
 }));
+vi.mock('@/lib/server/service-client', () => ({ buildServiceClient: () => db.client }));
+vi.mock('@/lib/server/submit-throttle', () => ({ checkPerUserThrottle: async () => true }));
 vi.mock('@/lib/server/review-submit-pipeline', () => ({
-  buildServiceClient: () => db.client,
-  checkPerUserThrottle: async () => true,
-  generateAndStoreExports: async () => undefined,
   runReviewSubmitScreening: async () => ({ result: 'published', screeningStatus: 'passed', isRescreen: false }),
   routeScreeningFailureToManualReview: async () => undefined,
 }));

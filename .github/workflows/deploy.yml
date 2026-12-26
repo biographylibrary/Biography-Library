@@ -46,6 +46,30 @@ jobs:
             # ne contiene ("Biography Library <noreply@...>"). Con set -e il deploy
             # muore prima ancora di costruire l'immagine.
             env_value() { sed -n "s/^$1=//p" .env | head -1; }
+            # Una chiave vuota annulla il valore predefinito del Dockerfile e finisce così nel
+            # pacchetto: meglio fermarsi adesso, con la versione di prima ancora in linea.
+            for key in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_APP_URL; do
+              [ -n "$(env_value "$key")" ] || { echo "ERROR: $key manca in /opt/bl-app/.env"; exit 1; }
+            done
+            start_app() {
+              docker run -d \
+                --name bl-app \
+                --restart unless-stopped \
+                -p 80:3000 \
+                --env-file .env \
+                "$1"
+            }
+            # `docker run -d` riesce anche se il processo muore un secondo dopo: conta la risposta.
+            app_answers() {
+              for _ in $(seq 1 30); do
+                curl -fs -o /dev/null --max-time 5 http://127.0.0.1/api/version && return 0
+                sleep 2
+              done
+              return 1
+            }
+            # Per tornare indietro serve l'immagine in linea adesso, non l'ultima costruita.
+            running="$(docker inspect -f '{{.Image}}' bl-app 2>/dev/null || true)"
+            if [ -n "$running" ]; then docker tag "$running" biography-library:previous; fi
             docker build -t biography-library \
               --build-arg NEXT_PUBLIC_SUPABASE_URL="$(env_value NEXT_PUBLIC_SUPABASE_URL)" \
               --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="$(env_value NEXT_PUBLIC_SUPABASE_ANON_KEY)" \
@@ -60,13 +84,19 @@ jobs:
             # libera (da 1530 a 298 MB in tutto). Si fa ad app gia' ferma: una sola interruzione.
             systemctl restart docker || echo "WARNING: docker non riavviato, la memoria resta occupata"
             timeout 60 sh -c 'until docker info >/dev/null 2>&1; do sleep 1; done'
-            docker run -d \
-              --name bl-app \
-              --restart unless-stopped \
-              -p 80:3000 \
-              --env-file .env \
-              biography-library
-            docker image prune -af --filter "until=24h"
+            if ! { start_app biography-library && app_answers; }; then
+              echo "ERROR: la versione nuova non risponde. Il suo registro: /var/log/bl-deploy-failed.log sul server"
+              docker logs bl-app > /var/log/bl-deploy-failed.log 2>&1 || true
+              if [ -n "$running" ]; then
+                docker rm -f bl-app || true
+                docker tag biography-library:previous biography-library
+                start_app biography-library
+                if app_answers; then echo "Rimessa in linea la versione di prima"; else echo "ERROR: non risponde nemmeno la versione di prima"; fi
+              fi
+              exit 1
+            fi
+            # Senza -a: `previous` non è usata da nessun contenitore, e -a la cancellerebbe.
+            docker image prune -f
             docker builder prune -af --filter "until=24h"
             echo "Deploy completato: $(date)"
             docker system df

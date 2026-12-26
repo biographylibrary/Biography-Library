@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-/** Legacy route — Echo hub lives on dashboard (bubble) and in the editor. */
+/** Vecchio indirizzo, tenuto per i collegamenti già in giro: Echo vive nell'editor. */
 export default function EchoLegacyRedirectPage() {
   redirect('/dashboard');
 }

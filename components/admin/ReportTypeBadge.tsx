@@ -22,7 +22,7 @@ const TYPE_STYLES: Record<string, string> = {
   other: 'bg-brand-beigeBg text-brand-ink dark:bg-brand-ink/30 dark:text-brand-beigeLight',
 };
 
-function getTypeLabel(type: ReportType, t: ReturnType<typeof useTranslation>['t']): string {
+export function reportTypeLabel(type: ReportType, t: ReturnType<typeof useTranslation>['t']): string {
   switch (type) {
     case 'level1_content': return t.admin.typeLevel1;
     case 'level2_content': return t.admin.typeLevel2;
@@ -42,7 +42,7 @@ function getTypeLabel(type: ReportType, t: ReturnType<typeof useTranslation>['t'
 export function ReportTypeBadge({ type }: ReportTypeBadgeProps) {
   const { t } = useTranslation();
   const style = TYPE_STYLES[type] ?? TYPE_STYLES.other;
-  const label = getTypeLabel(type, t);
+  const label = reportTypeLabel(type, t);
 
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs whitespace-nowrap ${style}`}>

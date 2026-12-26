@@ -1,7 +1,7 @@
 // @vitest-environment node
 import sharp from 'sharp';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { findUnprintableCharacters, generateBiographyPDF, setPdfExportSupabaseClient } from '@/lib/pdf-export';
+import { findUnprintableCharacters, generateBiographyPDF } from '@/lib/pdf-export';
 import { loadPdfJs } from '@/lib/server/render-pdf-first-page-jpeg';
 
 /** Il libro vero, generato e riletto con pdf.js: finti sono solo il database e l'archivio delle foto. */
@@ -40,6 +40,10 @@ interface Options {
   photos?: Row[];
   cover?: string;
   failing?: string[];
+  /** La scheda non esiste più. */
+  gone?: boolean;
+  /** L'originale, quando il libro è un'edizione: le foto sono le sue. */
+  original?: Row;
   lang?: string;
 }
 
@@ -58,22 +62,25 @@ function setup(o: Options) {
     ...o.bio,
   };
   const media = [{ id: 'c', file_url: 'c', layout: o.cover ?? 'cover' }, ...(o.photos ?? [])];
-  setPdfExportSupabaseClient(
-    client(
-      {
-        biographies: [bio],
-        biography_media: media.map((m, i) => ({ id: `m${i}`, biography_id: 'b', caption: null, ...m })),
-        biography_book_structure: o.structure ? [{ biography_id: 'b', ...o.structure }] : [],
-      },
-      o.failing
-    ) as never
-  );
-  return bio;
+  const fake = client(
+    {
+      biographies: o.gone ? [] : [bio, ...(o.original ? [o.original] : [])],
+      biography_media: media.map((m, i) => ({
+        id: `m${i}`,
+        biography_id: o.original?.id ?? 'b',
+        caption: null,
+        ...m,
+      })),
+      biography_book_structure: o.structure ? [{ biography_id: 'b', ...o.structure }] : [],
+    },
+    o.failing
+  ) as never;
+  return { bio, fake };
 }
 
 async function book(o: Options) {
-  const bio = setup(o);
-  const buffer = (await generateBiographyPDF(bio as never, undefined, undefined, null, o.lang ?? 'it', false, true)) as ArrayBuffer;
+  const { bio, fake } = setup(o);
+  const buffer = await generateBiographyPDF(bio as never, { client: fake, language: o.lang ?? 'it', output: 'buffer' });
   const bytes = buffer.byteLength;
   const pdfjs = await loadPdfJs();
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
@@ -97,7 +104,6 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.stubGlobal('fetch', async (url: unknown) =>
     String(url).includes('manca')
       ? new Response(null, { status: 404 })
@@ -108,7 +114,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  setPdfExportSupabaseClient(null);
 });
 
 describe('il testo del libro', () => {
@@ -147,9 +152,11 @@ describe('il testo del libro', () => {
     const text = 'Un cuore ❤️ e una faccina 😀. Fine';
     const { pages } = await book({ text });
     expect(pages[3].text).toContain('Un cuore e una faccina. Fine');
-    setup({ text });
     expect(
-      await findUnprintableCharacters({ id: 'b', title: '山', author_name: '', content: {}, content_freeflow: text, created_at: '' })
+      await findUnprintableCharacters(
+        { id: 'b', title: '山', author_name: '', content: {}, content_freeflow: text, created_at: '' },
+        setup({ text }).fake
+      )
     ).toEqual(['山', '❤️', '😀']);
   });
 
@@ -214,10 +221,28 @@ describe('un libro incompleto non si crea', () => {
     ['una foto non si scarica', { photos: [{ file_url: 'manca', layout: 'two-vertical' }, { file_url: 'x', layout: 'two-vertical' }] }, 'PHOTO_UNAVAILABLE'],
     ['la copertina non si scarica', { photos: [{ file_url: 'manca', layout: 'cover_a5' }] }, 'PHOTO_UNAVAILABLE'],
     ['le foto non si leggono', { failing: ['biography_media'] }, 'PHOTO_UNAVAILABLE'],
+    ['la scheda con identificativo e diritti non si legge', { failing: ['biographies'] }, 'RECORD_UNAVAILABLE'],
+    ['la scheda non esiste più', { gone: true }, 'RECORD_UNAVAILABLE'],
+    [
+      "le didascalie dell'edizione non si leggono",
+      {
+        bio: { translation_of: 'orig' },
+        original: { id: 'orig', translation_of: null, um_id: 'um0000k3nq7fx2mvp4' },
+        photos: [{ file_url: 'x', layout: 'full-page' }],
+        failing: ['biography_edition_captions'],
+      },
+      'PHOTO_UNAVAILABLE',
+    ],
     ['le parti del libro non si leggono', { failing: ['biography_book_structure'] }, 'BOOK_PARTS_UNAVAILABLE'],
   ])('%s', async (_name, options, message) => {
     await expect(book(options as Options)).rejects.toThrow(message);
   });
+});
+
+it('non scrive nulla del libro nei registri', async () => {
+  const written = (['log', 'info', 'debug', 'warn', 'error'] as const).map((level) => vi.spyOn(console, level).mockImplementation(() => {}));
+  await book({ cover: 'cover_a5' });
+  expect(JSON.stringify(written.flatMap((spy) => spy.mock.calls))).not.toMatch(/La mia vita|Anna Bianchi/);
 });
 
 it('un libro di solo testo resta leggero, perché è compresso', async () => {
